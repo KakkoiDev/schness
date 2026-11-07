@@ -2115,3 +2115,33 @@ Rejected alternatives: refitting the four-term ridge or its dataset (closed at L
 Plan: [value-model-plan-2026-11-07.md](research/competitive-engine-v1/value-model-plan-2026-11-07.md). Data: 1,024 fresh Fairy-versus-Fairy games at the unchanged benchmark settings from the 16 king layouts with fixed 4–12-ply random legal prefixes, seeds 20265001–20265064; outcome labels only. Model: 143-weight logistic regression, λ ∈ {0.01, 0.1, 1} chosen on validation, whole-game train/validation/test split with test read once. Gates G0 data integrity, G1 test log-loss ≥3% better in ≥6/8 mirror-pair groups, G2 correctness and cost (≤15% evaluation cost, ≤0.10-ply depth loss at 100 ms), G3 ≥2:1 Fairy-match gain:loss with ≥+4 pp on 256 unseen positions; only then one unchanged 32-game screen (17/32 → 98/192). Any failure stops the family without retuning.
 
 No data generated, no queries, fits, matches or engine changes. Strength goal remains unmet; no candidate approved; Rust paused. Each stage starts only on the user's go-ahead.
+
+## 2026-11-08 — Refused drops explained in every quiet-drop preset
+
+**Question.** The 2026-11-07 publication shipped `watch-ui.js` importing `refusedDrops` and `DROP_REFUSAL`
+without the `interaction.js`, `lobby-board.js` and `main.js` changes that define and use them, so the
+Bot arena failed to load. The designer's re-run of the UI audit then found that, once restored, the
+explanation appeared only in Classic: Capture bank 4 · quiet refused 0 squares against Classic's 6,
+with identical drop rules and identical legal targets.
+
+**Cause.** The guard returned nothing whenever `rules.experiment` was set. That flag marks capture
+policy, setup and check restrictions alike, so it hid correct refusals in eight presets whose drop
+legality is exactly Classic's.
+
+**Alternatives rejected.** Dropping the experiment check entirely: correct for today's presets only
+because every check-restricting preset also sets `allowCheckingDrops`, and it would silently apply
+the Classic message to any future preset that breaks that pattern. Writing per-policy reasons for all
+36 now: nine presets never refuse a drop for giving check, and the eighteen restriction policies need
+new legality comparisons, not just copy — that belongs to the design pass's implementation handoff.
+
+**Decision.** Allow-list `permanent-loss`, `capture-bank` and `setup`. Restore the local unit test,
+and add one that enumerates the eight quiet presets from `variants.js` and asserts the five checking
+presets sampled still return nothing.
+
+**Evidence.** 396 of 398 unit tests pass; the two failures are engine-benchmark tests that need
+`npm install` and are unrelated. In Chromium, Capture bank 4 · quiet now marks six refused squares,
+announces `DROP_REFUSAL` and keeps the reserve selection. The Playwright suite was not rerun.
+
+**Next.** Per-policy refusal reasons for the eighteen restriction presets, and refusals during the
+setup phase (all four full-setup presets require quiet setup drops, but the guard exits outside
+`play`). Both are listed for the design pass's implementation handoff.
