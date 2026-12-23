@@ -1,4 +1,5 @@
 import { analyzeAction } from './bot.js';
+import { deepEngine, engineRules } from './deep-engine.js';
 import { loadWasmBot } from './wasm-bot.js';
 
 // Same moves either way. Until it loads, or if it never does, JavaScript answers.
@@ -7,7 +8,25 @@ loadWasmBot().then((bot) => { wasmBot = bot; }, () => {});
 /** Exactly the options live play sends; anything else is research. */
 const PLAY_FIELDS = new Set(['position', 'depth', 'repetitionAversion', 'request']);
 
-self.addEventListener('message', ({ data }) => {
+/** Loaded on the first request for it. It keeps what it learned while the rules stay the same. */
+let deep = null, deepRules = '';
+async function thinkDeep({ position, past, deepMillis }) {
+  const rules = engineRules(position.rules);
+  if (!rules) return null;
+  deep ??= fetch(new URL('../assets/deep.wasm', import.meta.url)).then((response) => response.arrayBuffer()).then(deepEngine);
+  const engine = await deep;
+  if (deepRules !== JSON.stringify(rules)) engine.newGame(rules);
+  deepRules = JSON.stringify(rules);
+  return engine.think([...past, position], deepMillis).action;
+}
+
+self.addEventListener('message', async ({ data: { past, deepMillis, ...data } }) => {
+  if (deepMillis) {
+    try {
+      const action = await thinkDeep({ position: data.position, past, deepMillis });
+      if (action) return self.postMessage({ action, request: data.request });
+    } catch { deep = null; deepRules = ''; }
+  }
   const { position, rootTiePriority, kingEscapeGeometry, rootPrincipalVariation, forkThreatEvasions, reserveThreatEvaluation, reducePrincipalVariation, protectHistoryMoves, exchangeOrdering, stagedMoveSelection, cacheEvaluation, cacheQuiescence, reduceQuietDrops, profile, depth, strength, maxNodes, maxMillis, repetitionAversion, analyze = false, multiPv, quiescenceDepth, quiescenceEvasionDepth, quiescenceChecks, lateMoveReduction, request } = data;
   try {
     let quick = null;

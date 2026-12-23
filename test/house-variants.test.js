@@ -2,17 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { analyzeAction } from '../src/bot.js';
 import { actionKey, applyAction, createInitialPosition, createPosition, createSearchPosition, getResult,
-  legalActions, makeSearchAction, unmakeSearchAction } from '../src/rules.js';
+  legalActions, makeSearchAction, positionKey, unmakeSearchAction } from '../src/rules.js';
 import { HOUSE_VARIANTS, VARIANT_LABELS, description } from '../src/variants.js';
 import { resultLabel } from '../src/watch.js';
 import { translateText } from '../src/i18n.js';
 
 const PIECES = { k: 'king', r: 'rook', b: 'bishop', n: 'knight' };
 /** Four rows from rank 4 down; capitals are White, as in chess notation. */
-function setUp(id, rows, { turn = 'white', white = [], black = [] } = {}) {
+function setUp(id, rows, { turn = 'white', white = [], black = [], more } = {}) {
   const board = [...rows.join('')].map((letter) => (letter === '.' ? null
     : { owner: letter === letter.toUpperCase() ? 'white' : 'black', piece: PIECES[letter.toLowerCase()] }));
-  return createPosition({ board, turn, banks: { white, black }, rules: HOUSE_VARIANTS[id] });
+  return createPosition({ board, turn, banks: { white, black }, rules: HOUSE_VARIANTS[id],
+    ...(more === undefined ? {} : { research: { turns: { white: 1, black: 1 }, deployed: { white: [], black: [] }, more } }) });
 }
 const move = (from, to) => ({ type: 'move', from, to });
 const drop = (piece, to) => ({ type: 'drop', piece, to });
@@ -74,6 +75,58 @@ test('over the edge: a knight shoves by its own jump, and a shove may not expose
   assert.equal(can(setUp('over-the-edge', ['...k', 'R.r.', '....', '...K']), move(4, 6)), false);
 });
 
+test('double time: White opens with one action, then every turn is two', () => {
+  let position = createInitialPosition(HOUSE_VARIANTS['double-time']);
+  for (const to of [12, 3]) position = applyAction(position, { type: 'place-king', to });
+  const movers = [];
+  for (const action of [drop('knight', 15), drop('knight', 0), drop('bishop', 1), move(15, 9), move(9, 15), move(3, 7)]) {
+    movers.push(position.turn);
+    position = applyAction(position, action);
+  }
+  assert.deepEqual(movers, ['white', 'black', 'black', 'white', 'white', 'black']);
+  assert.equal(position.turn, 'black');
+});
+
+test('double time: giving check ends the turn, and a capture joins your reserve', () => {
+  const rows = ['...k', '....', 'R..n', 'K...'];
+  const quiet = applyAction(setUp('double-time', rows, { more: 1 }), move(12, 9));
+  assert.equal(quiet.turn, 'white');
+  const took = applyAction(setUp('double-time', rows, { more: 1 }), move(8, 11));
+  assert.deepEqual(took.banks, { white: ['knight'], black: [] });
+  // The rook now checks along the file, so Black answers with a full turn.
+  assert.equal(took.turn, 'black');
+  assert.equal(took.research.more, 1);
+});
+
+test('double time: the same board with one or two actions left is a different position', () => {
+  const rows = ['...k', '....', 'R..n', 'K...'];
+  assert.notEqual(positionKey(setUp('double-time', rows, { more: 1 })), positionKey(setUp('double-time', rows, { more: 0 })));
+});
+
+test('double time: whoever repeats a position a third time loses, on either action', () => {
+  const rows = ['...k', '....', '....', 'K...'];
+  for (const [more, loser] of [[1, 'black'], [0, 'white']]) {
+    const position = setUp('double-time', rows, { more });
+    position.repetitions[positionKey(position)] = 2;
+    assert.equal(getResult(position), null);
+    position.repetitions[positionKey(position)] = 3;
+    const result = getResult(position);
+    assert.deepEqual(result, { type: 'win', winner: loser === 'white' ? 'black' : 'white', reason: 'repetition' });
+    assert.match(resultLabel(result), /wins by repetition/);
+  }
+});
+
+test('double time: the bot finds a mate that needs both actions', () => {
+  const mated = (position) => getResult(position)?.reason === 'checkmate';
+  const position = setUp('double-time', ['...k', '.Rn.', '....', '..K.'],
+    { white: ['bishop', 'rook', 'bishop'], black: ['knight'], more: 1 });
+  assert.ok(legalActions(position).every((action) => !mated(applyAction(position, action))));
+  const first = applyAction(position, analyzeAction(position, { depth: 4 }).action);
+  assert.equal(first.turn, 'white');
+  const second = applyAction(first, analyzeAction(first, { depth: 4 }).action);
+  assert.deepEqual(getResult(second), { type: 'win', winner: 'white', reason: 'checkmate' });
+});
+
 test('searching a house game leaves the position exactly as it was, and plays legal moves', () => {
   for (const [id, rules] of Object.entries(HOUSE_VARIANTS)) {
     let position = createInitialPosition(rules), reshaped = 0;
@@ -92,7 +145,7 @@ test('searching a house game leaves the position exactly as it was, and plays le
       assert.ok(can(position, chosen), id);
       position = applyAction(position, chosen);
     }
-    assert.equal(reshaped > 0, id !== 'four-in-line', id);
+    assert.equal(reshaped > 0, ['turncoat', 'over-the-edge'].includes(id), id);
   }
 });
 

@@ -79,3 +79,38 @@ for (const [id, name, happened] of [
     }, { timeout: 60_000, intervals: [100] }).toBe(true);
   });
 }
+
+test('Double time: a person takes one action, then two after the bot has taken its two', async ({ page }) => {
+  await page.addInitScript(() => {
+    const replies = [{ type: 'place-king', to: 3 }, { type: 'drop', piece: 'knight', to: 0 }, { type: 'drop', piece: 'bishop', to: 1 }];
+    const Real = window.Worker;
+    window.Worker = function (url, options) {
+      const worker = new Real(url, options);
+      if (String(url).includes('bot-worker')) {
+        worker.postMessage = ({ request }) => {
+          if (replies.length) worker.dispatchEvent(new MessageEvent('message', { data: { action: replies.shift(), request } }));
+        };
+      }
+      return worker;
+    };
+  });
+  await page.goto('/watch.html?variant=double-time');
+  await dismissRules(page);
+  await page.locator('#human-side').selectOption('white');
+  const eyebrow = page.locator('#watch-eyebrow');
+  const square = (n) => page.locator(`#watch-board [data-square="${n}"]`).first();
+  const deploy = async (piece, to) => {
+    await page.locator(`#white-reserve [data-piece="${piece}"]`).click();
+    await square(to).click();
+  };
+  await square(12).click();
+  await expect(eyebrow).toHaveText('Last action this turn');
+  await deploy('knight', 13);
+  await expect(page.locator('#watch-board .piece-black')).toHaveCount(3);
+  await expect(eyebrow).toHaveText('First of two actions');
+  await deploy('bishop', 14);
+  await expect(eyebrow).toHaveText('Last action this turn');
+  await deploy('rook', 8);
+  await expect(page.locator('#watch-board .piece-white')).toHaveCount(4);
+  await expect(eyebrow).toHaveText('Thinking');
+});
