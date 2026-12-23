@@ -80,6 +80,8 @@ const moveForward = document.querySelector('#move-forward');
 const opponentBankLabel = document.querySelector('#opponent-bank-label');
 const humanBankLabel = document.querySelector('#human-bank-label');
 const networkCard = document.querySelector('#network-card');
+const waitingHeadline = document.querySelector('#waiting-headline');
+const waitingDetail = document.querySelector('#waiting-detail');
 const cardStates = {
   waiting: document.querySelector('#card-waiting'),
   joined: document.querySelector('#card-joined'),
@@ -167,6 +169,10 @@ let keyboardActive = false;
 let pendingFile = null;
 let announceTimer = null;
 let takebackPending = false;
+// We allowed a take-back and wait to hear whether it or a move came first.
+let takebackAllowed = false;
+// One saved match per pairing: a second could refill a clock.
+let resumeHeard = false;
 let offers = [];
 let clockAgreed = false;
 let rejoinTimer = null;
@@ -416,6 +422,10 @@ async function startOnlineSearch(gameId) {
   matchRail.hidden = true;
   inviteUrl.value = window.location.href;
   drawInviteCode(window.location.href);
+  if (loadMatch(gameId)) {
+    waitingHeadline.textContent = 'Rejoining your match';
+    waitingDetail.textContent = 'You are back as soon as your opponent is found. If you were away for over a minute, they may have been able to claim the win.';
+  }
   showCard('waiting');
   if (!navigator.onLine) {
     searchStatus.textContent = 'You are offline. Matching starts when you are back.';
@@ -537,6 +547,7 @@ function beginOnlineMatch(color) {
   resultAnnounced = false;
   selection = null;
   disconnected = false;
+  resumeHeard = false;
   outbox = [];
   const saved = loadMatch(route.gameId);
   if (saved) {
@@ -584,22 +595,27 @@ function adoptGame(keys) {
 }
 
 function rememberMatch() {
-  if (mode !== 'online' || !history.length || matchEnded()) return;
+  if (mode !== 'online' || matchEnded()) return;
+  // Before pairing the board is empty while the saved match still waits.
+  if (!history.length) { if (network?.matched) forgetMatch(route.gameId); return; }
   saveMatch(route.gameId, matchRecord({ color: humanColor, history, clock }));
 }
 
 /** The peer's record of an interrupted match, checked against ours. */
 function receiveResume(payload) {
   const theirs = parseMatchRecord(payload);
-  if (!theirs || matchEnded()) return;
+  if (!theirs || resumeHeard || matchEnded()) return;
+  resumeHeard = true;
   const fresh = !history.length;
   const mine = history.map(({ action }) => actionKey(action));
   try {
-    if (fresh) humanColor = opponent(theirs.color);
+    // An ended match is never kept, so nobody honest still holds one.
+    if (fresh && getResult(replayActions(theirs.actions).position)) throw new Error('The saved match is already over.');
     const agreed = fresh ? theirs.actions
       : theirs.color === humanColor ? null : reconcileActions(mine, theirs.actions, humanColor);
     if (!agreed) throw new Error('The two saved boards do not match.');
     if (agreed !== mine) adoptGame(agreed);
+    if (fresh) humanColor = opponent(theirs.color);
   } catch (error) {
     failMatch(error);
     return;
@@ -840,7 +856,7 @@ function expireOffers(kind = null) {
     offer.row.querySelectorAll('button').forEach((button) => button.remove());
     return false;
   });
-  if (kind !== 'draw') takebackPending = false;
+  if (kind !== 'draw') takebackPending = takebackAllowed = false;
   if (kind !== 'takeback') drawOffered = false;
 }
 
@@ -1225,7 +1241,7 @@ function cancelBot() {
 }
 
 function canHumanAct() {
-  return !thinking && !matchOver() && reviewPly === null && position.turn === humanColor;
+  return !thinking && !matchOver() && !takebackAllowed && reviewPly === null && position.turn === humanColor;
 }
 
 function displayedPosition() {
@@ -1284,6 +1300,8 @@ function requestTakeback() {
 /** A draw offer is a game event, so it lives in the stream, not a dialog. */
 function offerDraw() {
   if (drawOffered || matchOver() || !network?.matched) return;
+  // Both want it: that is an agreement, not a second offer.
+  if (offers.some(({ kind }) => kind === 'draw')) return agreeToDraw();
   drawOffered = true;
   try {
     network.sendControl({ kind: 'draw-offer' });
@@ -1292,6 +1310,11 @@ function offerDraw() {
     drawOffered = false;
   }
   updateCommunicationUi();
+}
+
+/** Takes the opponent's standing offer and tells them. */
+function agreeToDraw() {
+  if (acceptDraw()) network.sendControl({ kind: 'draw-accept' });
 }
 
 function acceptDraw() {
@@ -1314,9 +1337,11 @@ function receiveControl(payload) {
   }
   if (payload?.kind === 'draw-offer') {
     if (matchOver()) return;
+    // The two offers crossed, so each side accepts the other's.
+    if (drawOffered) { acceptDraw(); return; }
     expireOffers('draw');
     appendChatEvent(`${opponentLabel} offered a draw`, [
-      { label: 'Accept', run: () => { if (acceptDraw()) network.sendControl({ kind: 'draw-accept' }); } },
+      { label: 'Accept', run: agreeToDraw },
       {
         label: 'Decline',
         run: () => {
@@ -1361,13 +1386,19 @@ function receiveControl(payload) {
       return;
     }
     appendChatEvent(`${opponentLabel} asked to take back move ${moveCount(history)}`, [
-      { label: 'Allow', run: () => { network.sendControl({ kind: 'takeback-allow' }); takeBack(asker); } },
+      { label: 'Allow', run: () => { network.sendControl({ kind: 'takeback-allow' }); takebackAllowed = true; render(); } },
       { label: 'No', run: () => network.sendControl({ kind: 'takeback-decline' }) },
     ], 'takeback');
     return;
   }
+  /*
+   * The asker may have moved while the answer travelled. So the asker acts
+   * first and confirms; their move arriving instead cancels the take-back.
+   */
+  if (payload?.kind === 'takeback-done' && takebackAllowed) { takeBack(opponent(humanColor)); return; }
   if (payload?.kind === 'takeback-allow' && takebackPending) {
     takeBack(humanColor);
+    network.sendControl({ kind: 'takeback-done' });
     appendChatEvent('Take-back allowed');
     return;
   }

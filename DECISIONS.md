@@ -721,6 +721,15 @@ the game with nobody losing it. An older cached build ignores `resume`, and that
 
 `clock` is accepted from White once, before the first move; later it would refill a clock.
 
+A record is heard **once per pairing**, or a peer could refill its clock by a tolerance at a time, and a
+record of a finished game is refused, because an ended match is never kept.
+
+### Offers that cross have one meaning
+
+Two draw offers are an agreement. A take-back needs three messages: request, `takeback-allow`, and
+`takeback-done` from the asker, who acts first. The side that allowed it cannot move until it hears
+`takeback-done` or a move; a move means the asker played on, and the take-back is off.
+
 ### The end of a match is announced by focus, not by the toast
 
 When the overlay arrives, focus moves to `.result-card` — `tabindex="-1"`, named by its headline and
@@ -907,6 +916,8 @@ Honest list of what is not done and what cannot be checked from a sandbox:
 - **Resuming has only run between two tabs of one browser.** The reconnect card, the claim and a reload
   by either colour are covered end to end there. The same over WebRTC and live relays is unverified,
   as are the room-full and expired cards.
+- **A lost connection can still split a result.** If it drops exactly on the mating move, the mated player
+  never sees the mate and can claim the win a minute later. Each reload also restarts that minute.
 - **A resignation and a draw acceptance that cross on the wire end differently on each screen.**
 - **Chat and voice are untested** for the same reason.
 - **No real device has run this.** Every layout judgement is Chromium at a phone viewport.

@@ -70,6 +70,8 @@ const JA = new Map(Object.entries({
   'Get all four of your pieces, king included, into one row, column or long diagonal to win. Checkmate wins too. Captures return to their owner, and drops may not give check.': 'キングを含む自分の4駒を、横・縦・長い斜めのいずれか一列に並べれば勝ち。チェックメイトでも勝ちです。取られた駒は持ち主に戻り、配置で王手はできません。',
   'Captures shove. The taken piece is pushed one step further the same way, or one more jump for a knight. Off the board it is gone for good; onto another piece it returns to its owner’s reserve. Drops may not give check.': '駒を取ると押し出します。取られた駒は同じ方向へもう1マス、ナイトなら同じ跳び方でもう1回動きます。盤の外に出ると消え、行き先に駒があれば持ち主の手元に戻ります。配置で王手はできません。',
   'White wins by four in line': '白が四駒一列で勝ち', 'Black wins by four in line': '黒が四駒一列で勝ち',
+  'Rejoining your match': '対局に戻っています', 'You are back as soon as your opponent is found. If you were away for over a minute, they may have been able to claim the win.': '相手が見つかりしだい再開します。1分以上離れていた場合、相手が勝ちを宣言した可能性があります。',
+  'The saved match is already over.': '保存された対局はすでに終わっています。',
   'Game variant': '対局ルール', 'Random variant': 'ランダムルール',
   'Try a complete experimental ruleset in the Bot arena': 'ボットアリーナで実験ルールを試す',
   'Classic Schness': 'クラシック Schness', 'Checking drops': '王手配置あり',

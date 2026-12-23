@@ -8,6 +8,13 @@ async function pair(browser, baseURL, { clock = null } = {}) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   await context.addInitScript(() => { window.WebSocket = class { constructor() { throw new Error('no relays'); } }; });
   if (clock) await context.addInitScript((mode) => localStorage.setItem('schness-clock', mode), clock);
+  // Hands each page its own network object, so a test can speak as a modified or slow peer.
+  await context.route('**/src/main.js', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace('network = joinMatchmaking(gameId);', 'network = window.peer = joinMatchmaking(gameId);');
+    expect(body).toContain('window.peer');
+    await route.fulfill({ response, body });
+  });
   const url = new URL(`/game.html?game=${crypto.randomUUID()}&mode=online`, baseURL).href;
   const pages = [await context.newPage(), await context.newPage()];
   for (const page of pages) await page.goto(url);
@@ -124,5 +131,125 @@ test('an opponent who never returns can be claimed against', async ({ browser, b
   await click(match.white, '#claim-win');
   await expect(match.white.locator('#result-headline')).toHaveText('You win');
   await expect(match.white.locator('#result-eyebrow')).toHaveText('Opponent left');
+  await match.context.close();
+});
+
+test('two players offering a draw have agreed to one', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL);
+  await placeKings(match);
+  await click(match.white, '[data-quick-action="draw"]');
+  await expect(match.black.locator('.chat-event button', { hasText: 'Accept' })).toHaveCount(1);
+  await click(match.black, '[data-quick-action="draw"]');
+  for (const page of [match.white, match.black]) await expect(page.locator('#result-headline')).toHaveText('Draw agreed');
+  await match.context.close();
+});
+
+test('taking back the first king is remembered across a reload', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL);
+  await click(match.white, '#board .square.placement');
+  await expect(match.black.locator('#board .piece-white')).toHaveCount(1);
+  await click(match.white, '#undo');
+  await click(match.black, '.chat-event button');
+  for (const page of [match.white, match.black]) await expect(page.locator('#board .piece-white')).toHaveCount(0);
+  const saved = () => Object.keys(sessionStorage).filter((key) => key.startsWith('schness-match-')).length;
+  for (const page of [match.white, match.black]) expect(await page.evaluate(saved)).toBe(0);
+  await match.context.close();
+});
+
+test('coming back to an interrupted match says so instead of inviting a stranger', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL);
+  await placeKings(match);
+  await match.white.close();
+  await match.black.reload();
+  await expect(match.black.locator('#card-waiting')).toContainText('Rejoining your match');
+  await expect(match.black.locator('#card-waiting')).toContainText('claim the win');
+  await match.context.close();
+});
+
+const saved = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem(
+  Object.keys(sessionStorage).find((key) => key.startsWith('schness-match-')))));
+const seconds = async (page, selector) => {
+  const [minutes, rest] = (await page.locator(selector).textContent()).split(':');
+  return Number(minutes) * 60 + Number(rest);
+};
+
+test('a peer cannot refill its clock by resuming again and again', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL, { clock: '3+2' });
+  await placeKings(match);
+  const record = await saved(match.black);
+  const before = await seconds(match.white, '#opponent-clock');
+  await match.black.evaluate((sent) => {
+    for (let step = 1; step <= 20; step += 1) {
+      window.peer.sendControl({ kind: 'resume', match: { ...sent, clock: { ...sent.clock, black: sent.clock.black + step * 3 } } });
+    }
+  }, record);
+  await match.white.waitForTimeout(500);
+  const after = await seconds(match.white, '#opponent-clock');
+  // The first report counts, within the tolerance; the other nineteen do not.
+  expect(after).toBeGreaterThan(before);
+  expect(after).toBeLessThan(190);
+  await match.context.close();
+});
+
+test('a peer cannot open the match with a finished game', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL);
+  const actions = await match.black.evaluate(async () => {
+    const R = await import('/src/rules.js');
+    let seed = 5;
+    for (;;) {
+      let position = R.createInitialPosition();
+      const keys = [];
+      while (!R.getResult(position) && keys.length < 200) {
+        const legal = R.legalActions(position);
+        const mate = legal.find((action) => R.getResult(R.applyAction(position, action))?.type === 'win');
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        const action = mate ?? legal[seed % legal.length];
+        keys.push(R.actionKey(action));
+        position = R.applyAction(position, action);
+      }
+      if (R.getResult(position)?.winner === 'black') return keys;
+    }
+  });
+  await match.black.evaluate((keys) => window.peer.sendControl({
+    kind: 'resume', match: { v: 1, color: 'black', actions: keys, clock: { mode: 'untimed', white: 0, black: 0 } },
+  }), actions);
+  await expect(match.white.locator('#result-headline')).not.toHaveText(/wins/);
+  await expect(match.white.locator('body')).toContainText('The saved match is already over.');
+  await expect(match.white.locator('#human-name')).toHaveText('White');
+  await match.context.close();
+});
+
+test('a draw nobody offered cannot be accepted', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL);
+  await placeKings(match);
+  await match.black.evaluate(() => window.peer.sendControl({ kind: 'draw-accept' }));
+  await deploy(match.white);
+  await expect(match.black.locator('#board .piece-white')).toHaveCount(2);
+  await match.context.close();
+});
+
+test('a move that crosses an allowed take-back wins, and both boards agree', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL);
+  await placeKings(match);
+  await deploy(match.white);
+  await deploy(match.black).catch(() => {});
+  await expect(match.white.locator('#board .piece-black')).toHaveCount(2);
+  await click(match.white, '#undo');
+  await expect(match.black.locator('.chat-event button', { hasText: 'Allow' })).toHaveCount(1);
+  // White's move is on the wire when Allow is pressed.
+  await match.white.evaluate(() => {
+    const send = window.peer.sendGame;
+    window.peer.sendGame = (message) => { window.late = () => send(message); };
+  });
+  await deploy(match.white);
+  await click(match.black, '.chat-event button');
+  await match.black.waitForTimeout(300);
+  await match.white.evaluate(() => window.late());
+  for (const page of [match.white, match.black]) {
+    await expect(page.locator('#board .piece-white')).toHaveCount(3);
+    await expect(page.locator('#board .piece-black')).toHaveCount(2);
+  }
+  await deploy(match.black);
+  await expect(match.white.locator('#board .piece-black')).toHaveCount(3);
   await match.context.close();
 });

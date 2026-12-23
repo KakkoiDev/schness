@@ -21,6 +21,14 @@ test('the match page answers with the WebAssembly bot under its own CSP', async 
   await expect(page.locator('#board .piece-black')).toHaveCount(1);
 });
 
+test('the bot still plays when WebAssembly fails mid-search', async ({ page }) => {
+  await page.route('**/src/wasm-bot.js', (route) => route.fulfill({ contentType: 'text/javascript',
+    body: "export const loadWasmBot = async () => ({ choose() { throw new WebAssembly.RuntimeError('unreachable'); } });" }));
+  await page.goto(URL_PATH);
+  await page.locator('#board .square.placement').first().click();
+  await expect(page.locator('#board .piece-black')).toHaveCount(1);
+});
+
 test('the bot still plays when WebAssembly cannot load', async ({ page }) => {
   await page.route('**/assets/bot.wasm', (route) => route.abort());
   await page.goto(URL_PATH);
