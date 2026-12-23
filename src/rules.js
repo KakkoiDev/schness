@@ -83,7 +83,7 @@ export function createInitialPosition(rules = DEFAULT_RULES) {
     turn: WHITE,
     phase: 'place-white-king',
     repetitions: {},
-    research: { turns: { white: 0, black: 0 }, deployed: { white: [], black: [] }, checkingDrops: { white: 0, black: 0 }, lastCheckingDrop: { white: false, black: false } },
+    research: { turns: { white: 0, black: 0 }, deployed: { white: [], black: [] }, checkingDrops: { white: 0, black: 0 }, lastCheckingDrop: { white: false, black: false }, ...(rules.experiment === 'double-time' ? { more: 0 } : {}) },
     rules: normalizeRules(rules),
   };
 }
@@ -200,6 +200,8 @@ function generateLegalActions(position, suppliedMasks, countOnly=false) {
  * and evasion shortcuts above assume it does not, so these try every action.
  */
 const RESHAPING = new Set(['turncoat', 'shove']);
+/** Captures join the capturer's reserve while it has room, instead of going back to their owner. */
+export function banksCaptures(rules) { return rules?.experiment === 'capture-bank' || rules?.experiment === 'double-time'; }
 export function reshapesBoard(rules) { return RESHAPING.has(rules?.experiment); }
 
 function trialActions(position) {
@@ -342,6 +344,7 @@ export function positionKey(position) {
   const rights = researchRules.experiment === 'protected-opening' ? PLAYERS_ARRAY.map(player => position.research.deployed[player].length > 0)
     : ['grace', 'first-turn-quiet', 'protected-first-turn'].includes(researchRules.experiment) ? position.research.turns
       : ['mutual-one', 'mutual-two'].includes(researchRules.experiment) ? position.research.deployed
+        : researchRules.experiment === 'double-time' ? position.research.more
         : researchRules.experiment === 'limited-check' ? position.research.checkingDrops
           : researchRules.experiment === 'cooldown' ? position.research.lastCheckingDrop
       : researchRules.experiment === 'quiet-return' ? { turns: position.research.turns, deployed: position.research.deployed } : null;
@@ -368,6 +371,11 @@ function resultWithActions(position, actions, suppliedKey, masks) {
   }
   const key = suppliedKey ?? positionKey(position);
   if ((position.repetitions[key] ?? 0) >= 3) {
+    if (position.rules?.experiment === 'double-time') {
+      // With one action left it is still the turn of whoever repeated.
+      const repeater = position.research.more ? opponent(position.turn) : position.turn;
+      return { type: 'win', winner: opponent(repeater), reason: 'repetition' };
+    }
     return { type: 'draw', reason: 'threefold-repetition' };
   }
 
@@ -403,7 +411,7 @@ export function makeSearchAction(position, action, nextMasks) {
     from:action.type==='move'?position.board[action.from]:null};
   if(rulesOf(position).experiment && action.type!=='place-king'){
     undo.research={turns:position.research.turns[player],checkingDrops:position.research.checkingDrops[player],
-      lastCheckingDrop:position.research.lastCheckingDrop[player],deployed:position.research.deployed[player].slice()};
+      lastCheckingDrop:position.research.lastCheckingDrop[player],deployed:position.research.deployed[player].slice(),more:position.research.more};
   }
   advancePosition(position,action,true,undo,nextMasks);
   return undo;
@@ -415,7 +423,8 @@ export function unmakeSearchAction(position, undo) {
   position.board[action.to]=undo.to;
   if(action.type==='move')position.board[action.from]=undo.from;
   if(undo.bank){const b=undo.bank;if(b.added)position.banks[b.owner].splice(b.index,1);else position.banks[b.owner].splice(b.index,0,b.piece);}
-  if(undo.research){for(const field of ['turns','checkingDrops','lastCheckingDrop','deployed'])position.research[field][player]=undo.research[field];}
+  if(undo.research){for(const field of ['turns','checkingDrops','lastCheckingDrop','deployed'])position.research[field][player]=undo.research[field];
+    if(undo.research.more!==undefined)position.research.more=undo.research.more;}
   if(undo.key){if(undo.hadCount)position.repetitions[undo.key]=undo.count;else delete position.repetitions[undo.key];}
   position.turn=player;position.phase=undo.phase;
 }
@@ -443,8 +452,7 @@ function advancePosition(next, action, countRepetition, undo, suppliedNextMasks)
       ? reshape(next.board, action, player, captured, rules.experiment) : null;
     if (undo && reshaped) undo.changed = reshaped.changed;
     if (captured && (reshaped?.reserved ?? true) && rules.experiment !== 'permanent-loss') {
-      const policy = rules.experiment;
-      const transfers = policy === 'capture-bank';
+      const transfers = banksCaptures(rules);
       const recipient = transfers && next.banks[player].length < rules.bankCapacity
         ? player : captured.owner;
       if (undo) undo.bank = {owner:recipient,index:next.banks[recipient].length,added:true};
@@ -467,6 +475,12 @@ function advancePosition(next, action, countRepetition, undo, suppliedNextMasks)
     if (action.type === 'drop' && !next.research.deployed[player].includes(action.piece)) {
       next.research.deployed[player].push(action.piece);
       next.research.deployed[player].sort();
+    }
+    if (rules.experiment === 'double-time') {
+      // Check ends the turn, so nobody ever faces two actions without a chance to answer.
+      const again = next.research.more > 0 && !(suppliedNextMasks ? masksInCheck(suppliedNextMasks, opponent(player)) : boardInCheck(next.board, opponent(player)));
+      if (again) next.turn = player;
+      next.research.more = again ? 0 : 1;
     }
     if (phase === 'setup' && !next.banks.white.length && !next.banks.black.length) {
       next.phase = 'play';
@@ -537,7 +551,7 @@ function clonePosition(position) {
     phase: position.phase,
     repetitions: { ...position.repetitions },
     rules: rulesOf(position),
-    research: position.research ? { checkingDrops: { white: 0, black: 0, ...position.research.checkingDrops }, lastCheckingDrop: { white: false, black: false, ...position.research.lastCheckingDrop }, turns: { ...position.research.turns }, deployed: { white: [...position.research.deployed.white], black: [...position.research.deployed.black] } } : { turns: { white: 0, black: 0 }, deployed: { white: [], black: [] } },
+    research: position.research ? { checkingDrops: { white: 0, black: 0, ...position.research.checkingDrops }, lastCheckingDrop: { white: false, black: false, ...position.research.lastCheckingDrop }, turns: { ...position.research.turns }, deployed: { white: [...position.research.deployed.white], black: [...position.research.deployed.black] }, ...(position.research.more === undefined ? {} : { more: position.research.more }) } : { turns: { white: 0, black: 0 }, deployed: { white: [], black: [] } },
   };
 }
 
@@ -563,7 +577,7 @@ function validatePosition(position) {
         position.banks[player].some((piece) => !BANK_PIECES.includes(piece))) {
       throw new Error('Invalid bank');
     }
-    if (position.rules?.experiment === 'capture-bank' && position.banks[player].length > position.rules.bankCapacity) throw new Error('Capture bank overflow');
+    if (banksCaptures(position.rules) && position.banks[player].length > position.rules.bankCapacity) throw new Error('Capture bank overflow');
   }
 }
 
@@ -572,8 +586,8 @@ function normalizeRules(rules) {
     throw new Error('Invalid ruleset');
   }
   if (rules.experiment) {
-    if (!['protected-recurring', 'protected-opening', 'grace', 'quiet-return', 'setup', 'first-turn-quiet', 'protected-first-turn', 'mutual-one', 'mutual-two', 'limited-check', 'cooldown', 'no-drop-mate', 'home-half-check', 'distant-check', 'supported-check', 'countercheck-only', 'knight-check', 'bishop-check', 'rook-check', 'capture-bank', 'permanent-loss', 'turncoat', 'shove', 'four-in-line'].includes(rules.experiment)) throw new Error('Unknown experiment');
-    if (rules.experiment === 'capture-bank' && (!Number.isInteger(rules.bankCapacity) || rules.bankCapacity < 3 || rules.bankCapacity > 6)) throw new Error('Invalid bank capacity');
+    if (!['protected-recurring', 'protected-opening', 'grace', 'quiet-return', 'setup', 'first-turn-quiet', 'protected-first-turn', 'mutual-one', 'mutual-two', 'limited-check', 'cooldown', 'no-drop-mate', 'home-half-check', 'distant-check', 'supported-check', 'countercheck-only', 'knight-check', 'bishop-check', 'rook-check', 'capture-bank', 'permanent-loss', 'turncoat', 'shove', 'four-in-line', 'double-time'].includes(rules.experiment)) throw new Error('Unknown experiment');
+    if (banksCaptures(rules) && (!Number.isInteger(rules.bankCapacity) || rules.bankCapacity < 3 || rules.bankCapacity > 6)) throw new Error('Invalid bank capacity');
     if (rules.experiment === 'setup' && (!rules.setup || !PLAYERS.has(rules.firstPlayer))) throw new Error('Invalid setup rules');
     return Object.freeze(rules);
   }

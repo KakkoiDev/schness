@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as R from '../src/rules.js';
+import {deepEngine, engineRules} from '../src/deep-engine.js';
+import {variantRules} from '../src/variants.js';
+
+const seeded = (s) => () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+
+for (const id of ['canonical', 'unrestricted', 'capture-bank-6-quiet', 'capture-bank-6-checking', 'permanent-loss-quiet', 'turncoat', 'four-in-line', 'over-the-edge', 'double-time']) {
+  test(`deep engine has the same legal actions and resulting positions as JavaScript: ${id}`, async () => {
+    const engine = await deepEngine(), rules = variantRules(id), random = seeded(7);
+    assert.ok(rules);
+    engine.newGame(engineRules(rules));
+    let compared = 0;
+    for (let game = 0; game < 25; game++) {
+      let p = R.createInitialPosition(rules);
+      for (let ply = 0; ply < 60 && !R.getResult(p); ply++) {
+        const actions = R.legalActions(p);
+        const expected = actions.map((a) => `${R.actionKey(a)} ${engine.encode(R.applyAction(p, a))}`).sort();
+        assert.deepEqual(engine.expand(p).map((x) => `${R.actionKey(x.action)} ${x.bytes}`).sort(), expected);
+        compared++;
+        p = R.applyAction(p, actions[Math.floor(random() * actions.length)]);
+      }
+    }
+    assert.ok(compared > 200, `only ${compared} positions compared`);
+  });
+}
+
+test('the deep engine finds a mate that needs both Double time actions, and a mate in one', async () => {
+  const engine = await deepEngine();
+  for (const [id, plan] of [['double-time', 2], ['canonical', 1]]) {
+    const rules = variantRules(id);
+    const board = [...(plan === 2 ? '...k.Rn.......K.' : 'k......RK.......')].map((c) => c === '.' ? null
+      : {owner: c < 'a' ? 'white' : 'black', piece: {k: 'king', r: 'rook', n: 'knight'}[c.toLowerCase()]});
+    let p = {...R.createInitialPosition(rules), phase: 'play', board, turn: 'white',
+      banks: plan === 2 ? {white: ['bishop', 'rook', 'bishop'], black: ['knight']} : {white: [], black: []}};
+    if (plan === 2) p = {...p, research: {...p.research, more: 1}};
+    engine.newGame(engineRules(rules));
+    const line = [p];
+    for (let action = 0; action < plan; action++) line.push(R.applyAction(line.at(-1), engine.think(line, 300).action));
+    assert.equal(R.getResult(line.at(-1))?.reason, 'checkmate', id);
+  }
+});
+
+test('Deep is a level of the arena, and its rules decline what the engine cannot play', async () => {
+  const {controllerSearch, normalizeController} = await import('../src/arena.js');
+  assert.equal(normalizeController('deep'), 'deep');
+  assert.deepEqual(controllerSearch('deep'), {...controllerSearch('sharp'), deepMillis: 1000});
+  assert.equal(controllerSearch('sharp').deepMillis, undefined);
+  for (const id of ['cooldown', 'capture-bank-4-quiet', 'hidden-quiet']) assert.equal(engineRules(variantRules(id)), null, id);
+});

@@ -2146,7 +2146,7 @@ announces `DROP_REFUSAL` and keeps the reserve selection. The Playwright suite w
 setup phase (all four full-setup presets require quiet setup drops, but the guard exits outside
 `play`). Both are listed for the design pass's implementation handoff.
 
-## 2026-12-23 — Does Bun's native compiler speed up the search? (TODO: re-measure)
+## 2026-12-23 — Does Bun's native compiler speed up the search?
 
 **Question.** Would `bun build --compile --aot` (Bun 1.5.0, experimental) make Schness faster?
 
@@ -2164,8 +2164,8 @@ on 8 cores), so medians were unusable and these minimums are indicative only.
 **Rejected.** Bundling or minifying the shipped site with Bun: it would add a build step, and nothing
 here measured a benefit from it.
 
-**TODO.** Re-run on an idle machine before deciding anything about the research scripts' runtime. The
-commands are at the top of the script.
+**Re-measured the same day**, 12 rotating rounds: AOT 0.90x and 0.77x the nodes per ms of Bun's own JIT. Full
+report: `docs/bun-compiler-vs-jit-2026-12-23.md`. Confirming it on an idle machine is still open.
 
 ## 2026-12-23 — Why Black could not click, and why endings changed after the fact
 
@@ -2248,3 +2248,55 @@ off-board pieces returning*: as long as Classic. Losing them for good is what en
 depths. Not fixed.
 
 **Next.** People play them; then try giving Black compensation (a first drop, or choosing sides).
+
+## 2026-12-23 — How strong can our engine get, and against Fairy-Stockfish?
+
+**Question.** The October engines won about 2 of 32 games against Fairy at equal time. Is the limit the
+language or the design?
+
+**Finding.** The design. `engine-rust/` copies the JavaScript engine (text keys, cloned positions, rules as
+JSON) and is barely faster than it. `engine-deep/` holds the board in bitmasks: 3,344 nodes per ms against 125
+for JavaScript and 135 for `engine-rust/`, median depth 12 against 6 in 100 ms.
+
+**Evidence.** Six-slot capture bank, quiet drops, one thread, Fairy at 100 ms. At 90 ms: 89 wins, 59 losses,
+12 draws. At 9 ms: 69, 80, 11. White scored 78% and Black 41% at 90 ms, so colours must stay balanced. The first 32 games
+read 24-5-3; the next 32 read 18-12-2. Do not judge a change on 32 games.
+
+**Tuning.** Self-play hill climbing on the evaluation kept three steps; the result beat the starting weights
+57.7% to 42.3% over 1,800 fresh games. Tuned for this ruleset only.
+
+**Alternatives rejected.** Tuning the JavaScript engine further: a month of it moved the Fairy result by a game
+or two. Replacing `engine-wasm/`: the existing levels must keep playing the same moves.
+
+**Decision.** Ship it as the arena's Deep level, one second per action.
+
+**Next.** Black's losses against Fairy; then the online bot game, which still stops at Sharp.
+
+## 2026-12-23 — Is there a variant with an even split and few draws?
+
+**Question.** Turncoat and Over the edge favour White about 2:1. Find rules near 1:1 with few draws when both
+sides play well.
+
+**Method.** `engine-deep` self-play. With strong play Classic drew 94 of 100 games, Capture bank gave White 84% of
+decided games, Turncoat 74%, Over the edge 79% with 53% drawn, Permanent loss 87% with 62% drawn.
+
+**Decision.** *Double time*: two actions a turn, White's first turn has one, a check ends the turn, captures join
+the capturer, no checking drops, a third repetition loses. 4,360 games: White 2,142, Black 2,209, 9 draws.
+
+| Search depth | White, random first actions | White, own openings |
+|---|---|---|
+| 3 | 378 of 800 | 395 of 794 |
+| 4 | 338 of 700 | 314 of 700 |
+| 5 | 149 of 300 | 164 of 299 |
+| 6 | 77 of 150 | 226 of 398 |
+| 7 | 26 of 60 | 75 of 150 |
+
+**Rejected.** The same with checking drops: White's share swung from 32% to 58% with depth. Black opening with
+two actions and then one each: checking drops gave Black 85%; quiet drops were as even (99-100) but in only one
+200-game run. Third repetition drawn: up to 9% draws.
+
+**Known limits.** Bots only; nobody has judged whether it is fun. At depth 6 with free openings White won 57%, so
+balance under much stronger play is not proven. A side-choice rule (one player opens, the other picks a side)
+would settle it for any variant and was not built.
+
+**Next.** People play it.

@@ -1,0 +1,322 @@
+use std::sync::OnceLock;
+
+const fn step(from: usize, dy: i32, dx: i32) -> u16 {
+    let y = (from as i32 >> 2) + dy;
+    let x = (from as i32 & 3) + dx;
+    if y < 0 || y > 3 || x < 0 || x > 3 { 0 } else { 1 << (y * 4 + x) }
+}
+const AROUND: [(i32, i32); 8] = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)];
+const JUMPS: [(i32, i32); 8] = [(-2, -1), (-2, 1), (-1, -2), (-1, 2), (1, -2), (1, 2), (2, -1), (2, 1)];
+const fn leapers(deltas: [(i32, i32); 8]) -> [u16; 16] {
+    let mut t = [0; 16];
+    let mut i = 0;
+    while i < 16 {
+        let mut j = 0;
+        while j < 8 { t[i] |= step(i, deltas[j].0, deltas[j].1); j += 1; }
+        i += 1;
+    }
+    t
+}
+pub static KING: [u16; 16] = leapers(AROUND);
+pub static KNIGHT: [u16; 16] = leapers(JUMPS);
+pub const LINES: [u16; 10] = [0xf, 0xf0, 0xf00, 0xf000, 0x1111, 0x2222, 0x4444, 0x8888, 0x8421, 0x1248];
+
+pub struct Tables { slide: [[[u16; 65536]; 16]; 2], between: [[u16; 16]; 16] }
+static TABLES: OnceLock<Box<Tables>> = OnceLock::new();
+static mut FAST: *const Tables = std::ptr::null();
+
+/// Fills the slider tables. Every entry point calls this before touching a position.
+pub fn init() {
+    let t = TABLES.get_or_init(|| {
+        // Built on the heap: the tables are 4 MB.
+        let mut t: Box<Tables> = unsafe {
+            let raw = std::alloc::alloc_zeroed(std::alloc::Layout::new::<Tables>()) as *mut Tables;
+            Box::from_raw(raw)
+        };
+        for from in 0..16 {
+            for piece in 0..2 { for occupied in 0..65536 { t.slide[piece][from][occupied] = walk(piece, from, occupied as u16); } }
+        }
+        for a in 0..16 { for b in 0..16 { for piece in 0..2 {
+            if walk(piece, a, 0) & 1 << b != 0 { t.between[a][b] = walk(piece, a, 1 << b) & walk(piece, b, 1 << a); }
+        } } }
+        t
+    });
+    unsafe { FAST = &**t; }
+}
+#[inline(always)]
+pub fn slide(piece: usize, from: usize, occupied: u16) -> u16 { unsafe { (*FAST).slide[piece][from][occupied as usize] } }
+#[inline(always)]
+fn between(a: usize, b: usize) -> u16 { unsafe { (*FAST).between[a][b] } }
+fn walk(piece: usize, from: usize, occupied: u16) -> u16 {
+    let mut out = 0;
+    for &(dy, dx) in &AROUND[piece * 4..piece * 4 + 4] {
+        for d in 1..4 {
+            let bit = step(from, dy * d, dx * d);
+            out |= bit;
+            if bit == 0 || occupied & bit != 0 { break; }
+        }
+    }
+    out
+}
+#[inline(always)]
+pub fn reach(piece: usize, from: usize, occupied: u16) -> u16 {
+    match piece { 0 => KING[from], 3 => KNIGHT[from], p => slide(p - 1, from, occupied) }
+}
+#[inline(always)]
+pub fn mix(mut x: u64) -> u64 {
+    x = (x ^ (x >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94d049bb133111eb);
+    x ^ (x >> 31)
+}
+
+/// What happens to a captured piece, or what replaces capturing.
+#[derive(Clone, Copy, PartialEq, Debug)]
+#[repr(u8)]
+pub enum Capture { Return = 0, Bank = 1, Gone = 2, Turncoat = 3, Shove = 4 }
+/// Who gets how many actions.
+#[derive(Clone, Copy, PartialEq, Debug)]
+#[repr(u8)]
+pub enum Tempo { Single = 0, BlackOpensTwice = 1, AlwaysTwice = 2, BlackStarts = 3 }
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Rules {
+    pub capture: Capture,
+    pub checking_drops: bool,
+    pub line: bool,
+    pub stalemate_loses: bool,
+    pub repeat_loses: bool,
+    pub tempo: Tempo,
+}
+impl Rules {
+    pub const fn new(capture: Capture) -> Rules {
+        Rules { capture, checking_drops: false, line: false, stalemate_loses: false, repeat_loses: false, tempo: Tempo::Single }
+    }
+    /// `flags`: 1 checking drops, 2 four in line wins, 4 stalemate loses, 8 a third repetition loses.
+    pub fn from_codes(capture: u32, flags: u32, tempo: u32) -> Rules {
+        Rules {
+            capture: [Capture::Return, Capture::Bank, Capture::Gone, Capture::Turncoat, Capture::Shove][capture as usize],
+            checking_drops: flags & 1 != 0, line: flags & 2 != 0, stalemate_loses: flags & 4 != 0, repeat_loses: flags & 8 != 0,
+            tempo: [Tempo::Single, Tempo::BlackOpensTwice, Tempo::AlwaysTwice, Tempo::BlackStarts][tempo as usize],
+        }
+    }
+    fn reshapes(&self) -> bool { matches!(self.capture, Capture::Turncoat | Capture::Shove) }
+}
+
+/// from 0..16 is a move, 16 a drop, 17 a king placement.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Move(pub u16);
+impl Move {
+    pub const NONE: Move = Move(0xffff);
+    #[inline(always)]
+    pub fn new(from: usize, to: usize, piece: usize) -> Move { Move((from | to << 5 | piece << 9) as u16) }
+    #[inline(always)]
+    pub fn from(self) -> usize { (self.0 & 31) as usize }
+    #[inline(always)]
+    pub fn to(self) -> usize { (self.0 >> 5 & 15) as usize }
+    #[inline(always)]
+    pub fn piece(self) -> usize { (self.0 >> 9 & 3) as usize }
+}
+pub struct Moves { pub list: [Move; 160], pub n: usize }
+impl Moves {
+    #[inline(always)]
+    pub fn new() -> Moves { Moves { list: [Move::NONE; 160], n: 0 } }
+    #[inline(always)]
+    fn add(&mut self, from: usize, piece: usize, mut to: u16) {
+        while to != 0 { self.list[self.n] = Move::new(from, to.trailing_zeros() as usize, piece); self.n += 1; to &= to - 1; }
+    }
+    pub fn all(&self) -> &[Move] { &self.list[..self.n] }
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Position {
+    pub pieces: [[u16; 4]; 2],
+    pub all: [u16; 2],
+    pub bank: [[u8; 4]; 2],
+    pub turn: usize,
+    /// 0 and 1 place the kings, 2 is play, 3 is play after White's first turn (only under BlackOpensTwice).
+    pub phase: u8,
+    /// Actions the side to move still has after this one.
+    pub more: u8,
+}
+pub const PLAY: u8 = 2;
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Outcome { Win(usize, &'static str), Draw(&'static str) }
+
+impl Position {
+    pub fn start() -> Position {
+        Position { pieces: [[0; 4]; 2], all: [0; 2], bank: [[0, 1, 1, 1]; 2], turn: 0, phase: 0, more: 0 }
+    }
+    #[inline(always)]
+    pub fn occupied(&self) -> u16 { self.all[0] | self.all[1] }
+    #[inline(always)]
+    pub fn king(&self, side: usize) -> usize { self.pieces[side][0].trailing_zeros() as usize }
+    #[inline(always)]
+    pub fn key(&self) -> u64 {
+        let p = &self.pieces;
+        let word = |s: usize| p[s][0] as u64 | (p[s][1] as u64) << 16 | (p[s][2] as u64) << 32 | (p[s][3] as u64) << 48;
+        let b = &self.bank;
+        let rest = b[0][1] as u64 | (b[0][2] as u64) << 4 | (b[0][3] as u64) << 8 | (b[1][1] as u64) << 12
+            | (b[1][2] as u64) << 16 | (b[1][3] as u64) << 20 | (self.turn as u64) << 24 | (self.phase as u64) << 25 | (self.more as u64) << 28;
+        mix(word(0) ^ 0x9e3779b97f4a7c15).wrapping_add(mix(word(1) ^ 0xd1b54a32d192ed03).rotate_left(23)) ^ mix(rest ^ 0x94d049bb133111eb)
+    }
+    #[inline(always)]
+    pub fn attackers(&self, square: usize, by: usize, occupied: u16) -> u16 {
+        let p = &self.pieces[by];
+        KING[square] & p[0] | slide(0, square, occupied) & p[1] | slide(1, square, occupied) & p[2] | KNIGHT[square] & p[3]
+    }
+    #[inline(always)]
+    pub fn in_check(&self, side: usize) -> bool {
+        self.pieces[side][0] != 0 && self.attackers(self.king(side), 1 - side, self.occupied()) != 0
+    }
+    pub fn piece_at(&self, side: usize, bit: u16) -> usize {
+        let p = &self.pieces[side];
+        if p[1] & bit != 0 { 1 } else if p[2] & bit != 0 { 2 } else if p[3] & bit != 0 { 3 } else { 0 }
+    }
+    /// The captured piece, or 0.
+    #[inline(always)]
+    pub fn victim(&self, m: Move) -> usize {
+        let bit = 1u16 << m.to();
+        if m.from() >= 16 || self.all[1 - self.turn] & bit == 0 { 0 } else { self.piece_at(1 - self.turn, bit) }
+    }
+    pub fn legal(&self, rules: &Rules) -> Moves { let mut out = Moves::new(); self.generate(rules, 0xffff, true, &mut out); out }
+    pub fn captures(&self, rules: &Rules) -> Moves {
+        let mut out = Moves::new();
+        self.generate(rules, self.all[1 - self.turn], false, &mut out);
+        out
+    }
+    fn generate(&self, rules: &Rules, targets: u16, drops: bool, out: &mut Moves) {
+        let occupied = self.occupied();
+        if self.phase < PLAY {
+            out.add(17, 0, if self.phase == 0 { 0xf000 } else { 0x000f } & !occupied);
+            return;
+        }
+        let (side, enemy) = (self.turn, 1 - self.turn);
+        let king = self.king(side);
+        let enemy_king = self.pieces[enemy][0];
+        let (mut evade, mut block) = (0xffffu16, 0xffffu16);
+        let mut pins = [0xffffu16; 16];
+        let mut checkers = self.attackers(king, enemy, occupied);
+        while checkers != 0 {
+            let from = checkers.trailing_zeros() as usize;
+            evade &= between(king, from) | 1 << from;
+            block &= between(king, from);
+            checkers &= checkers - 1;
+        }
+        let open = targets & !self.all[side] & !enemy_king;
+        if rules.reshapes() {
+            let open = if rules.capture == Capture::Turncoat { open & !occupied } else { open };
+            for piece in 0..4 {
+                let mut left = self.pieces[side][piece];
+                while left != 0 {
+                    let from = left.trailing_zeros() as usize;
+                    left &= left - 1;
+                    let mut to = reach(piece, from, occupied) & open;
+                    while to != 0 {
+                        let bit = to & to.wrapping_neg();
+                        to ^= bit;
+                        let m = Move::new(from, bit.trailing_zeros() as usize, piece);
+                        if !self.play(m, rules).in_check(side) { out.list[out.n] = m; out.n += 1; }
+                    }
+                }
+            }
+        } else {
+            let mut sliders = slide(0, king, 0) & self.pieces[enemy][1] | slide(1, king, 0) & self.pieces[enemy][2];
+            while sliders != 0 {
+                let from = sliders.trailing_zeros() as usize;
+                let blockers = between(king, from) & occupied;
+                if blockers.count_ones() == 1 && blockers & self.all[side] != 0 { pins[blockers.trailing_zeros() as usize] = between(king, from) | 1 << from; }
+                sliders &= sliders - 1;
+            }
+            for piece in 0..4 {
+                let mut left = self.pieces[side][piece];
+                while left != 0 {
+                    let from = left.trailing_zeros() as usize;
+                    left &= left - 1;
+                    let mut to = reach(piece, from, occupied) & open;
+                    if piece == 0 {
+                        let mut candidates = to;
+                        while candidates != 0 {
+                            let square = candidates.trailing_zeros() as usize;
+                            candidates &= candidates - 1;
+                            // A captured piece cannot defend its own square, and the king leaves its origin.
+                            let after = occupied & !(1 << from) | 1 << square;
+                            if self.attackers(square, enemy, after) & !(1 << square) != 0 { to &= !(1 << square); }
+                        }
+                    } else { to &= evade & pins[from]; }
+                    out.add(from, piece, to);
+                }
+            }
+        }
+        if !drops { return; }
+        let empty = !occupied & block;
+        if empty == 0 { return; }
+        let target = self.king(enemy);
+        for piece in 1..4 {
+            if self.bank[side][piece] == 0 { continue; }
+            out.add(16, piece, if rules.checking_drops { empty } else { empty & !reach(piece, target, occupied) });
+        }
+    }
+    pub fn play(&self, m: Move, rules: &Rules) -> Position {
+        let mut n = *self;
+        let (side, enemy, bit) = (self.turn, 1 - self.turn, 1u16 << m.to());
+        if m.from() == 17 {
+            n.pieces[side][0] |= bit;
+            n.all[side] |= bit;
+            n.phase += 1;
+            n.turn = if n.phase == PLAY && rules.tempo == Tempo::BlackStarts { 1 } else { enemy };
+            return n;
+        }
+        let piece = m.piece();
+        if m.from() == 16 {
+            n.bank[side][piece] -= 1;
+            n.pieces[side][piece] |= bit;
+            n.all[side] |= bit;
+        } else {
+            let from = 1u16 << m.from();
+            let taken = self.victim(m);
+            n.pieces[side][piece] ^= from | bit;
+            n.all[side] ^= from | bit;
+            if taken != 0 {
+                n.pieces[enemy][taken] &= !bit;
+                n.all[enemy] &= !bit;
+                match rules.capture {
+                    Capture::Return => n.bank[enemy][taken] += 1,
+                    // Six pieces exist, so a six-slot bank never overflows.
+                    Capture::Bank => n.bank[side][taken] += 1,
+                    Capture::Gone | Capture::Turncoat => {}
+                    Capture::Shove => {
+                        let (fy, fx, ty, tx) = (m.from() as i32 >> 2, m.from() as i32 & 3, m.to() as i32 >> 2, m.to() as i32 & 3);
+                        let (mut dy, mut dx) = (ty - fy, tx - fx);
+                        if piece != 3 { dy = dy.signum(); dx = dx.signum(); }
+                        let landing = step(m.to(), dy, dx);
+                        if landing != 0 {
+                            if n.occupied() & landing != 0 { n.bank[enemy][taken] += 1; }
+                            else { n.pieces[enemy][taken] |= landing; n.all[enemy] |= landing; }
+                        }
+                    }
+                }
+            }
+            if rules.capture == Capture::Turncoat {
+                let turned = reach(piece, m.to(), n.occupied()) & n.all[enemy] & !n.pieces[enemy][0];
+                for p in 1..4 {
+                    let t = n.pieces[enemy][p] & turned;
+                    n.pieces[enemy][p] ^= t;
+                    n.pieces[side][p] |= t;
+                }
+                n.all[enemy] ^= turned;
+                n.all[side] |= turned;
+            }
+        }
+        match rules.tempo {
+            Tempo::Single | Tempo::BlackStarts => n.turn = enemy,
+            _ if self.more > 0 && !n.in_check(enemy) => n.more -= 1,
+            Tempo::BlackOpensTwice => { n.turn = enemy; n.more = (self.phase == PLAY) as u8; n.phase = 3; }
+            Tempo::AlwaysTwice => { n.turn = enemy; n.more = 1; }
+        }
+        n
+    }
+    /// Who acted last: with one action left it is still that player's turn.
+    #[inline(always)]
+    pub fn mover(&self, rules: &Rules) -> usize { if rules.tempo == Tempo::AlwaysTwice && self.more == 0 { self.turn } else { 1 - self.turn } }
+    pub fn has_line(&self, side: usize) -> bool { LINES.iter().any(|l| self.all[side] & l == *l) }
+}

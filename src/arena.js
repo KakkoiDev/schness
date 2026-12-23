@@ -3,7 +3,10 @@ import {
 } from './rules.js';
 import { levelDepth } from './watch.js';
 
-export const CONTROLLERS = Object.freeze(['human', 'learning', 'steady', 'sharp']);
+export const CONTROLLERS = Object.freeze(['human', 'learning', 'steady', 'sharp', 'deep']);
+
+/** How long Deep thinks about each action. */
+export const DEEP_MILLIS = 1000;
 
 export function normalizeController(value, fallback = 'steady') {
   return CONTROLLERS.includes(value) ? value : fallback;
@@ -11,6 +14,8 @@ export function normalizeController(value, fallback = 'steady') {
 
 export function controllerSearch(controller) {
   if (controller === 'human') return null;
+  // Without its engine, Deep answers as Sharp.
+  if (controller === 'deep') return { ...controllerSearch('sharp'), deepMillis: DEEP_MILLIS };
   return { depth: levelDepth(controller), repetitionAversion: controller === 'sharp' };
 }
 

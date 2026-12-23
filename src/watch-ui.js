@@ -6,6 +6,7 @@ import { hiddenSetupPlacements } from './tournament.js';
 import { pairMoves, recordAction } from './history.js';
 import { refusedDrops, DROP_REFUSAL, actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations } from './interaction.js';
 import { buildEditedPosition, controllerSearch, humanSeatControllers, putEditorPiece } from './arena.js';
+import { engineRules } from './deep-engine.js';
 import { movedEnough } from './drag.js';
 import { createBoard, pieceElement, renderBoard, renderReserve as renderPieceReserve } from './board-ui.js';
 import { initTheme } from './theme.js';
@@ -194,7 +195,7 @@ function scheduleBot() {
   thinking = true;
   request += 1;
   render();
-  botWorker().postMessage({ position, ...search, request });
+  botWorker().postMessage({ position, ...search, ...(search.deepMillis ? { past: timeline.slice(0, -1) } : {}), request });
 }
 
 function playAction(action, botMoved = false) {
@@ -303,8 +304,17 @@ function buildBoard(element, editor) {
   });
 }
 
+/** Deep plays only the rules its engine knows; elsewhere the seat falls back to Sharp. */
+function offerDeep(offered) {
+  for (const select of [$('#white-level'), $('#black-level')]) {
+    select.querySelector('[value="deep"]').disabled = !offered;
+    if (!offered && select.value === 'deep') select.value = 'sharp';
+  }
+}
+
 function render() {
   const position = current();
+  offerDeep(Boolean(engineRules(position.rules)));
   $('#variant-description').textContent = `${translateText(VARIANT_LABELS[chosenVariant])} · ${translateText(description(position.rules))}${chosenVariant === 'canonical' ? '' : ` ${translateText('Experimental rules.')}`}`;
   if (position !== analyzedPosition) {
     analyzedPosition = position;
@@ -352,6 +362,9 @@ function render() {
     status.textContent = 'CHECK — defend your king';
   } else {
     status.textContent = `${sideName(position.turn)} to move · ${yours ? 'Your seat' : controller(position.turn)}`;
+  }
+  if (position.rules.experiment === 'double-time' && position.phase === 'play' && !result && ['Your move', 'White to move', 'Black to move'].includes(eyebrow)) {
+    eyebrow = position.research.more ? 'First of two actions' : 'Last action this turn';
   }
   $('#watch-eyebrow').textContent = eyebrow;
   document.querySelector('.arena-turn').classList.toggle('is-check', eyebrow === 'Check');

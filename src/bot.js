@@ -14,13 +14,13 @@ import {
   actionKey,
   isInCheck,
   legalActionsUnchecked, countLegalActionsUnchecked,
-  positionKey, reshapesBoard,
+  positionKey, banksCaptures, reshapesBoard,
 } from './rules.js';
 
 const VALUES = { [KING]: 0, [ROOK]: 500, [BISHOP]: 320, [KNIGHT]: 300 };
 const MATE = 1_000_000;
 const searchState = new WeakMap();
-const materialBanks = p => ['capture-bank','permanent-loss','turncoat','shove'].includes(p.rules?.experiment);
+const materialBanks = p => ['capture-bank','permanent-loss','turncoat','shove','double-time'].includes(p.rules?.experiment);
 function material(p) {
   let value=0;
   for(const o of p.board)if(o)value+=(o.owner===WHITE?1:-1)*(VALUES[o.piece]+(o.piece===KING?0:20));
@@ -44,7 +44,7 @@ function make(position,action) {
     const captured=position.board[action.to];
     if(captured){
       state.material-=(captured.owner===WHITE?1:-1)*(VALUES[captured.piece]+20);
-      if(materialBanks(position) && position.rules.experiment==='capture-bank'){
+      if(banksCaptures(position.rules)){
         const recipient=position.banks[player].length<position.rules.bankCapacity?player:captured.owner;
         state.material+=(recipient===WHITE?1:-1)*VALUES[captured.piece];
       }

@@ -37,7 +37,7 @@ Three documents, deliberately separate:
 
 | layer | modules | property |
 |---|---|---|
-| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `match` `wasm-bot` | No DOM, no network. Directly unit-tested. |
+| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
 | **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `board-ui` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
@@ -854,12 +854,17 @@ provides a slow reference path, and `test/bot.test.js` checks cached and uncache
 
 ### House variants change what an action does, not only what is legal
 
-`HOUSE_VARIANTS` (Turncoat, Four in line, Over the edge) live beside `VARIANTS`, not inside it:
+`HOUSE_VARIANTS` (Turncoat, Four in line, Over the edge, Double time) live beside `VARIANTS`, not inside it:
 `VARIANTS` is also the list the native Rust engine and its contract must implement. Look rules up with
 `variantRules(id)`. Turncoat and Over the edge change squares other than the action's own two, so the
 pin and evasion shortcuts in move generation do not hold for them; `RESHAPING` in `rules.js` sends them
 through a try-every-action path, and `makeSearchAction` records the extra squares so undo is exact. A
 new rule of that kind must join `RESHAPING`, or the bot will play illegal moves. Arena only.
+
+In Double time **`position.turn` does not always change after an action**. `research.more` is how many
+more actions the player to move has after this one; it is part of the repetition key. Code that needs
+who just acted must not assume it was the other side. `banksCaptures(rules)` is the one test for "a
+captured piece joins the capturer"; do not compare `experiment` with `capture-bank` for that.
 
 ### The shipped bot has a WebAssembly twin
 
@@ -876,6 +881,16 @@ policy set by the page's meta tag (`e2e/wasm-bot.spec.js`, Chromium). If a brows
 back to JavaScript.
 
 `engine-rust/` is a different thing: the native research engine.
+
+### Deep is a separate, stronger engine
+
+`engine-deep/` compiles to `assets/deep.wasm` (66 KB) and is the Bot Arena's "Deep" level, one second
+per action. It searches until its time runs out, so **its moves are not reproducible** and it is not a
+twin of the JavaScript bot: it has its own evaluation, and only its rules must match `src/rules.js`
+(`test/deep-engine.test.js` compares every legal action and resulting position). `engineRules` returns
+null for rules it does not know; the arena then disables the level. If it cannot load, Sharp answers.
+The worker starts it on the first request for it. Its evaluation weights were tuned for the
+six-slot capture bank with quiet drops only.
 
 ## Testing
 
@@ -941,6 +956,7 @@ Honest list of what is not done and what cannot be checked from a sandbox:
 
 Newest first. One line per decision that changed how the app behaves.
 
+- Deep, a time-limited engine, joins the Bot Arena, and so does Double time (DEVLOG, 2026-12-23).
 - Three house variants join the Bot Arena; "no repeats" was tried and dropped (DEVLOG, 2026-12-23).
 - The bot answers from WebAssembly for Classic, move for move the same as JavaScript.
 - Match endings have one owner, an online match survives a reload, and only the app is deployed.
