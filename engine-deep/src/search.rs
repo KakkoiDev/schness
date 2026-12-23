@@ -53,6 +53,7 @@ impl Search {
     pub fn clear(&mut self) { self.table.fill(EMPTY); self.history = [[[0; 16]; 20]; 2]; self.past.clear(); }
 
     pub fn outcome(&self, p: &Position, repeats: u32) -> Option<Outcome> {
+        if p.phase == SETUP && p.legal(&self.rules).n == 0 { return Some(Outcome::Draw("setup-blocked")); }
         if p.phase < PLAY { return None; }
         let mover = p.mover(&self.rules);
         if self.rules.line && p.has_line(mover) { return Some(Outcome::Win(mover, "line")); }
@@ -154,6 +155,7 @@ impl Search {
         let checked = playing && p.in_check(p.turn);
         if checked && ply < 2 * MAX_PLY / 3 { depth += 1; }
         if depth <= 0 && playing { return self.quiet(p, alpha, beta, ply, 0); }
+        if depth <= 0 && p.phase == SETUP { return self.evaluate(p); }
         // Nothing beats mating now, and nothing is worse than being mated now.
         alpha = alpha.max(-MATE + ply as i32);
         beta = beta.min(MATE - ply as i32 - 1);
@@ -182,7 +184,7 @@ impl Search {
             if value >= beta { return if value >= WON { beta } else { value }; }
         }
         let moves = p.legal(&self.rules);
-        if moves.n == 0 { return if checked || self.rules.stalemate_loses { -MATE + ply as i32 } else { 0 }; }
+        if moves.n == 0 { return if checked || playing && self.rules.stalemate_loses { -MATE + ply as i32 } else { 0 }; }
         let mut ranks = [0i32; 160];
         for i in 0..moves.n { ranks[i] = self.rank(p, moves.list[i], hint, ply); }
         let mut list = moves.list;
@@ -262,7 +264,7 @@ impl Search {
 
     /// Score for the side to move.
     pub fn evaluate(&self, p: &Position) -> i32 {
-        if p.phase < PLAY { return 0; }
+        if p.phase < SETUP { return 0; }
         let f = features(p);
         let mut score = 0;
         for i in 0..FEATURES { score += (f[0][i] - f[1][i]) * self.weights[i]; }

@@ -49,7 +49,10 @@ fn weights(text: &str) -> Weights {
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let n = |i: usize| a[i].parse::<usize>().unwrap();
-    let rules = Rules::from_codes(n(1) as u32, n(2) as u32, n(3) as u32);
+    // The third argument is the tempo, optionally followed by the drop limits and the reserve size: 0:16:6.
+    let mut more = a[3].split(':').map(|x| x.parse::<u32>().unwrap());
+    let (tempo, limits, capacity) = (more.next().unwrap(), more.next().unwrap_or(0), more.next().unwrap_or(6));
+    let rules = Rules::from_codes(n(1) as u32, n(2) as u32, tempo, limits, capacity);
     let mut random = Random(n(7) as u64 * 1_000_003);
     let mut sides = [Search::sized(rules, still, 15), Search::sized(rules, still, 15)];
     if a[0] == "play" {

@@ -23,8 +23,26 @@ cargo run --release --manifest-path engine-deep/Cargo.toml --bin lab -- play 1 8
 | Lab code | Values |
 | --- | --- |
 | capture | 0 returns to its owner, 1 joins the capturer, 2 gone, 3 Turncoat, 4 shove |
-| flags, added up | 1 drops may check, 2 four in line wins, 4 stalemate loses, 8 third repetition loses |
+| flags, added up | 1 drops may check, 2 four in line wins, 4 stalemate loses, 8 third repetition loses, 16 place the whole reserve before play, 32 on the home rows only |
 | tempo | 0 one action, 1 Black opens with two, 2 two actions every turn, 3 Black starts |
+| limits, added up, after the tempo as `0:16` | when a drop may check: `limit` in `src/position.rs` |
+| reserve size, after the limits as `0:0:4` | the most a reserve holds when captures join the capturer |
 
-Double time is `1 8 2`. `assets/deep.wasm` is committed because the site has no build step. A rule change
+Double time is `1 8 2`. The switches are independent, so a ruleset nobody has written down is one line:
+`1 9 2:8:4` is two actions a turn, a four-slot capture bank, and checking drops only while in check.
+
+### Adding a ruleset
+
+The search never asks which game it is playing. It asks the rules three things: which actions are legal,
+what position each leads to, and whether the game is over.
+
+1. If existing switches describe it, map its name to them in `engineRules` (`src/deep-engine.js`).
+2. If it needs an idea no switch covers, add one to `Rules` in `src/position.rs`, used in `generate`,
+   `play` or `Search::outcome`. Anything about earlier turns that a rule reads belongs in `memory`.
+3. Add it to `src/rules.js` as well: the page still referees with those. `test/deep-engine.test.js` then
+   compares the two on every preset, with no list to extend.
+
+The search cannot reach the end of most games, so where it stops it scores the position. Those weights
+were tuned for the capture bank. On other rules they are a fair guess, not a tuned one.
+ `assets/deep.wasm` is committed because the site has no build step. A rule change
 in `src/rules.js` must be made here too; the test compares both.

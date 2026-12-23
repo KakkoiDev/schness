@@ -86,17 +86,57 @@ pub struct Rules {
     pub stalemate_loses: bool,
     pub repeat_loses: bool,
     pub tempo: Tempo,
+    /// Both sides place their whole reserve before play; `hidden` keeps each to its own home row.
+    pub setup: bool,
+    pub hidden: bool,
+    /// `limit` bits: every one that is set must allow a drop that gives check.
+    pub limits: u32,
+    /// The most a reserve holds under `Capture::Bank`; the rest returns to its owner.
+    pub capacity: u8,
+    /// The parts of `Position::memory` these limits read. The rest stays zero, so it cannot tell positions apart.
+    track: u16,
 }
+/// When a drop may give check. They combine; `checking_drops` must be on for any of them to matter.
+pub mod limit {
+    pub const OWN_HALF: u32 = 1;
+    pub const DISTANT: u32 = 1 << 1;
+    pub const SUPPORTED: u32 = 1 << 2;
+    pub const WHEN_CHECKED: u32 = 1 << 3;
+    pub const NOT_ROOK: u32 = 1 << 4;
+    pub const NOT_BISHOP: u32 = 1 << 5;
+    pub const NOT_KNIGHT: u32 = 1 << 6;
+    pub const NOT_FIRST_TURN: u32 = 1 << 7;
+    pub const ENEMY_ON_BOARD: u32 = 1 << 8;
+    pub const ENEMY_HAS_DROPPED: u32 = 1 << 9;
+    pub const BOTH_DROPPED_ONE: u32 = 1 << 10;
+    pub const BOTH_DROPPED_TWO: u32 = 1 << 11;
+    pub const ONCE: u32 = 1 << 12;
+    pub const NOT_TWICE_RUNNING: u32 = 1 << 13;
+    pub const NOT_MATE: u32 = 1 << 14;
+    pub const AFTER_THREE_TURNS: u32 = 1 << 15;
+    pub const FIRST_USE: u32 = 1 << 16;
+}
+/// `Position::memory`: turns taken (2 bits a side), kinds dropped (3), checked by a drop ever (1), last turn (1).
+const TURNS: u16 = 0xf;
+const DROPPED: u16 = 0x3f0;
+const EVER: u16 = 0xc00;
+const LAST: u16 = 0x3000;
 impl Rules {
     pub const fn new(capture: Capture) -> Rules {
-        Rules { capture, checking_drops: false, line: false, stalemate_loses: false, repeat_loses: false, tempo: Tempo::Single }
+        Rules { capture, checking_drops: false, line: false, stalemate_loses: false, repeat_loses: false, tempo: Tempo::Single,
+            setup: false, hidden: false, limits: 0, capacity: 6, track: 0 }
     }
-    /// `flags`: 1 checking drops, 2 four in line wins, 4 stalemate loses, 8 a third repetition loses.
-    pub fn from_codes(capture: u32, flags: u32, tempo: u32) -> Rules {
+    /// `flags`: 1 checking drops, 2 four in line wins, 4 stalemate loses, 8 a third repetition loses,
+    /// 16 setup phase, 32 setup on the home rows only.
+    pub fn from_codes(capture: u32, flags: u32, tempo: u32, limits: u32, capacity: u32) -> Rules {
         Rules {
             capture: [Capture::Return, Capture::Bank, Capture::Gone, Capture::Turncoat, Capture::Shove][capture as usize],
             checking_drops: flags & 1 != 0, line: flags & 2 != 0, stalemate_loses: flags & 4 != 0, repeat_loses: flags & 8 != 0,
             tempo: [Tempo::Single, Tempo::BlackOpensTwice, Tempo::AlwaysTwice, Tempo::BlackStarts][tempo as usize],
+            setup: flags & 16 != 0, hidden: flags & 32 != 0, limits, capacity: capacity as u8,
+            track: if limits & (limit::NOT_FIRST_TURN | limit::AFTER_THREE_TURNS) != 0 { TURNS } else { 0 }
+                | if limits & (limit::ENEMY_HAS_DROPPED | limit::BOTH_DROPPED_ONE | limit::BOTH_DROPPED_TWO | limit::FIRST_USE) != 0 { DROPPED } else { 0 }
+                | if limits & limit::ONCE != 0 { EVER } else { 0 } | if limits & limit::NOT_TWICE_RUNNING != 0 { LAST } else { 0 },
         }
     }
     fn reshapes(&self) -> bool { matches!(self.capture, Capture::Turncoat | Capture::Shove) }
@@ -133,18 +173,21 @@ pub struct Position {
     pub all: [u16; 2],
     pub bank: [[u8; 4]; 2],
     pub turn: usize,
-    /// 0 and 1 place the kings, 2 is play, 3 is play after White's first turn (only under BlackOpensTwice).
+    /// 0 and 1 place the kings, 2 is setup, 3 is play, 4 is play after White's first turn (only under BlackOpensTwice).
     pub phase: u8,
     /// Actions the side to move still has after this one.
     pub more: u8,
+    /// What the drop limits need to know about earlier turns.
+    pub memory: u16,
 }
-pub const PLAY: u8 = 2;
+pub const SETUP: u8 = 2;
+pub const PLAY: u8 = 3;
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Outcome { Win(usize, &'static str), Draw(&'static str) }
 
 impl Position {
     pub fn start() -> Position {
-        Position { pieces: [[0; 4]; 2], all: [0; 2], bank: [[0, 1, 1, 1]; 2], turn: 0, phase: 0, more: 0 }
+        Position { pieces: [[0; 4]; 2], all: [0; 2], bank: [[0, 1, 1, 1]; 2], turn: 0, phase: 0, more: 0, memory: 0 }
     }
     #[inline(always)]
     pub fn occupied(&self) -> u16 { self.all[0] | self.all[1] }
@@ -156,7 +199,7 @@ impl Position {
         let word = |s: usize| p[s][0] as u64 | (p[s][1] as u64) << 16 | (p[s][2] as u64) << 32 | (p[s][3] as u64) << 48;
         let b = &self.bank;
         let rest = b[0][1] as u64 | (b[0][2] as u64) << 4 | (b[0][3] as u64) << 8 | (b[1][1] as u64) << 12
-            | (b[1][2] as u64) << 16 | (b[1][3] as u64) << 20 | (self.turn as u64) << 24 | (self.phase as u64) << 25 | (self.more as u64) << 28;
+            | (b[1][2] as u64) << 16 | (b[1][3] as u64) << 20 | (self.turn as u64) << 24 | (self.phase as u64) << 25 | (self.more as u64) << 28 | (self.memory as u64) << 32;
         mix(word(0) ^ 0x9e3779b97f4a7c15).wrapping_add(mix(word(1) ^ 0xd1b54a32d192ed03).rotate_left(23)) ^ mix(rest ^ 0x94d049bb133111eb)
     }
     #[inline(always)]
@@ -186,7 +229,7 @@ impl Position {
     }
     fn generate(&self, rules: &Rules, targets: u16, drops: bool, out: &mut Moves) {
         let occupied = self.occupied();
-        if self.phase < PLAY {
+        if self.phase < SETUP {
             out.add(17, 0, if self.phase == 0 { 0xf000 } else { 0x000f } & !occupied);
             return;
         }
@@ -203,7 +246,9 @@ impl Position {
             checkers &= checkers - 1;
         }
         let open = targets & !self.all[side] & !enemy_king;
-        if rules.reshapes() {
+        if self.phase == SETUP {
+            // Only drops.
+        } else if rules.reshapes() {
             let open = if rules.capture == Capture::Turncoat { open & !occupied } else { open };
             for piece in 0..4 {
                 let mut left = self.pieces[side][piece];
@@ -248,21 +293,67 @@ impl Position {
             }
         }
         if !drops { return; }
-        let empty = !occupied & block;
+        let setting = self.phase == SETUP;
+        let empty = !occupied & block & if setting && rules.hidden { [0xf000, 0x000f][side] } else { 0xffff };
         if empty == 0 { return; }
         let target = self.king(enemy);
         for piece in 1..4 {
             if self.bank[side][piece] == 0 { continue; }
-            out.add(16, piece, if rules.checking_drops { empty } else { empty & !reach(piece, target, occupied) });
+            if rules.checking_drops && rules.limits == 0 && !setting { out.add(16, piece, empty); continue; }
+            let checks = reach(piece, target, occupied);
+            out.add(16, piece, empty & !checks);
+            if !rules.checking_drops || setting { continue; }
+            let mut left = empty & checks;
+            while left != 0 {
+                let bit = left & left.wrapping_neg();
+                left ^= bit;
+                if self.may_check(rules, piece, bit, block != 0xffff) { out.add(16, piece, bit); }
+            }
         }
     }
+    /// Whether the limits allow this drop, already known to give check.
+    #[cold]
+    fn may_check(&self, rules: &Rules, piece: usize, bit: u16, checked: bool) -> bool {
+        use limit::*;
+        let (l, side, enemy, to) = (rules.limits, self.turn, 1 - self.turn, bit.trailing_zeros() as usize);
+        let turns = |s: usize| self.memory >> (s * 2) & 3;
+        let dropped = |s: usize| self.memory >> (4 + s * 3) & 7;
+        let fewest = dropped(0).count_ones().min(dropped(1).count_ones());
+        !(l & OWN_HALF != 0 && bit & [0xff00, 0x00ff][side] == 0
+            || l & DISTANT != 0 && KING[to] & self.pieces[enemy][0] != 0
+            || l & SUPPORTED != 0 && self.attackers(to, side, self.occupied() | bit) == 0
+            || l & WHEN_CHECKED != 0 && !checked
+            || l & (NOT_ROOK << (piece - 1)) != 0
+            || l & NOT_FIRST_TURN != 0 && turns(side) == 0
+            || l & ENEMY_ON_BOARD != 0 && self.all[enemy] == self.pieces[enemy][0]
+            || l & ENEMY_HAS_DROPPED != 0 && dropped(enemy) == 0
+            || l & BOTH_DROPPED_ONE != 0 && fewest < 1
+            || l & BOTH_DROPPED_TWO != 0 && fewest < 2
+            || l & ONCE != 0 && self.memory >> (10 + side) & 1 != 0
+            || l & NOT_TWICE_RUNNING != 0 && self.memory >> (12 + side) & 1 != 0
+            || l & AFTER_THREE_TURNS != 0 && turns(0).min(turns(1)) < 3
+            || l & FIRST_USE != 0 && dropped(side) >> (piece - 1) & 1 != 0
+            || l & NOT_MATE != 0 && self.play(Move::new(16, to, piece), rules).legal(rules).n == 0)
+    }
+    /// Memory after `side` acted, reaching `self`.
+    #[cold]
+    fn remember(&mut self, rules: &Rules, side: usize, m: Move) {
+        let dropped = m.from() == 16;
+        let checks = dropped && self.in_check(1 - side);
+        let turns = (self.memory >> (side * 2) & 3).min(2) + 1;
+        self.memory = self.memory & !(3 << (side * 2)) | turns << (side * 2);
+        if dropped { self.memory |= 1 << (4 + side * 3 + m.piece() - 1); }
+        self.memory = self.memory & !(1 << (12 + side)) | (checks as u16) << (10 + side) | (checks as u16) << (12 + side);
+        self.memory &= rules.track;
+    }
+    pub fn tracked(&self, rules: &Rules) -> u16 { self.memory & rules.track }
     pub fn play(&self, m: Move, rules: &Rules) -> Position {
         let mut n = *self;
         let (side, enemy, bit) = (self.turn, 1 - self.turn, 1u16 << m.to());
         if m.from() == 17 {
             n.pieces[side][0] |= bit;
             n.all[side] |= bit;
-            n.phase += 1;
+            n.phase = if self.phase == 0 { 1 } else if rules.setup { SETUP } else { PLAY };
             n.turn = if n.phase == PLAY && rules.tempo == Tempo::BlackStarts { 1 } else { enemy };
             return n;
         }
@@ -281,8 +372,10 @@ impl Position {
                 n.all[enemy] &= !bit;
                 match rules.capture {
                     Capture::Return => n.bank[enemy][taken] += 1,
-                    // Six pieces exist, so a six-slot bank never overflows.
-                    Capture::Bank => n.bank[side][taken] += 1,
+                    Capture::Bank => {
+                        let held = self.bank[side][1] + self.bank[side][2] + self.bank[side][3];
+                        n.bank[if held < rules.capacity { side } else { enemy }][taken] += 1;
+                    }
                     Capture::Gone | Capture::Turncoat => {}
                     Capture::Shove => {
                         let (fy, fx, ty, tx) = (m.from() as i32 >> 2, m.from() as i32 & 3, m.to() as i32 >> 2, m.to() as i32 & 3);
@@ -307,10 +400,19 @@ impl Position {
                 n.all[side] |= turned;
             }
         }
+        if rules.track != 0 { n.remember(rules, side, m); }
+        if self.phase == SETUP {
+            n.turn = enemy;
+            if n.bank == [[0; 4]; 2] {
+                n.phase = PLAY;
+                n.turn = (rules.tempo == Tempo::BlackStarts) as usize;
+            }
+            return n;
+        }
         match rules.tempo {
             Tempo::Single | Tempo::BlackStarts => n.turn = enemy,
             _ if self.more > 0 && !n.in_check(enemy) => n.more -= 1,
-            Tempo::BlackOpensTwice => { n.turn = enemy; n.more = (self.phase == PLAY) as u8; n.phase = 3; }
+            Tempo::BlackOpensTwice => { n.turn = enemy; n.more = (self.phase == PLAY) as u8; n.phase = PLAY + 1; }
             Tempo::AlwaysTwice => { n.turn = enemy; n.more = 1; }
         }
         n
