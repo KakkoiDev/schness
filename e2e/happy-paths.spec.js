@@ -269,8 +269,8 @@ test('Bot Arena plays, reviews, edits and never scrolls the page for history', a
   // Who sits where is one decision; a strength control exists for each side
   // that actually has a bot on it.
   await page.locator('#human-side').selectOption('watch');
-  await page.locator('#white-level').selectOption('learning');
-  await page.locator('#black-level').selectOption('learning');
+  await page.locator('#white-level').selectOption('level 2');
+  await page.locator('#black-level').selectOption('level 2');
   await expect(page.locator('#watch-moves button')).not.toHaveCount(0, { timeout: 15_000 });
   const scrollBefore = await page.evaluate(() => window.scrollY);
   await page.waitForTimeout(1200);
@@ -334,17 +334,17 @@ test('puzzle mix, hidden depth, solution and next puzzle stay playable on mobile
 
 test('arena has an explicit White or Black human seat and preserves bot strength', async ({ page }) => {
   await page.goto('/watch.html');
-  await page.locator('#black-level').selectOption('sharp');
+  await page.locator('#black-level').selectOption('level 4');
   await page.locator('#human-side').selectOption('black');
   await expect(page.locator('#black-level')).toHaveValue('human');
-  await expect(page.locator('#white-level')).toHaveValue('sharp');
+  await expect(page.locator('#white-level')).toHaveValue('level 4');
   await expect(page.locator('#watch-board .piece-white')).toHaveCount(1, { timeout: 20_000 });
   await expect(page.locator('#watch-board .square.placement')).toHaveCount(4);
   await page.locator('#watch-board .square.placement').first().click();
   await expect(page.locator('#watch-board .piece-black')).toHaveCount(1);
   await page.locator('#human-side').selectOption('white');
   await expect(page.locator('#white-level')).toHaveValue('human');
-  await expect(page.locator('#black-level')).toHaveValue('sharp');
+  await expect(page.locator('#black-level')).toHaveValue('level 4');
   await expect(page.locator('#watch-board .piece-white')).toHaveCount(0);
   await expect(page.locator('#watch-board .square.placement')).toHaveCount(4);
 });

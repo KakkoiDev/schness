@@ -6,7 +6,6 @@ import { hiddenSetupPlacements } from './tournament.js';
 import { pairMoves, recordAction } from './history.js';
 import { refusedDrops, DROP_REFUSAL, actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations } from './interaction.js';
 import { buildEditedPosition, botRequest, humanSeatControllers, putEditorPiece } from './arena.js';
-import { engineRules } from './deep-engine.js';
 import { movedEnough } from './drag.js';
 import { createBoard, pieceElement, renderBoard, renderReserve as renderPieceReserve } from './board-ui.js';
 import { initTheme } from './theme.js';
@@ -304,17 +303,8 @@ function buildBoard(element, editor) {
   });
 }
 
-/** Deep plays only the rules its engine knows; elsewhere the seat falls back to Sharp. */
-function offerDeep(offered) {
-  for (const select of [$('#white-level'), $('#black-level')]) {
-    select.querySelector('[value="deep"]').disabled = !offered;
-    if (!offered && select.value === 'deep') select.value = 'sharp';
-  }
-}
-
 function render() {
   const position = current();
-  offerDeep(Boolean(engineRules(position.rules)));
   $('#variant-description').textContent = `${translateText(VARIANT_LABELS[chosenVariant])} · ${translateText(description(position.rules))}${chosenVariant === 'canonical' ? '' : ` ${translateText('Experimental rules.')}`}`;
   if (position !== analyzedPosition) {
     analyzedPosition = position;

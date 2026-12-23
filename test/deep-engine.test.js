@@ -53,6 +53,19 @@ test('Deep is a level of the arena, and its rules decline what the engine cannot
   assert.equal(normalizeController('deep'), 'deep');
   assert.deepEqual(controllerSearch('deep'), {...controllerSearch('sharp'), deepMillis: 1000});
   assert.equal(controllerSearch('sharp').deepMillis, undefined);
+  assert.deepEqual(controllerSearch('level 7'), {depth: 4, repetitionAversion: false, deepMillis: 10000, deepDepth: 7});
   assert.equal(engineRules({allowCheckingDrops: true, experiment: 'not-invented-yet'}), null);
   for (const id of VARIANT_IDS) assert.ok(engineRules(variantRules(id)), id);
+});
+
+test('a level searches exactly as many actions ahead as its number, and repeats itself', async () => {
+  const engine = await deepEngine(), random = seeded(3);
+  let p = R.createInitialPosition(variantRules('canonical'));
+  for (let i = 0; i < 6; i++) { const all = R.legalActions(p); p = R.applyAction(p, all[Math.floor(random() * all.length)]); }
+  const ask = (level) => { engine.newGame(engineRules(p.rules)); return engine.think([p], 10_000, level); };
+  for (const level of [1, 2, 3, 4, 5, 6]) {
+    const first = ask(level);
+    assert.equal(first.completedDepth, level);
+    assert.deepEqual(ask(level), first);
+  }
 });

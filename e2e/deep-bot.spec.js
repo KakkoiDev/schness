@@ -55,14 +55,11 @@ test('the bot game plays Deep by default, and a chosen level is kept', async ({ 
   await page.locator('#board .square.placement').first().click();
   await asked;
   await expect(page.locator('#board .piece-black')).toHaveCount(1);
-  await page.locator('#bot-level').selectOption('learning');
-  let deepAgain = false;
-  page.on('request', (request) => { deepAgain ||= request.url().endsWith('/assets/deep.wasm'); });
+  await page.locator('#bot-level').selectOption('level 2');
   await page.reload();
-  await expect(page.locator('#bot-level')).toHaveValue('learning');
+  await expect(page.locator('#bot-level')).toHaveValue('level 2');
   await page.locator('#board .square.placement').first().click();
   await expect(page.locator('#board .piece-black')).toHaveCount(1);
-  expect(deepAgain).toBe(false);
 });
 
 test('an online match offers no bot level', async ({ page }) => {

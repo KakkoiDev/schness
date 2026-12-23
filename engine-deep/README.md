@@ -1,8 +1,8 @@
 # Deep engine
 
 The strongest Schness engine. It deepens until its time runs out, so unlike `engine-wasm/` it does not
-copy the JavaScript bot's moves, and its choices can differ between machines. It is the Bot Arena's
-"Deep" level (`src/deep-engine.js`), our side of the Fairy-Stockfish match, and the self-play lab for
+copy the JavaScript bot's moves, and its choices can differ between machines. It plays the app's
+bot levels (`src/deep-engine.js`), our side of the Fairy-Stockfish match, and the self-play lab for
 judging whether a ruleset is balanced.
 
 `src/position.rs` holds the rules on bitboards, `src/search.rs` the search and evaluation, `src/wasm.rs`
@@ -18,6 +18,8 @@ node scripts/run-deep-fairy.js --output games.jsonl --starts 16
 
 # Self-play: capture, flags, tempo, depth, games, random opening actions, seed, evaluation noise
 cargo run --release --manifest-path engine-deep/Cargo.toml --bin lab -- play 1 8 2 5 300 2 1
+# Ladder: capture, flags, tempo, level, pairs of games, random opening actions, seed; Classic is 0 0 0
+cargo run --release --manifest-path engine-deep/Cargo.toml --bin lab -- ladder 0 0 0 7 50 4 9
 ```
 
 | Lab code | Values |

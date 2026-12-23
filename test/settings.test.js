@@ -32,8 +32,8 @@ test('the rules flag round-trips and defaults to unseen', () => {
 test('bot strength defaults to Deep and rejects nonsense', () => {
   const storage = fakeStorage();
   assert.equal(botDifficulty(storage), 'deep');
-  setBotDifficulty('sharp', storage);
-  assert.equal(botDifficulty(storage), 'sharp');
+  setBotDifficulty('level 5', storage);
+  assert.equal(botDifficulty(storage), 'level 5');
   setBotDifficulty('wizard', storage);
   assert.equal(botDifficulty(storage), 'deep');
 });
@@ -84,8 +84,8 @@ test('corrupt stored sound settings fall back to defaults', () => {
 test('the bot game plays Deep until another level is chosen, and Deep is told the whole game', () => {
   const storage = fakeStorage();
   assert.equal(botDifficulty(storage), 'deep');
-  setBotDifficulty('learning', storage);
-  assert.equal(botDifficulty(storage), 'learning');
+  setBotDifficulty('level 1', storage);
+  assert.equal(botDifficulty(storage), 'level 1');
   const [first, second, last] = [{ id: 1 }, { id: 2 }, { id: 3 }];
   assert.deepEqual(botRequest('deep', [first, second, last]).past, [first, second]);
   assert.equal(botRequest('deep', [first, second, last]).position, last);

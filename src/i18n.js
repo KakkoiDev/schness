@@ -260,7 +260,7 @@ const PATTERNS = [
   [/^(White|Black) reserve · (\d+)$/, (_, side, n) => `${side === 'White' ? '白' : '黒'}の持ち駒・${n}`],
   [/^([\d,]+) unique games?$/, '$1局'], [/^([\d,]+) plies · ([\d,]+) moves/, '$1プライ・$2手'],
   [/^([\d,]+) repeated records collapsed by exact move sequence\.$/, '同一の手順だった$1件の記録をまとめています。'],
-  [/^Game #(\d+)$/, '対局 #$1'], [/^Ply (\d+) of (\d+) · (.*)$/, '$2手中 $1手目・$3'],
+  [/^level (\d+)$/i, 'レベル$1'], [/^Game #(\d+)$/, '対局 #$1'], [/^Ply (\d+) of (\d+) · (.*)$/, '$2手中 $1手目・$3'],
   [/^Game #(\d+), after ply (\d+)$/, '対局 #$1・$2プライ後'],
   [/^Checkmate — mate in (\d+) solved\.( Next puzzle coming…)?$/, (_, n, next) => `チェックメイト。${n}手詰め正解です。${next ? ' 次の問題へ進みます…' : ''}`],
   [/^The defense moved\. Continue the mate in (\d+)\.$/, '相手が応手しました。$1手詰めを続けてください。'],
