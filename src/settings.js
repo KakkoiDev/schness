@@ -19,8 +19,9 @@ export function setRulesSeen(seen, storage = globalThis.localStorage) {
   return seen === true;
 }
 
-export const DIFFICULTIES = Object.freeze(['learning', 'steady', 'sharp']);
+export const DIFFICULTIES = Object.freeze(['learning', 'steady', 'sharp', 'deep']);
 export const AI_DEPTHS = Object.freeze({ learning: 2, steady: 3, sharp: 4 });
+const DEFAULT_DIFFICULTY = 'deep';
 const DIFFICULTY_KEY = 'schness-difficulty';
 const CLOCK_KEY = 'schness-clock';
 const SOUND_KEY = 'schness-sound';
@@ -39,11 +40,11 @@ export function difficultyDepth(difficulty) {
 
 export function botDifficulty(storage = globalThis.localStorage) {
   const stored = read(DIFFICULTY_KEY, storage);
-  return DIFFICULTIES.includes(stored) ? stored : 'steady';
+  return DIFFICULTIES.includes(stored) ? stored : DEFAULT_DIFFICULTY;
 }
 
 export function setBotDifficulty(difficulty, storage = globalThis.localStorage) {
-  const next = DIFFICULTIES.includes(difficulty) ? difficulty : 'steady';
+  const next = DIFFICULTIES.includes(difficulty) ? difficulty : DEFAULT_DIFFICULTY;
   write(DIFFICULTY_KEY, next, storage);
   return next;
 }

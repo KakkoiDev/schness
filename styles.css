@@ -1979,7 +1979,7 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 
 /* One seat decision, and a strength control only where there is a bot. */
 .arena-setup { display:flex;flex-wrap:wrap;align-items:end;gap:var(--space-3);margin-bottom:var(--space-4) }
-.arena-setup label { display:grid;gap:.3rem;color:var(--muted);font-size:.7rem;font-weight:640;letter-spacing:.08em;text-transform:uppercase }
+.arena-setup label, .bot-level:not([hidden]) { display:grid;gap:.3rem;color:var(--muted);font-size:.7rem;font-weight:640;letter-spacing:.08em;text-transform:uppercase }
 
 /*
  * Above the board, where the eyes already are. The ember edge is the one place

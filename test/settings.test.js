@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { controllerSearch } from '../src/arena.js';
+import { botRequest, controllerSearch } from '../src/arena.js';
 import { LEVEL_DEPTH, levelDepth } from '../src/watch.js';
 import { TOURNAMENT_AI } from '../src/tournament.js';
 import {
@@ -29,13 +29,13 @@ test('the rules flag round-trips and defaults to unseen', () => {
   assert.equal(rulesSeen(storage), true);
 });
 
-test('bot strength defaults to steady and rejects nonsense', () => {
+test('bot strength defaults to Deep and rejects nonsense', () => {
   const storage = fakeStorage();
-  assert.equal(botDifficulty(storage), 'steady');
+  assert.equal(botDifficulty(storage), 'deep');
   setBotDifficulty('sharp', storage);
   assert.equal(botDifficulty(storage), 'sharp');
   setBotDifficulty('wizard', storage);
-  assert.equal(botDifficulty(storage), 'steady');
+  assert.equal(botDifficulty(storage), 'deep');
 });
 
 test('strength maps to a search depth, with learning shallowest', () => {
@@ -71,7 +71,7 @@ test('every sound cue is off until it is asked for', () => {
 
 test('unreadable storage falls back to defaults rather than throwing', () => {
   assert.equal(rulesSeen(hostile), false);
-  assert.equal(botDifficulty(hostile), 'steady');
+  assert.equal(botDifficulty(hostile), 'deep');
   assert.equal(clockMode(hostile), 'untimed');
   assert.deepEqual(soundSettings(hostile), DEFAULT_SOUND);
   assert.equal(setRulesSeen(true, hostile), true);
@@ -79,4 +79,16 @@ test('unreadable storage falls back to defaults rather than throwing', () => {
 
 test('corrupt stored sound settings fall back to defaults', () => {
   assert.deepEqual(soundSettings(fakeStorage({ 'schness-sound': '{oh no' })), DEFAULT_SOUND);
+});
+
+test('the bot game plays Deep until another level is chosen, and Deep is told the whole game', () => {
+  const storage = fakeStorage();
+  assert.equal(botDifficulty(storage), 'deep');
+  setBotDifficulty('learning', storage);
+  assert.equal(botDifficulty(storage), 'learning');
+  const [first, second, last] = [{ id: 1 }, { id: 2 }, { id: 3 }];
+  assert.deepEqual(botRequest('deep', [first, second, last]).past, [first, second]);
+  assert.equal(botRequest('deep', [first, second, last]).position, last);
+  assert.equal('past' in botRequest('sharp', [first, last]), false);
+  assert.equal(botRequest('human', [first]), null);
 });

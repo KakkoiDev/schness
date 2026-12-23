@@ -67,7 +67,7 @@ test('AI viewing stays in the browser and tournaments publish one artifact plus 
   assert.match(watch, /id="watch-auto"/);
   assert.match(watch, /id="watch-branch"/);
   assert.match(watch, /id="watch-edit"/);
-  assert.match(viewer, /controllerSearch\(controller\(position\.turn\)\)/);
+  assert.match(viewer, /botRequest\(controller\(position\.turn\), timeline\)/);
   assert.match(viewer, /buildEditedPosition/);
   // Tournaments stay an Actions-only batch process: the lobby must not offer
   // running one as a mode. A footer link to the published artifacts is not
@@ -627,9 +627,7 @@ test('lobby and game are separate documents with rules and home navigation', asy
   assert.match(main, /function commit\(action\)/);
   assert.match(main, /takeback-request/);
   assert.match(main, /function offerDraw/);
-  assert.match(main, /const difficulty = botDifficulty\(\)/);
-  assert.match(main, /difficultyDepth\(difficulty\)/);
-  assert.match(main, /repetitionAversion: difficulty === 'sharp'/);
+  assert.match(main, /botSearch\(botDifficulty\(\), timeline\)/);
   assert.match(main, /soundBoard\.play/);
   const soundModule = await readFile(resolve(root, 'src/sound.js'), 'utf8');
   // The context is built in one place, and only once something plays.

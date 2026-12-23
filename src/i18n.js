@@ -180,7 +180,7 @@ const JA = new Map(Object.entries({
   'Live': '現在', 'Branch from here': 'ここから分岐', 'Edit this position': '局面を編集', 'Pause the bots': 'ボットを一時停止', 'Resume the bots': 'ボットを再開',
   'Your move': 'あなたの手番', 'Reviewing': '再生中', 'Game over': '対局終了', 'Thinking': '思考中', 'Paused': '一時停止', 'Check': '王手', 'Placing kings': 'キングの配置',
   'White to move': '白の手番', 'Black to move': '黒の手番', 'No moves yet.': 'まだ指し手はありません。',
-  'Play · watch · experiment': '対戦・観戦・実験', 'Black': '黒', 'White': '白', 'You': 'あなた', 'Learning': '初級', 'Steady': '中級', 'Sharp': '上級', 'Deep': '最強',
+  'Play · watch · experiment': '対戦・観戦・実験', 'Black': '黒', 'White': '白', 'You': 'あなた', 'Learning': '初級', 'Steady': '中級', 'Sharp': '上級', 'Deep': '最強', 'Bot level': 'ボットの強さ',
   'White to move': '白の手番', 'Previous': '戻る', 'Next': '次へ', 'Pause AIs': 'AIを一時停止', 'Live position': '現在の局面',
   'Continue from here': 'ここから続ける', 'Edit position': '局面を編集', 'Position editor': '局面エディター', 'Set the board': '盤面を設定',
   'Choose a piece, then a square. Each missing rook, bishop, or knight goes to its owner’s reserve.': '駒を選んでからマスを選択します。盤上にないルーク、ビショップ、ナイトは持ち駒になります。',

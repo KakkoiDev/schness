@@ -2300,3 +2300,25 @@ balance under much stronger play is not proven. A side-choice rule (one player o
 would settle it for any variant and was not built.
 
 **Next.** People play it.
+
+## 2026-12-23 — One engine for any ruleset, and Deep in the bot game
+
+**Question.** Can the engine only search and choose, with the ruleset handed to it before the game?
+
+**Alternatives.** (1) Rules as data interpreted at every node: what `engine-rust/` does, and why it is slow.
+(2) One engine per ruleset: fast, but every fix is made many times. (3) Independent switches read by one move
+generator. Chose 3.
+
+**Evidence.** All 39 presets give the same legal actions, positions and repetition keys as `src/rules.js` over 25
+random games each. Speed stayed at about 27 times the JavaScript engine's nodes per ms.
+
+**Deep on Classic.** It was tuned on the capture bank, so it was measured before replacing the bot game's level.
+Four random opening actions, colours swapped; games over 200 actions count as draws. Against Steady at 50 ms: 54
+wins, 6 draws. Against Sharp: 71 wins, 49 draws at 50 ms; 11 wins, 5 draws at 200 ms; 4 wins in 4
+at the shipped 1000 ms. No losses in 200 games.
+
+**Correction.** The bot game did not stop at Sharp, as first reported. It had no level control and played Steady.
+
+**Decision.** Deep by default, one second per action, with a level select, because beginners will lose to it.
+
+**Next.** Rules as switches in `src/rules.js` too, so that a page can offer any combination; weights tuned per ruleset.

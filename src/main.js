@@ -1,3 +1,4 @@
+import { botRequest as botSearch } from './arena.js';
 import {
   BANK_PIECES, BLACK, KING, WHITE,
   actionKey, applyAction, attackersOf, createInitialPosition, getResult, isInCheck, kingSquare,
@@ -18,7 +19,7 @@ import { searchMessage } from './matchmaking.js';
 import { actionHighlights, checkedSquares, createBoard, pieceElement, renderBoard, renderReserve, setBoardOrientation } from './board-ui.js';
 import { movedEnough } from './drag.js';
 import {
-  botDifficulty, clockMode, difficultyDepth,
+  botDifficulty, clockMode, setBotDifficulty,
   setSoundSettings, soundSettings,
 } from './settings.js';
 import {
@@ -35,6 +36,9 @@ initI18n();
 
 const board = document.querySelector('#board');
 const trainingPanel = document.querySelector('#training-panel');
+const botLevel = document.querySelector('#bot-level');
+botLevel.value = botDifficulty();
+botLevel.addEventListener('change', () => setBotDifficulty(botLevel.value));
 const trainingAnalysis = attachAnalysis({
   toggles: { mate: document.querySelector('#training-mate'), advantage: document.querySelector('#training-advantage') },
   bar: document.querySelector('#training-bar'), fill: document.querySelector('#training-fill'),
@@ -1558,13 +1562,7 @@ function requestBotMove() {
   const request = ++botRequest;
   render();
   // The worker keeps slower devices fluid even at the deeper setting.
-  const difficulty = botDifficulty();
-  worker.postMessage({
-    position,
-    depth: difficultyDepth(difficulty),
-    repetitionAversion: difficulty === 'sharp',
-    request,
-  });
+  worker.postMessage({ ...botSearch(botDifficulty(), timeline), request });
 }
 
 function onBotMessage({ data }) {
@@ -1585,6 +1583,7 @@ function onBotMessage({ data }) {
 
 function render() {
   trainingPanel.hidden = mode !== 'bot';
+  botLevel.closest('label').hidden = mode !== 'bot';
   if (mode === 'bot' && displayedPosition() !== analyzedPosition) {
     analyzedPosition = displayedPosition();
     trainingAnalysis.refresh();

@@ -19,6 +19,13 @@ export function controllerSearch(controller) {
   return { depth: levelDepth(controller), repetitionAversion: controller === 'sharp' };
 }
 
+/** What the bot worker needs for the last position of `timeline`; null when a person moves. */
+export function botRequest(controller, timeline) {
+  const search = controllerSearch(controller);
+  if (!search) return null;
+  return { position: timeline.at(-1), ...search, ...(search.deepMillis ? { past: timeline.slice(0, -1) } : {}) };
+}
+
 export function boardInventory(board) {
   const banks = { [WHITE]: [], [BLACK]: [] };
   for (const owner of [WHITE, BLACK]) {

@@ -5,7 +5,7 @@ import { variantRules, VARIANT_IDS, VARIANT_LABELS, resolveVariant, description,
 import { hiddenSetupPlacements } from './tournament.js';
 import { pairMoves, recordAction } from './history.js';
 import { refusedDrops, DROP_REFUSAL, actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations } from './interaction.js';
-import { buildEditedPosition, controllerSearch, humanSeatControllers, putEditorPiece } from './arena.js';
+import { buildEditedPosition, botRequest, humanSeatControllers, putEditorPiece } from './arena.js';
 import { engineRules } from './deep-engine.js';
 import { movedEnough } from './drag.js';
 import { createBoard, pieceElement, renderBoard, renderReserve as renderPieceReserve } from './board-ui.js';
@@ -190,12 +190,12 @@ function receiveBotMove({ data }) {
 function scheduleBot() {
   clearTimeout(nextMoveTimer);
   const position = live();
-  const search = controllerSearch(controller(position.turn));
+  const search = botRequest(controller(position.turn), timeline);
   if (aisPaused || thinking || reviewIndex !== history.length || getResult(position) || !search) return render();
   thinking = true;
   request += 1;
   render();
-  botWorker().postMessage({ position, ...search, ...(search.deepMillis ? { past: timeline.slice(0, -1) } : {}), request });
+  botWorker().postMessage({ ...search, request });
 }
 
 function playAction(action, botMoved = false) {

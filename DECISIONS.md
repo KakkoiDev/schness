@@ -887,8 +887,10 @@ back to JavaScript.
 `engine-deep/` compiles to `assets/deep.wasm` (66 KB) and is the Bot Arena's "Deep" level, one second
 per action. It searches until its time runs out, so **its moves are not reproducible** and it is not a
 twin of the JavaScript bot: it has its own evaluation, and only its rules must match `src/rules.js`
-(`test/deep-engine.test.js` compares every legal action and resulting position). `engineRules` returns
-null for rules it does not know; the arena then disables the level. If it cannot load, Sharp answers.
+(`test/deep-engine.test.js` compares legal actions, resulting positions and repetition keys on every
+preset). Rules are independent switches in `Rules` (`position.rs`), set before a game; the search does not
+know which game it plays. `engineRules` returns null for a ruleset it cannot map; the arena then disables
+the level. It is also the default of the bot game, whose "Bot level" select stores the choice. If it cannot load, Sharp answers.
 The worker starts it on the first request for it. Its evaluation weights were tuned for the
 six-slot capture bank with quiet drops only.
 
@@ -956,6 +958,7 @@ Honest list of what is not done and what cannot be checked from a sandbox:
 
 Newest first. One line per decision that changed how the app behaves.
 
+- The bot game plays Deep unless another level is chosen, and says so with a select; Deep knows every preset.
 - Deep, a time-limited engine, joins the Bot Arena, and so does Double time (DEVLOG, 2026-12-23).
 - Three house variants join the Bot Arena; "no repeats" was tried and dropped (DEVLOG, 2026-12-23).
 - The bot answers from WebAssembly for Classic, move for move the same as JavaScript.
