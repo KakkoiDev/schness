@@ -49,6 +49,12 @@ export function solutionLine(position, firstAction, moves, memo = new Map()) {
   return line;
 }
 
+/** The line from `action` to mate within `moves` of the solver's moves, or null if it does not force one. */
+export function lineThrough(position, action, moves) {
+  if (!forcesMate(applyLegalAction(position, action), position.turn, moves - 1)) return null;
+  return solutionLine(position, action, moves);
+}
+
 export function encodePuzzlePosition(position) {
   return {
     b: position.board.map((occupant) => OCCUPANTS.findIndex((item) => item?.[0] === occupant?.owner && item?.[1] === occupant?.piece)),
