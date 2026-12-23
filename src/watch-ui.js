@@ -1,7 +1,7 @@
 import {
   BANK_PIECES, BLACK, KING, WHITE, applyAction, createInitialPosition, getResult, isInCheck,
 } from './rules.js';
-import { VARIANTS, VARIANT_IDS, VARIANT_LABELS, resolveVariant, description, variantSettings } from './variants.js';
+import { variantRules, VARIANT_IDS, VARIANT_LABELS, resolveVariant, description, variantSettings } from './variants.js';
 import { hiddenSetupPlacements } from './tournament.js';
 import { pairMoves, recordAction } from './history.js';
 import { refusedDrops, DROP_REFUSAL, actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations } from './interaction.js';
@@ -21,7 +21,7 @@ const $ = (selector) => document.querySelector(selector);
 const board = $('#watch-board');
 const status = $('#watch-status');
 const moves = $('#watch-moves');
-const worker = new Worker('./src/bot-worker.js', { type: 'module' });
+let worker = null;
 let chosenVariant = 'canonical';
 let variantChoice = 'canonical';
 let variantSeed = 0;
@@ -39,13 +39,14 @@ try {
   // An invalid link never chooses an unrecognized ruleset.
   document.querySelector('#variant-description').textContent = 'Unsupported variant link; using Classic Schness.';
 }
-let timeline = [createInitialPosition(VARIANTS[chosenVariant])];
+let timeline = [createInitialPosition(variantRules(chosenVariant))];
 let history = [];
 let reviewIndex = 0;
 let selection = null;
 let request = 0;
 let thinking = false;
 let aisPaused = false;
+let searchError = '';
 let nextMoveTimer;
 let editorBoard = [];
 let editorPiece = { owner: WHITE, piece: KING };
@@ -131,7 +132,6 @@ function bindControls() {
       scheduleBot();
     });
   }
-  worker.addEventListener('message', receiveBotMove);
   document.addEventListener('pointermove', movePointerDrag, { passive: false });
   document.addEventListener('pointerup', endPointerDrag);
   document.addEventListener('pointercancel', cancelPointerDrag);
@@ -149,17 +149,36 @@ function live() {
   return timeline.at(-1);
 }
 
+/** A search cannot be interrupted, so an abandoned one ends with its worker. */
 function cancelSearch() {
   request += 1;
+  if (thinking) dropWorker();
+  searchError = '';
   thinking = false;
   clearTimeout(nextMoveTimer);
+}
+
+function dropWorker() {
+  worker?.terminate();
+  worker = null;
+}
+
+function botWorker() {
+  if (worker) return worker;
+  worker = new Worker('./src/bot-worker.js', { type: 'module' });
+  worker.addEventListener('message', receiveBotMove);
+  worker.addEventListener('error', (event) => {
+    dropWorker();
+    receiveBotMove({ data: { error: event.message || 'the bot could not start', request } });
+  });
+  return worker;
 }
 
 function receiveBotMove({ data }) {
   if (data.request !== request) return;
   thinking = false;
   if (data.error) {
-    status.textContent = `AI error: ${data.error}`;
+    searchError = `AI error: ${data.error}`;
     aisPaused = true;
     return render();
   }
@@ -175,7 +194,7 @@ function scheduleBot() {
   thinking = true;
   request += 1;
   render();
-  worker.postMessage({ position, ...search, request });
+  botWorker().postMessage({ position, ...search, request });
 }
 
 function playAction(action, botMoved = false) {
@@ -268,7 +287,7 @@ function restart() {
   url.searchParams.set('variant', chosenVariant);
   url.searchParams.set('seed', String(variantSeed));
   window.history.replaceState(null, '', url);
-  timeline = [createInitialPosition(VARIANTS[chosenVariant])];
+  timeline = [createInitialPosition(variantRules(chosenVariant))];
   history = [];
   reviewIndex = 0;
   selection = null;
@@ -314,6 +333,8 @@ function render() {
   } else if (result) {
     eyebrow = 'Game over';
     status.textContent = resultLabel(result);
+  } else if (searchError) {
+    status.textContent = searchError;
   } else if (thinking) {
     eyebrow = 'Thinking';
     status.textContent = `${sideName(position.turn)} ${controller(position.turn)} is thinking…`;

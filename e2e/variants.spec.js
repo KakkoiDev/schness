@@ -60,3 +60,22 @@ test('captured duplicate pieces remain visible and usable in the reserve',async(
   await expect(rook.locator('.bank-count')).toHaveText('×2');
   await rook.click();await expect(page.locator('#watch-status')).toHaveText('rook');
 });
+
+// Each count is impossible in Classic, where both armies always hold four pieces.
+for (const [id, name, happened] of [
+  ['turncoat', 'Turncoat', ({ white, black }) => white + black === 8 && white !== 4],
+  ['over-the-edge', 'Over the edge', ({ white, black }) => white + black < 8],
+]) {
+  test(`${name}: bots play it on the page and its rule takes effect`, async ({ page }) => {
+    const armies = () => page.evaluate(() => Object.fromEntries(['white', 'black'].map((side) => [side,
+      document.querySelectorAll(`#watch-board .piece-${side}, #${side}-reserve .piece-${side}`).length])));
+    await page.goto(`/watch.html?variant=${id}`);
+    await dismissRules(page);
+    await expect(page.locator('#variant-description')).toContainText(name);
+    await page.locator('#human-side').selectOption('watch');
+    await expect.poll(async () => {
+      if (/wins|Draw/.test(await page.locator('#watch-status').textContent())) await page.locator('#watch-restart').click();
+      return happened(await armies());
+    }, { timeout: 60_000, intervals: [100] }).toBe(true);
+  });
+}

@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BLACK, KING, KNIGHT, WHITE,
-  applyAction, createInitialPosition, createPosition, getResult, positionKey,
+  actionKey, applyAction, createInitialPosition, createPosition, getResult, legalActions, positionKey,
 } from '../src/rules.js';
 import { recordAction } from '../src/history.js';
-import { applyActionMessage, makeActionMessage, outcomeSummary } from '../src/game-message.js';
+import { applyActionMessage, makeActionMessage, missedDefence, outcomeSummary } from '../src/game-message.js';
+import { squareName } from '../src/notation.js';
 
 function game() {
   const board = Array(16).fill(null);
@@ -92,7 +93,7 @@ test('stalemate says why it is a draw, including the reserve', () => {
 test('a resignation reports the move it ended on', () => {
   const summary = outcomeSummary({
     position: createInitialPosition(), history: [], humanColor: 'white',
-    resigned: 'black', opponentName: 'Mira',
+    ending: { reason: 'resign', loser: 'black' }, opponentName: 'Mira',
   });
   assert.equal(summary.headline, 'Mira resigned');
   assert.match(summary.detail, /You can still walk back through it/);
@@ -102,14 +103,14 @@ test('losing on the clock is not reported as resigning', () => {
   // The clock flag reuses the resignation state machine; the words must not.
   const mine = outcomeSummary({
     position: createInitialPosition(), history: [], humanColor: 'white',
-    resigned: 'white', onTime: true,
+    ending: { reason: 'time', loser: 'white' },
   });
   assert.equal(mine.eyebrow, 'Time');
   assert.equal(mine.headline, 'You ran out of time');
   assert.doesNotMatch(mine.headline + mine.detail, /resign/i);
   const theirs = outcomeSummary({
     position: createInitialPosition(), history: [], humanColor: 'white',
-    resigned: 'black', onTime: true, opponentName: 'Mira',
+    ending: { reason: 'time', loser: 'black' }, opponentName: 'Mira',
   });
   assert.equal(theirs.headline, 'Mira ran out of time');
   assert.equal(theirs.tone, 'win');
@@ -117,11 +118,98 @@ test('losing on the clock is not reported as resigning', () => {
 
 test('an agreed draw is distinct from a stalemate', () => {
   const summary = outcomeSummary({
-    position: createInitialPosition(), history: [], humanColor: 'white', agreedDraw: true,
+    position: createInitialPosition(), history: [], humanColor: 'white', ending: { reason: 'draw', loser: null },
   });
   assert.equal(summary.headline, 'Draw agreed');
 });
 
 test('an unfinished game has no summary', () => {
   assert.equal(outcomeSummary({ position: createInitialPosition(), humanColor: 'white' }), null);
+});
+
+/** Repeatable random games, so real losses are examined rather than one arranged board. */
+function lostGames(count) {
+  let seed = 11;
+  const random = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  const games = [];
+  while (games.length < count) {
+    const timeline = [createInitialPosition()];
+    let history = [];
+    while (!getResult(timeline.at(-1)) && history.length < 80) {
+      const before = timeline.at(-1), actions = legalActions(before);
+      const action = actions[Math.floor(random() * actions.length)];
+      timeline.push(applyAction(before, action));
+      history = recordAction(history, before, action, timeline.at(-1));
+    }
+    if (getResult(timeline.at(-1))?.type === 'win') games.push({ timeline, history });
+  }
+  return games;
+}
+
+test('the advice after a loss is a move that really avoided it, and is never withheld', () => {
+  let advised = 0, hopeless = 0;
+  for (const { timeline, history } of lostGames(120)) {
+    const node = timeline.at(-3), loser = node.turn;
+    const played = actionKey(history.at(-2).action);
+    const saves = legalActions(node).filter((action) => {
+      if (actionKey(action) === played) return false;
+      const next = applyAction(node, action);
+      if (getResult(next)) return true; // Any other ending beats losing.
+      return !legalActions(next).some((reply) => getResult(applyAction(next, reply))?.reason === 'checkmate');
+    }).map(actionKey);
+    const advice = missedDefence(timeline, history, loser);
+    const { detail } = outcomeSummary({ position: timeline.at(-1), timeline, history, humanColor: loser });
+    if (!saves.length) {
+      hopeless += 1;
+      assert.equal(advice, null);
+      assert.match(detail, /Nothing on the board or in your reserve could have stopped it/);
+      continue;
+    }
+    advised += 1;
+    assert.ok(advice && saves.includes(actionKey(advice)), `${advice && actionKey(advice)} is one of ${saves}`);
+    const where = squareName(advice.to);
+    assert.match(detail, advice.type === 'drop'
+      ? new RegExp(`A deployment on ${where} would have blocked it`)
+      : new RegExp(`Moving the ${node.board[advice.from].piece} to ${where} would have blocked it`));
+  }
+  assert.ok(advised > 10 && hopeless > 0, `both kinds were examined: ${advised} advised, ${hopeless} hopeless`);
+});
+
+test('a mate by a piece that came from the reserve says it was deployed', () => {
+  const board = Array(16).fill(null);
+  board[0] = { owner: BLACK, piece: KING };
+  board[15] = { owner: WHITE, piece: 'bishop' };
+  board[13] = { owner: WHITE, piece: KNIGHT };
+  board[14] = { owner: WHITE, piece: KING };
+  const start = createPosition({ board, banks: { [WHITE]: ['rook'], [BLACK]: [] } });
+  const drop = { type: 'drop', piece: 'rook', to: 10 };
+  const mate = { type: 'move', from: 10, to: 2 };
+  const deployed = applyAction(start, drop);
+  // Black's reply does not matter to the sentence; the rook then moves to mate.
+  const ready = createPosition({ board: deployed.board, banks: { [WHITE]: [], [BLACK]: [] } });
+  const after = applyAction(ready, mate);
+  assert.equal(getResult(after)?.reason, 'checkmate');
+  const history = [{ action: drop }, { action: { type: 'move', from: 1, to: 0 } }, { action: mate }];
+  const detail = (entries) => outcomeSummary({ position: after, history: entries, humanColor: WHITE }).detail;
+  assert.match(detail(history), /The deployed rook on c4 closed off the last square\. 2 moves, 1 deployments/);
+  assert.match(detail([{ action: { type: 'place-king', to: 10 } }, ...history.slice(1)]), /The rook on c4/);
+  // Another piece's deployment is not this one's.
+  assert.match(detail([{ action: { ...drop, to: 5 } }, ...history.slice(1)]), /The rook on c4/);
+});
+
+test('an opponent who left, and a repeated position, each get their own sentence', () => {
+  const position = createInitialPosition();
+  assert.equal(outcomeSummary({ position, humanColor: WHITE, ending: { reason: 'left' } }).headline, 'You win');
+  const quiet = game();
+  const drawn = { ...quiet, repetitions: { [positionKey(quiet)]: 3 } };
+  assert.equal(getResult(drawn)?.reason, 'threefold-repetition');
+  assert.equal(outcomeSummary({ position: drawn, humanColor: WHITE }).headline, 'Threefold repetition');
+});
+
+test('each missing field of a peer message is refused as malformed', () => {
+  const position = game();
+  const valid = makeActionMessage(position, { type: 'drop', piece: KNIGHT, to: 10 });
+  for (const bad of [undefined, { ...valid, type: 'chat' }, { ...valid, before: 1 }, { ...valid, after: undefined }, { ...valid, action: null }]) {
+    assert.throws(() => applyActionMessage(position, bad), /Malformed/);
+  }
 });

@@ -2166,3 +2166,85 @@ here measured a benefit from it.
 
 **TODO.** Re-run on an idle machine before deciding anything about the research scripts' runtime. The
 commands are at the top of the script.
+
+## 2026-12-23 — Why Black could not click, and why endings changed after the fact
+
+**Question.** An audit reproduced six faults in play. Fix each where it shows, or fix what they share?
+
+**Finding.** Black's clicks used the square a cell was created with, but the board is turned by
+renumbering cells in place. No test had ever made a Black move. The other five shared one cause: each
+way to end a match set its own flag and stopped a different subset of clock, bot and offers.
+
+**Alternatives rejected.** Guarding each handler with `matchOver()`: it had been done for two of them
+and forgotten for the rest. Rebuilding the board on every turn: it would drop focus and animation
+state. For a reload, trusting the opponent's copy of the game: it lets a peer choose the position.
+Restoring from local storage alone: it desynchronises when a move was in flight.
+
+**Decision.** `endMatch` owns endings, `src/match.js` owns records of interrupted matches, cells read
+their square at event time. See DECISIONS.md.
+
+**Evidence.** The browser tests failed for the stated reasons before the change and pass after. Online
+play was exercised between two tabs of one browser only.
+
+**Next.** A reload by each side between two real devices on different networks.
+
+## 2026-12-23 — Is a WebAssembly bot faster for players?
+
+**Question.** Bun's compiler cannot reach the browser. Can WebAssembly, and is it faster there?
+
+**Method.** Chromium 153, 32 retained positions, each engine's fastest pass, alternating JavaScript and
+WebAssembly on a loaded laptop (load average about 15). Milliseconds per move.
+
+**First attempt, rejected.** Compiling `engine-rust` to WebAssembly unchanged was 1.35 to 1.9 times
+*slower* than JavaScript: string keys, hash maps and JSON rule lookups at every node.
+
+**Second attempt.** A bitboard engine for the shipped rules only, `engine-wasm/`:
+
+| level | JavaScript | WebAssembly | faster by |
+|---|---|---|---|
+| Learning (depth 2) | 0.20 | 0.07 | 3.1x |
+| Steady (depth 3) | 1.34 | 0.14 | 9.5x |
+| Sharp (depth 4) | 5.16 | 0.42 | 12.3x |
+| depth 5 | 28.53 | 1.80 | 15.8x |
+
+Move and score matched in all 3,262 compared positions, depths 1 to 4. Node counts are within 3%, so
+the gain is speed per node, not a smaller search. First use costs about 23 ms of setup.
+
+**Decision.** Ship it, with JavaScript as the fallback. On a computer nobody will feel 5 ms become 0.4;
+the use of it is headroom. Depth 6 averaged 8.6 ms and depth 7 averaged 39 ms (worst 62 ms, 12 positions).
+
+**Next.** Measure on a phone, then decide whether a level above Sharp is worth adding.
+
+## 2026-12-23 — Which rules from other chess variants make a good 4x4 game?
+
+**Question.** Same board and pieces, a different game. Wanted: short, decisive, one new idea to learn.
+
+**Sources.** Benedict chess (attacked pieces change sides, nothing is captured), Tic Tac Chec (four in a
+line on 4x4), Dynamo and push chess (pieces pushed off the board), Go's no-repeat rule.
+
+**Method.** Bot self-play in JavaScript, six random opening plies, then 3% random moves, 200-ply cap,
+loaded laptop. "None" is draws plus capped games. Bots, not people: this measures length and
+decisiveness, not fun.
+
+| rules | depth | games | White | Black | none | median plies |
+|---|---|---|---|---|---|---|
+| Classic | 3 | 50 | 26 | 19 | 5 | 79 |
+| Turncoat | 3 | 168 | 99 | 56 | 13 | 25 |
+| Turncoat | 2 | 1922 | 813 | 400 | 709 | 19 |
+| Four in line | 3 | 81 | 48 | 32 | 1 | 39 |
+| Four in line | 2 | 1387 | 537 | 427 | 423 | 31 |
+| Over the edge | 3 | 334 | 160 | 81 | 93 | 32 |
+| Over the edge | 2 | 1241 | 429 | 266 | 546 | 31 |
+| Shove, off-board pieces return | 3 | 19 | 7 | 10 | 2 | 98 |
+| No repeats | 3 | 4 | 2 | 0 | 2 | 200 |
+
+**Decision.** Add Turncoat, Four in line and Over the edge to the Bot Arena.
+
+**Rejected.** *No repeats*: two of four games hit the cap, and refusing a move because of a position
+many turns ago is hard to follow. It was the audit's first recommendation, and it was wrong. *Shove with
+off-board pieces returning*: as long as Classic. Losing them for good is what ends the game.
+
+**Known weakness.** White wins about twice as often as Black in Turncoat and Over the edge at both
+depths. Not fixed.
+
+**Next.** People play them; then try giving Black compensation (a first drop, or choosing sides).

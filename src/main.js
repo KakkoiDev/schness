@@ -8,6 +8,7 @@ import { gameText, moveCount, pairMoves, pliesToUndo, recordAction } from './his
 import { isCursorKey, moveCursor, readEntry } from './keyboard.js';
 import { refusedDrops, DROP_REFUSAL, actionAt, bankSelection, boardSelection, destinations, setupActionAt, setupDestinations } from './interaction.js';
 import { applyActionMessage, makeActionMessage, outcomeSummary } from './game-message.js';
+import { forgetMatch, loadMatch, matchRecord, parseMatchRecord, reconcileActions, replayActions, saveMatch } from './match.js';
 import { createGameId, gameRoute, gameUrl } from './navigation.js';
 import { createChatMessage, parseChatMessage } from './chat.js';
 import {
@@ -21,7 +22,7 @@ import {
   setSoundSettings, soundSettings,
 } from './settings.js';
 import {
-  SYNC_TOLERANCE, addIncrement, adoptReport, clockReport, createClock, flagged, formatClock, isLow, isTimed, spend,
+  SYNC_TOLERANCE, addIncrement, adoptReport, clockReport, createClock, formatClock, isLow, isTimed, spend,
 } from './clock.js';
 import { createSoundBoard } from './sound.js';
 import { initTheme } from './theme.js';
@@ -79,6 +80,8 @@ const moveForward = document.querySelector('#move-forward');
 const opponentBankLabel = document.querySelector('#opponent-bank-label');
 const humanBankLabel = document.querySelector('#human-bank-label');
 const networkCard = document.querySelector('#network-card');
+const waitingHeadline = document.querySelector('#waiting-headline');
+const waitingDetail = document.querySelector('#waiting-detail');
 const cardStates = {
   waiting: document.querySelector('#card-waiting'),
   joined: document.querySelector('#card-joined'),
@@ -155,8 +158,8 @@ let failure = null;
 let history = [];
 let timeline = [position];
 let reviewPly = null;
-let resigned = null;
-let lostOnTime = false;
+// Why the match ended off the board: { reason, loser }. Only `endMatch` sets it.
+let ending = null;
 let outbox = [];
 let sendFailed = false;
 let reconnectDeadline = null;
@@ -166,7 +169,13 @@ let keyboardActive = false;
 let pendingFile = null;
 let announceTimer = null;
 let takebackPending = false;
-let agreedDraw = false;
+// We allowed a take-back and wait to hear whether it or a move came first.
+let takebackAllowed = false;
+// One saved match per pairing: a second could refill a clock.
+let resumeHeard = false;
+let offers = [];
+let clockAgreed = false;
+let rejoinTimer = null;
 let drawOffered = false;
 let resultDismissed = false;
 let resultAnnounced = false;
@@ -250,14 +259,13 @@ newOnline.addEventListener('click', () => window.location.assign(gameUrl(window.
 botInstead.addEventListener('click', () => window.location.assign(gameUrl(window.location.href, 'bot', createGameId())));
 waitingBot.addEventListener('click', () => window.location.assign(gameUrl(window.location.href, 'bot', createGameId())));
 claimWin.addEventListener('click', () => {
-  stopReconnectCountdown();
-  resigned = opponent(humanColor);
-  showCard(null);
-  render();
+  if (endMatch({ reason: 'left', loser: opponent(humanColor) })) showCard(null);
 });
 keepWaiting.addEventListener('click', () => startReconnectCountdown());
 window.addEventListener('online', onConnectionChange);
 window.addEventListener('offline', onConnectionChange);
+// A reload mid-turn must not hand back the time already spent on that turn.
+window.addEventListener('pagehide', () => { if (mode === 'online' && !matchOver()) { pauseClock(); rememberMatch(); } });
 chatForm.addEventListener('submit', sendChatMessage);
 chatToggle.addEventListener('click', toggleChat);
 quickChat.addEventListener('click', (event) => {
@@ -340,6 +348,7 @@ function watchConnectionQuality() {
 
 function onConnectionChange() {
   if (navigator.onLine) {
+    if (mode === 'online' && !network && !matchOver()) { startOnlineSearch(route.gameId); return; }
     flushOutbox();
     if (mode === 'online') announce('You are back online.');
   } else if (mode === 'online') {
@@ -406,7 +415,6 @@ function startBotMatch() {
 }
 
 async function startOnlineSearch(gameId) {
-  if (!navigator.onLine) return;
   stopNetwork();
   resetState('online', WHITE);
   board.closest('.play-area').hidden = true;
@@ -414,10 +422,22 @@ async function startOnlineSearch(gameId) {
   matchRail.hidden = true;
   inviteUrl.value = window.location.href;
   drawInviteCode(window.location.href);
+  if (loadMatch(gameId)) {
+    waitingHeadline.textContent = 'Rejoining your match';
+    waitingDetail.textContent = 'You are back as soon as your opponent is found. If you were away for over a minute, they may have been able to claim the win.';
+  }
   showCard('waiting');
+  if (!navigator.onLine) {
+    searchStatus.textContent = 'You are offline. Matching starts when you are back.';
+    return;
+  }
+  await connect(gameId);
+}
+
+async function connect(gameId) {
   try {
     const { joinMatchmaking, relayReach } = await import('./net.js');
-    if (mode !== 'online') return;
+    if (mode !== 'online' || matchEnded()) return;
     network = joinMatchmaking(gameId);
     network.onMatch(({ color }) => beginOnlineMatch(color));
     network.onRoomFull(showRoomFull);
@@ -425,24 +445,37 @@ async function startOnlineSearch(gameId) {
     network.onChat(receiveChatMessage);
     network.onControl(receiveControl);
     network.onPeerStream(receivePeerStream);
-    network.onOpponentLeave(() => {
-      disconnected = true;
-      // Nobody can move now, so nobody's clock may run: before this, a timed
-      // game whose opponent dropped on your turn ended with you flagged.
-      stopClockTicking();
-      clockSince = null;
-      announce('Your opponent lost connection.');
-      stopMicrophone();
-      stopCamera();
-      showCard('reconnect');
-      startReconnectCountdown();
-      render();
-    });
+    network.onOpponentLeave(onOpponentLeave);
     network.onError(announce);
-    watchRelayReach(relayReach);
+    if (!disconnected) watchRelayReach(relayReach);
   } catch (error) {
     announce(`Could not start online play: ${error.message}`);
   }
+}
+
+function onOpponentLeave() {
+  stopMicrophone();
+  stopCamera();
+  // A finished match has nothing left to claim or to come back to.
+  if (matchEnded()) return render();
+  // Nobody can move now, so nobody's clock may run: before this, a timed
+  // game whose opponent dropped on your turn ended with you flagged.
+  pauseClock();
+  disconnected = true;
+  expireOffers();
+  rememberMatch();
+  announce('Your opponent lost connection.');
+  showCard('reconnect');
+  startReconnectCountdown();
+  render();
+  /*
+   * p2p-core closes a pairing for good once its opponent leaves, so the way
+   * back is to join the room again. Trystero keeps the old room for about
+   * 100ms after leaving and would hand that dying one back; hence the wait.
+   */
+  network?.leave();
+  network = null;
+  rejoinTimer = setTimeout(() => connect(route.gameId), 1000);
 }
 
 function watchRelayReach(relayReach) {
@@ -497,48 +530,102 @@ function drawInviteCode(url) {
 }
 
 function showRoomFull() {
+  // Two strangers paired while we wait for our opponent: the claim still stands.
+  if (disconnected) return;
   stopNetwork();
   showCard('expired');
 }
 
 function beginOnlineMatch(color) {
   clearInterval(searchTimer);
-  humanColor = color;
-  position = createInitialPosition();
-  history = [];
-  timeline = [position];
+  stopReconnectCountdown();
   reviewPly = null;
-  animatedPlies = 0;
-  resigned = null;
-  lostOnTime = false;
+  ending = null;
   takebackPending = false;
-  agreedDraw = false;
   drawOffered = false;
   resultDismissed = false;
   resultAnnounced = false;
-  clock = createClock(clockMode());
-  // White owns the clock choice; Black adopts whatever White announces.
-  if (color === WHITE) {
-    try { network.sendControl({ kind: 'clock', mode: clock.mode }); } catch { /* Untimed for both. */ }
-  }
-  clockSince = isTimed(clock) ? Date.now() : null;
-  startClockTicking();
   selection = null;
   disconnected = false;
+  resumeHeard = false;
+  outbox = [];
+  const saved = loadMatch(route.gameId);
+  if (saved) {
+    // Colours were settled when the match began; a new pairing may swap them.
+    humanColor = saved.color;
+    adoptGame(saved.actions);
+    clock = { ...createClock(saved.clock.mode), ...clockReport(saved.clock) };
+    clockAgreed = true;
+    try { network.sendControl({ kind: 'resume', match: saved }); } catch { /* They left again. */ }
+  } else {
+    humanColor = color;
+    adoptGame([]);
+    animatedPlies = 0;
+    clock = createClock(clockMode());
+    clockAgreed = color === WHITE;
+    // White owns the clock choice; Black adopts whatever White announces.
+    if (color === WHITE) {
+      try { network.sendControl({ kind: 'clock', mode: clock.mode }); } catch { /* Untimed for both. */ }
+    }
+  }
+  resumeClock();
   appendChatSeparator();
   opponentLabel = 'Online player';
   /*
    * There was no success state: the card simply vanished, with nothing
    * confirming who had arrived. One rung, held briefly, then the board.
    */
-  joinedHeadline.textContent = color === WHITE
-    ? 'Black has joined — your move.' : 'White has joined — their move.';
+  joinedHeadline.textContent = saved ? 'Back in the match.'
+    : color === WHITE ? 'Black has joined — your move.' : 'White has joined — their move.';
   showCard('joined');
   watchConnectionQuality();
   clearTimeout(joinedTimer);
   joinedTimer = setTimeout(() => { if (mode === 'online' && network?.matched) showCard(null); }, 1800);
   board.closest('.play-area').hidden = false;
   updateCommunicationUi();
+  render();
+}
+
+/** Puts a whole game on the board from its action keys. */
+function adoptGame(keys) {
+  ({ position, history, timeline } = replayActions(keys));
+  lastAction = history.at(-1)?.action ?? null;
+  selection = null;
+  animatedPlies = history.length;
+}
+
+function rememberMatch() {
+  if (mode !== 'online' || matchEnded()) return;
+  // Before pairing the board is empty while the saved match still waits.
+  if (!history.length) { if (network?.matched) forgetMatch(route.gameId); return; }
+  saveMatch(route.gameId, matchRecord({ color: humanColor, history, clock }));
+}
+
+/** The peer's record of an interrupted match, checked against ours. */
+function receiveResume(payload) {
+  const theirs = parseMatchRecord(payload);
+  if (!theirs || resumeHeard || matchEnded()) return;
+  resumeHeard = true;
+  const fresh = !history.length;
+  const mine = history.map(({ action }) => actionKey(action));
+  try {
+    // An ended match is never kept, so nobody honest still holds one.
+    if (fresh && getResult(replayActions(theirs.actions).position)) throw new Error('The saved match is already over.');
+    const agreed = fresh ? theirs.actions
+      : theirs.color === humanColor ? null : reconcileActions(mine, theirs.actions, humanColor);
+    if (!agreed) throw new Error('The two saved boards do not match.');
+    if (agreed !== mine) adoptGame(agreed);
+    if (fresh) humanColor = opponent(theirs.color);
+  } catch (error) {
+    failMatch(error);
+    return;
+  }
+  clock = fresh ? { ...createClock(theirs.clock.mode), ...clockReport(theirs.clock) }
+    : adoptReport(clock, opponent(humanColor), theirs.clock);
+  clockAgreed = true;
+  resumeClock();
+  if (getResult(position)) settleMatch();
+  rememberMatch();
   render();
 }
 
@@ -606,7 +693,7 @@ function updateCommunicationUi() {
   chatForm.querySelector('button').disabled = !textReady;
   quickChat.querySelectorAll('button').forEach((button) => { button.disabled = !textReady; });
   const drawButton = quickChat.querySelector('[data-quick-action="draw"]');
-  if (drawButton) drawButton.disabled = !textReady || drawOffered || agreedDraw || Boolean(getResult(position));
+  if (drawButton) drawButton.disabled = !textReady || drawOffered || matchEnded();
   chatMessage.placeholder = 'Message your opponent…';
   chatNote.textContent = 'Peer-to-peer · not saved';
 }
@@ -762,7 +849,18 @@ function clockTime() {
   return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-function appendChatEvent(text, actions = []) {
+/** Buttons in the stream answer one moment in the game, and go when it passes. */
+function expireOffers(kind = null) {
+  offers = offers.filter((offer) => {
+    if (kind && offer.kind !== kind) return true;
+    offer.row.querySelectorAll('button').forEach((button) => button.remove());
+    return false;
+  });
+  if (kind !== 'draw') takebackPending = takebackAllowed = false;
+  if (kind !== 'takeback') drawOffered = false;
+}
+
+function appendChatEvent(text, actions = [], kind = null) {
   chatLog.querySelector('.chat-empty')?.remove();
   const row = document.createElement('p');
   row.className = 'chat-event';
@@ -779,6 +877,7 @@ function appendChatEvent(text, actions = []) {
     });
     row.append(button);
   }
+  if (kind) offers.push({ kind, row });
   chatLog.append(row);
   chatLog.scrollTop = chatLog.scrollHeight;
 }
@@ -799,12 +898,11 @@ function receivePeerAction(message) {
     selection = null;
     reviewPly = null;
     chargeClock(before.turn, message.clock);
+    afterPly();
     announceOpponentAction();
     render();
   } catch (error) {
-    disconnected = true;
-    failure = { title: 'Game stopped', detail: error.message };
-    render();
+    failMatch(error);
   }
 }
 
@@ -824,10 +922,9 @@ function resetState(nextMode, color) {
   timeline = [position];
   reviewPly = null;
   animatedPlies = 0;
-  resigned = null;
-  lostOnTime = false;
+  ending = null;
+  offers = [];
   takebackPending = false;
-  agreedDraw = false;
   drawOffered = false;
   resultDismissed = false;
   resultAnnounced = false;
@@ -863,18 +960,23 @@ function startNewGame() {
 async function copyInviteLink() {
   try {
     await navigator.clipboard.writeText(inviteUrl.value);
-    copyInvite.textContent = 'Copied';
+    flashLabel(copyInvite, 'Copied', 'Copy');
   } catch {
     inviteUrl.select();
-    copyInvite.textContent = 'Select link';
+    flashLabel(copyInvite, 'Select link', 'Copy');
   }
+}
+
+/** Says what a button just did, then gives the button its name back. */
+function flashLabel(button, text, label) {
+  button.textContent = text;
+  setTimeout(() => { button.textContent = label; }, 2000);
 }
 
 function showMatch() {
   board.closest('.play-area').hidden = false;
   showCard(null);
-  clockSince = isTimed(clock) ? Date.now() : null;
-  startClockTicking();
+  resumeClock();
   render();
 }
 
@@ -883,6 +985,7 @@ function stopNetwork() {
   connectionText = '';
   clearInterval(searchTimer);
   searchTimer = null;
+  clearTimeout(rejoinTimer);
   stopReconnectCountdown();
   stopClockTicking();
   stopMicrophone();
@@ -1080,13 +1183,65 @@ function cancelPointerDrag() {
  * opponent — invisible while the marker was a still dot, wrong as soon as it
  * started pulsing.
  */
+/** Finished for good, as opposed to waiting for an opponent to come back. */
+function matchEnded(result = getResult(position)) {
+  return Boolean(result) || Boolean(ending);
+}
+
 function matchOver(result = getResult(position)) {
-  return Boolean(result) || Boolean(resigned) || agreedDraw || disconnected;
+  return matchEnded(result) || disconnected;
+}
+
+/**
+ * The one way a match ends off the board. The first ending stands: a flag, an
+ * accepted draw or a claim that arrives later returns false and changes nothing.
+ */
+function endMatch(next) {
+  if (matchEnded()) return false;
+  pauseClock();
+  if (next.reason === 'time') clock = { ...clock, [next.loser]: 0 };
+  ending = next;
+  settleMatch();
+  render();
+  return true;
+}
+
+/** Everything that must stop with the match, whether the board ended it or not. */
+function settleMatch() {
+  clockSince = null;
+  stopClockTicking();
+  expireOffers();
+  selection = null;
+  reviewPly = null;
+  if (thinking) cancelBot();
+  if (disconnected) stopNetwork();
+  if (mode === 'online') forgetMatch(route.gameId);
+}
+
+/** A peer that breaks the rules ends the match with nobody losing it. */
+function failMatch(error) {
+  if (!endMatch({ reason: 'fault', loser: null })) return;
+  failure = { title: 'Game stopped', detail: error.message };
+  render();
+}
+
+/** A ply was just added: a take-back offer was about the board before it. */
+function afterPly() {
+  expireOffers('takeback');
+  if (getResult(position)) settleMatch();
+  else rememberMatch();
+}
+
+/** The worker cannot be interrupted, so the search is ended by replacing it. */
+function cancelBot() {
+  botRequest += 1;
+  thinking = false;
+  worker.terminate();
+  worker = createWorker();
 }
 
 function canHumanAct() {
-  return !thinking && !disconnected && !resigned && !agreedDraw && reviewPly === null &&
-    position.turn === humanColor && !getResult(position);
+  return !thinking && !matchOver() && !takebackAllowed && reviewPly === null && position.turn === humanColor;
 }
 
 function displayedPosition() {
@@ -1118,23 +1273,20 @@ function takeBack(player) {
   lastAction = history.at(-1)?.action ?? null;
   selection = null;
   reviewPly = null;
-  thinking = false;
-  takebackPending = false;
+  resultDismissed = false;
+  expireOffers('takeback');
   // Any reply already in flight from the worker no longer applies — and the
   // worker itself is still searching the position we just left, so the next
   // request would queue behind it. Start clean.
-  botRequest += 1;
-  if (mode === 'bot') {
-    worker.terminate();
-    worker = createWorker();
-  }
+  if (mode === 'bot') cancelBot();
+  rememberMatch();
   // The side now on move starts its clock from here; nothing is refunded.
   if (clockSince !== null) clockSince = Date.now();
   render();
 }
 
 function requestTakeback() {
-  if (takebackPending || !network?.matched || !pliesToUndo(history, timeline, humanColor)) return;
+  if (takebackPending || matchOver() || !network?.matched || !pliesToUndo(history, timeline, humanColor)) return;
   takebackPending = true;
   try {
     network.sendControl({ kind: 'takeback-request', ply: history.length });
@@ -1147,7 +1299,9 @@ function requestTakeback() {
 
 /** A draw offer is a game event, so it lives in the stream, not a dialog. */
 function offerDraw() {
-  if (drawOffered || agreedDraw || !network?.matched || getResult(position)) return;
+  if (drawOffered || matchOver() || !network?.matched) return;
+  // Both want it: that is an agreement, not a second offer.
+  if (offers.some(({ kind }) => kind === 'draw')) return agreeToDraw();
   drawOffered = true;
   try {
     network.sendControl({ kind: 'draw-offer' });
@@ -1158,27 +1312,36 @@ function offerDraw() {
   updateCommunicationUi();
 }
 
+/** Takes the opponent's standing offer and tells them. */
+function agreeToDraw() {
+  if (acceptDraw()) network.sendControl({ kind: 'draw-accept' });
+}
+
 function acceptDraw() {
-  agreedDraw = true;
-  drawOffered = false;
-  selection = null;
-  reviewPly = null;
+  if (!endMatch({ reason: 'draw', loser: null })) return false;
   appendChatEvent('Draw agreed');
   announce('The match is a draw by agreement.');
-  render();
+  return true;
 }
 
 function receiveControl(payload) {
-  if (payload?.kind === 'clock' && humanColor !== WHITE) {
+  if (payload?.kind === 'resume') return receiveResume(payload.match);
+  if (payload?.kind === 'clock') {
+    // White sets it once, before anyone moves. Later it would refill a clock.
+    if (clockAgreed || history.length) return;
+    clockAgreed = true;
     clock = createClock(payload.mode);
-    clockSince = isTimed(clock) ? Date.now() : null;
-    startClockTicking();
+    resumeClock();
     renderClocks();
     return;
   }
   if (payload?.kind === 'draw-offer') {
+    if (matchOver()) return;
+    // The two offers crossed, so each side accepts the other's.
+    if (drawOffered) { acceptDraw(); return; }
+    expireOffers('draw');
     appendChatEvent(`${opponentLabel} offered a draw`, [
-      { label: 'Accept', run: () => { network.sendControl({ kind: 'draw-accept' }); acceptDraw(); } },
+      { label: 'Accept', run: agreeToDraw },
       {
         label: 'Decline',
         run: () => {
@@ -1186,10 +1349,10 @@ function receiveControl(payload) {
           appendChatEvent(`${opponentLabel} offered a draw · declined`);
         },
       },
-    ]);
+    ], 'draw');
     return;
   }
-  if (payload?.kind === 'draw-accept' && drawOffered) return acceptDraw();
+  if (payload?.kind === 'draw-accept' && drawOffered) { acceptDraw(); return; }
   if (payload?.kind === 'draw-decline' && drawOffered) {
     drawOffered = false;
     appendChatEvent('You offered a draw · declined');
@@ -1209,22 +1372,33 @@ function receiveControl(payload) {
     return;
   }
   if (payload?.kind === 'resign') {
-    resigned = opponent(humanColor);
+    if (!endMatch({ reason: 'resign', loser: opponent(humanColor) })) return;
     appendChatEvent(`${opponentLabel} resigned`);
     announce(`${opponentLabel} resigned.`);
-    render();
     return;
   }
   if (payload?.kind === 'takeback-request') {
     const asker = opponent(humanColor);
+    // Asked about a board that is no longer this one: a move crossed it.
+    if (matchOver() || (payload.ply !== undefined && payload.ply !== history.length) ||
+        !pliesToUndo(history, timeline, asker)) {
+      if (network?.matched) network.sendControl({ kind: 'takeback-decline' });
+      return;
+    }
     appendChatEvent(`${opponentLabel} asked to take back move ${moveCount(history)}`, [
-      { label: 'Allow', run: () => { network.sendControl({ kind: 'takeback-allow' }); takeBack(asker); } },
+      { label: 'Allow', run: () => { network.sendControl({ kind: 'takeback-allow' }); takebackAllowed = true; render(); } },
       { label: 'No', run: () => network.sendControl({ kind: 'takeback-decline' }) },
-    ]);
+    ], 'takeback');
     return;
   }
+  /*
+   * The asker may have moved while the answer travelled. So the asker acts
+   * first and confirms; their move arriving instead cancels the take-back.
+   */
+  if (payload?.kind === 'takeback-done' && takebackAllowed) { takeBack(opponent(humanColor)); return; }
   if (payload?.kind === 'takeback-allow' && takebackPending) {
     takeBack(humanColor);
+    network.sendControl({ kind: 'takeback-done' });
     appendChatEvent('Take-back allowed');
     return;
   }
@@ -1236,15 +1410,11 @@ function receiveControl(payload) {
 }
 
 function resign() {
-  if (resigned || getResult(position) || !history.length) return;
-  resigned = humanColor;
+  if (!history.length || !endMatch({ reason: 'resign', loser: humanColor })) return;
   if (mode === 'online' && network?.matched) {
     try { network.sendControl({ kind: 'resign' }); } catch { /* Nothing left to tell them. */ }
     appendChatEvent('You resigned');
   }
-  selection = null;
-  reviewPly = null;
-  render();
 }
 
 async function copyGameText() {
@@ -1252,13 +1422,18 @@ async function copyGameText() {
   if (!text) return;
   try {
     await navigator.clipboard.writeText(text);
-    copyGame.textContent = 'Copied';
+    flashLabel(copyGame, 'Copied', 'Copy game');
   } catch {
-    copyGame.textContent = 'Copy failed';
+    flashLabel(copyGame, 'Copy failed', 'Copy game');
   }
 }
 
 function play(action) {
+  // The flag is polled four times a second; a move cannot slip in after zero.
+  if (isTimed(clock) && clockSince !== null && clock[humanColor] <= (Date.now() - clockSince) / 1000) {
+    flagSide(humanColor);
+    return;
+  }
   const message = mode === 'online' ? makeActionMessage(position, action) : null;
   commit(action);
   // Built before the move so an illegal one throws before anything changes;
@@ -1266,7 +1441,6 @@ function play(action) {
   if (message) sendGameMessage({ ...message, clock: clockReport(clock) });
   render();
   if (mode === 'bot' && !getResult(position) && position.turn !== humanColor) requestBotMove();
-  if (flagged(clock)) stopClockTicking();
 }
 
 /** Applies an action and records it, so history and position never diverge. */
@@ -1281,6 +1455,7 @@ function commit(action) {
   selection = null;
   reviewPly = null;
   chargeClock(mover);
+  afterPly();
   playCue(action, captured);
 }
 
@@ -1314,6 +1489,17 @@ function chargeClock(mover, report = null) {
   renderClocks();
 }
 
+/** Banks the time spent on the current turn and stops both clocks. */
+function pauseClock() {
+  if (isTimed(clock) && clockSince !== null) clock = spend(clock, position.turn, Date.now() - clockSince);
+  clockSince = null;
+}
+
+function resumeClock() {
+  clockSince = isTimed(clock) && !getResult(position) ? Date.now() : null;
+  startClockTicking();
+}
+
 function startClockTicking() {
   stopClockTicking();
   if (!isTimed(clock)) return;
@@ -1327,10 +1513,7 @@ function startClockTicking() {
     // for a peer that never does.
     const grace = mode === 'online' && running !== humanColor ? SYNC_TOLERANCE : 0;
     if (left <= -grace) {
-      declareFlag(running);
-      if (mode === 'online' && network?.matched) {
-        try { network.sendControl({ kind: 'flag', side: running }); } catch { /* They will call it themselves. */ }
-      }
+      flagSide(running);
       return;
     }
     renderClocks();
@@ -1339,12 +1522,15 @@ function startClockTicking() {
 
 /** The match ends on time for `side`, however we learned it. */
 function declareFlag(side) {
-  clock = { ...clock, [side]: 0 };
-  clockSince = null;
-  resigned = side;
-  lostOnTime = true;
+  if (!endMatch({ reason: 'time', loser: side })) return false;
   announce(`${side === humanColor ? 'You' : opponentLabel} ran out of time.`);
-  render();
+  return true;
+}
+
+/** Calls a flag seen on this screen, and tells the other one. */
+function flagSide(running) {
+  if (!declareFlag(running) || mode !== 'online' || !network?.matched) return;
+  try { network.sendControl({ kind: 'flag', side: running }); } catch { /* They will call it themselves. */ }
 }
 
 function stopClockTicking() {
@@ -1474,7 +1660,7 @@ function renderTurnCard(result) {
 /** One sentence, generated from the finished position, over the live board. */
 function renderResult() {
   const summary = outcomeSummary({
-    position, timeline, history, humanColor, resigned, onTime: lostOnTime, agreedDraw, opponentName: opponentLabel,
+    position, timeline, history, humanColor, ending, opponentName: opponentLabel,
   });
   if (!summary || resultDismissed || reviewPly !== null) {
     resultOverlay.hidden = true;
@@ -1538,10 +1724,10 @@ function renderMoves() {
   moveFirst.disabled = !history.length || shownPly === 0;
   moveBack.disabled = shownPly === 0;
   moveForward.disabled = reviewPly === null;
-  undoButton.disabled = disconnected || Boolean(resigned) || takebackPending ||
+  undoButton.disabled = disconnected || Boolean(ending) || takebackPending || (mode === 'online' && matchEnded()) ||
     !pliesToUndo(history, timeline, humanColor);
   undoButton.textContent = mode === 'online' ? 'Ask to undo' : 'Undo';
-  resignButton.disabled = !history.length || Boolean(resigned) || Boolean(getResult(position));
+  resignButton.disabled = !history.length || matchEnded();
 }
 
 function moveCell(entry, shownPly) {
@@ -1676,25 +1862,18 @@ function animateLastAction(last, shown) {
 /** Every playable state names both legal action types: move, or deploy. */
 function turnCardContent(result) {
   if (failure) return { ...failure, waiting: true };
+  if (ending) {
+    const mine = ending.loser === humanColor;
+    const review = `The match ended on move ${moveCount(history)}. You can still walk back through it.`;
+    if (ending.reason === 'draw') {
+      return { title: 'Draw', detail: 'You and your opponent agreed to a draw.', waiting: true };
+    }
+    if (ending.reason === 'left') return { title: 'Opponent left', detail: review, waiting: true };
+    const verb = ending.reason === 'time' ? 'ran out of time' : 'resigned';
+    return { title: `${mine ? 'You' : opponentLabel} ${verb}`, detail: review, waiting: true };
+  }
   if (disconnected) {
-    return { title: 'Opponent left', detail: 'The board is yours. Start a new game when you are ready.', waiting: true };
-  }
-  if (agreedDraw) {
-    return { title: 'Draw', detail: 'You and your opponent agreed to a draw.', waiting: true };
-  }
-  if (resigned && lostOnTime) {
-    return {
-      title: resigned === humanColor ? 'You ran out of time' : `${opponentLabel} ran out of time`,
-      detail: `The match ended on move ${moveCount(history)}. You can still walk back through it.`,
-      waiting: true,
-    };
-  }
-  if (resigned) {
-    return {
-      title: resigned === humanColor ? 'You resigned' : `${opponentLabel} resigned`,
-      detail: `The match ended on move ${moveCount(history)}. You can still walk back through it.`,
-      waiting: true,
-    };
+    return { title: 'Opponent lost connection', detail: 'Waiting for them to come back.', waiting: true };
   }
   if (result?.type === 'win') {
     return {

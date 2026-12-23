@@ -37,3 +37,15 @@ test('the editor rejects incomplete or impossible side-to-move positions', () =>
   board[4] = { owner: WHITE, piece: ROOK };
   assert.throws(() => buildEditedPosition(board, WHITE), /Black cannot already be in check/);
 });
+
+test('the editor refuses a board of the wrong size, a doubled piece and two kings', () => {
+  const board = Array(16).fill(null);
+  board[12] = { owner: 'white', piece: 'king' };
+  board[3] = { owner: 'black', piece: 'king' };
+  assert.throws(() => buildEditedPosition(board.slice(1), 'white'), /16 squares/);
+  assert.throws(() => buildEditedPosition(null, 'white'), /16 squares/);
+  const doubled = [...board];
+  doubled[13] = doubled[14] = { owner: 'white', piece: 'knight' };
+  assert.throws(() => buildEditedPosition(doubled, 'white'), /only own one knight/);
+  assert.equal(putEditorPiece(board, 0, null).length, 16);
+});

@@ -11,3 +11,9 @@ test('switching human sides preserves bot difficulty', () => {
 test('two human seats fall back to a steady opponent', () => {
   assert.deepEqual(humanSeatControllers('black', 'human', 'human'), { white: 'steady', black: 'human' });
 });
+
+test('watching puts a bot in the human seat and leaves the other bot alone', () => {
+  assert.deepEqual(humanSeatControllers('watch', 'human', 'sharp'), { white: 'sharp', black: 'sharp' });
+  assert.deepEqual(humanSeatControllers('watch', 'learning', 'human'), { white: 'learning', black: 'learning' });
+  assert.deepEqual(humanSeatControllers('watch', 'learning', 'sharp'), { white: 'learning', black: 'sharp' });
+});

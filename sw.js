@@ -1,7 +1,7 @@
 // Bumped whenever anything in SHELL changes. The fetch handler below no longer
 // depends on remembering to do it — it revalidates in the background — but a
 // bump is still the only thing that refreshes every client on the same visit.
-const CACHE = 'schness-v136';
+const CACHE = 'schness-v137';
 const SHELL = [
   './',
   './index.html',
@@ -27,7 +27,7 @@ const SHELL = [
   './assets/pieces/bR.svg',
   './assets/pieces/bB.svg',
   './assets/pieces/bN.svg',
-  './src/main.js',
+  './src/main.js', './src/match.js',
   './src/lobby.js',
   './src/lobby-board.js',
   './src/tutorial.js',
@@ -58,6 +58,8 @@ const SHELL = [
   './src/analysis-worker.js',
   './src/analysis-ui.js',
   './src/bot-worker.js',
+  './src/wasm-bot.js',
+  './assets/bot.wasm',
   './src/watch.js',
   './src/arena.js',
   './src/watch-ui.js',

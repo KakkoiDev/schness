@@ -23,8 +23,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Only what the app loads. The rest of the repository is research data.
+      - name: Stage the site
+        run: |
+          mkdir _site
+          cp -R *.html *.css sw.js manifest.webmanifest icon.svg CNAME THIRD_PARTY_NOTICES.md assets data src vendor _site/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

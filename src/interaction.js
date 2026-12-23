@@ -44,7 +44,7 @@ export function isLegalAction(position, action) {
 
 // Experiments that change captures or the opening, never which drops may check. With quiet drops
 // they refuse exactly what Classic refuses, so the Classic comparison and copy are correct for them.
-const QUIET_DROP_EXPERIMENTS = new Set(['permanent-loss', 'capture-bank', 'setup']);
+const QUIET_DROP_EXPERIMENTS = new Set(['permanent-loss', 'capture-bank', 'setup', 'turncoat', 'four-in-line', 'shove']);
 
 /** Quiet-drop rules only: compare legal drops with checking enabled, preserving king safety. */
 export function refusedDrops(position, selection) {

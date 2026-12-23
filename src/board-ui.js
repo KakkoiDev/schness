@@ -75,8 +75,9 @@ export function createBoard(element, {
         cell.type = 'button';
         cell.tabIndex = -1;
         if (idPrefix) cell.id = `${idPrefix}-${square}`;
-        cell.addEventListener('click', () => onSquare?.(square, cell));
-        cell.addEventListener('pointerdown', (event) => onPointerDown?.(event, square, cell));
+        // Read at event time: setBoardOrientation renumbers these cells in place.
+        cell.addEventListener('click', () => onSquare?.(Number(cell.dataset.square), cell));
+        cell.addEventListener('pointerdown', (event) => onPointerDown?.(event, Number(cell.dataset.square), cell));
       }
       row.append(cell);
     }

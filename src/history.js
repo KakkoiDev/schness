@@ -23,7 +23,8 @@ export function actionNote(history, position, action) {
   const captured = position.board[action.to];
   if (!captured) return `${moving} to ${squareName(action.to)}`;
   const deployed = arrivedByDeployment(history, action.to) ? 'deployed ' : '';
-  return `${moving} takes the ${deployed}${captured.piece} on ${squareName(action.to)}`;
+  const verb = position.rules?.experiment === 'shove' ? 'shoves' : 'takes';
+  return `${moving} ${verb} the ${deployed}${captured.piece} on ${squareName(action.to)}`;
 }
 
 export function actionSentence(history, position, action) {
@@ -34,7 +35,8 @@ export function actionSentence(history, position, action) {
   const captured = position.board[action.to];
   if (!captured) return `${mover} moved a ${moving} to ${squareName(action.to)}`;
   const deployed = arrivedByDeployment(history, action.to) ? 'deployed ' : '';
-  return `${mover}'s ${moving} took the ${deployed}${captured.piece} on ${squareName(action.to)}`;
+  const verb = position.rules?.experiment === 'shove' ? 'shoved' : 'took';
+  return `${mover}'s ${moving} ${verb} the ${deployed}${captured.piece} on ${squareName(action.to)}`;
 }
 
 export function recordAction(history, position, action, next) {

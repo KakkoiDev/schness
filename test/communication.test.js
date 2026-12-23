@@ -54,3 +54,9 @@ test('being on air is said in the rail and in the tab title', () => {
   assert.equal(onAirTitle('● On air — Game · Schness', { audio: true }), '● On air — Game · Schness');
   assert.equal(onAirTitle('● On air — Game · Schness', {}), 'Game · Schness');
 });
+
+test('an empty preferences packet is refused as invalid, not as a crash', () => {
+  for (const bad of [null, undefined, {}, { v: 2, text: true, voice: true }]) {
+    assert.throws(() => parseCommunicationPacket(bad), /Invalid communication preferences/);
+  }
+});

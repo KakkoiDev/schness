@@ -37,7 +37,7 @@ Three documents, deliberately separate:
 
 | layer | modules | property |
 |---|---|---|
-| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` | No DOM, no network. Directly unit-tested. |
+| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `match` `wasm-bot` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
 | **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `board-ui` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
@@ -696,6 +696,40 @@ one-way latency per move" understated it. Guarded by `test/clock.test.js`, which
 over eighty plies at 250ms latency and asserts the two views never part by more than the tolerance,
 and by `test/shell.test.js`. **Not verified with two real peers** — nothing in this sandbox can be.
 
+### A match ends in one place, once
+
+`main.js` `endMatch`. Resignation, time, an agreed draw, a claim and a protocol fault all go through
+it, and the first one stands: a later flag, accept or claim returns false and changes nothing.
+`settleMatch` is what must stop with the match, however it ended, a mate on the board included:
+the clock, the bot's search, open offers, the rejoin. Before this each ending set its own flag and
+stopped a different subset, so a resignation later became a loss on time or a draw, the bot moved
+after you resigned, and the loser was offered "Claim the win" when the winner left.
+
+`disconnected` is not an ending. It suspends the match and `endMatch({ reason: 'left' })` is what a
+claim does. Offers in the chat carry a kind; `expireOffers` removes a take-back offer on the next
+ply and every offer at the end. Guarded by `e2e/match-ending.spec.js` and `e2e/online-match.spec.js`.
+
+### An interrupted online match resumes from two records
+
+`src/match.js`. Each tab keeps its own record in `sessionStorage` under the match id. When a peer
+drops, the one who stayed leaves the room and joins it again after a second (p2p-core closes a
+pairing for good, and trystero hands back the dying room for about 100ms). On pairing, both send
+`control { kind: 'resume', match }`. **A peer's record is input, not truth**: it is replayed through
+the rules, and may add one move to ours, only a move that was theirs to make. Colours come from the
+record, not from the new pairing. A peer with no record adopts the one it is sent. Anything else stops
+the game with nobody losing it. An older cached build ignores `resume`, and that pair stops too.
+
+`clock` is accepted from White once, before the first move; later it would refill a clock.
+
+A record is heard **once per pairing**, or a peer could refill its clock by a tolerance at a time, and a
+record of a finished game is refused, because an ended match is never kept.
+
+### Offers that cross have one meaning
+
+Two draw offers are an agreement. A take-back needs three messages: request, `takeback-allow`, and
+`takeback-done` from the asker, who acts first. The side that allowed it cannot move until it hears
+`takeback-done` or a move; a move means the asker played on, and the take-back is off.
+
 ### The end of a match is announced by focus, not by the toast
 
 When the overlay arrives, focus moves to `.result-card` — `tabindex="-1"`, named by its headline and
@@ -818,6 +852,31 @@ when the entry is exact or closes that window. The old table treated every cutof
 changed the chosen depth-4 move in sampled positions. `chooseAction(..., { useCache: false })`
 provides a slow reference path, and `test/bot.test.js` checks cached and uncached search agree.
 
+### House variants change what an action does, not only what is legal
+
+`HOUSE_VARIANTS` (Turncoat, Four in line, Over the edge) live beside `VARIANTS`, not inside it:
+`VARIANTS` is also the list the native Rust engine and its contract must implement. Look rules up with
+`variantRules(id)`. Turncoat and Over the edge change squares other than the action's own two, so the
+pin and evasion shortcuts in move generation do not hold for them; `RESHAPING` in `rules.js` sends them
+through a try-every-action path, and `makeSearchAction` records the extra squares so undo is exact. A
+new rule of that kind must join `RESHAPING`, or the bot will play illegal moves. Arena only.
+
+### The shipped bot has a WebAssembly twin
+
+`engine-wasm/` compiles to `assets/bot.wasm` (32 KB), loaded by `bot-worker.js` through
+`src/wasm-bot.js`. It plays **the same move with the same score** as the reference search in `bot.js`,
+so levels and recorded behaviour are unchanged. It handles Classic and unrestricted drops at the
+fixed depths live play uses, and declines everything else; JavaScript then answers, as it does until
+the module loads or if it cannot. **Change evaluation, move order or legality in `src/` and the
+module must change with it**: `test/wasm-bot.test.js` compares the two. The binary is committed
+because the site has no build step; `engine-wasm/README.md` has the command.
+
+The pages' CSP is unchanged. The module is compiled inside the worker, which does not inherit a
+policy set by the page's meta tag (`e2e/wasm-bot.spec.js`, Chromium). If a browser disagrees, it falls
+back to JavaScript.
+
+`engine-rust/` is a different thing: the native research engine.
+
 ## Testing
 
 Pure modules get real unit tests. DOM behaviour that cannot be unit-tested is guarded by asserting
@@ -835,6 +894,10 @@ animation passed that bar while doing nothing at all. Measure the effect, not th
 
 ## Deploying
 
+Pages receives only what the app loads: `pages.yml` copies the pages, styles, `assets`, `data`, `src`
+and `vendor` to `_site` (5 MB). It used to upload the whole repository, research included. A new
+top-level file or folder the app needs has to be added there; `test/shell.test.js` checks `SHELL`.
+
 `master` → GitHub Actions → GitHub Pages → `schness.com` (see `CNAME`; DNS points at Pages' anycast
 IPs). A Netlify site is also linked to the repo from Netlify's dashboard — it adds three neutral
 checks to every PR and serves nothing anyone visits. There is no Netlify config in the repo.
@@ -850,9 +913,12 @@ Honest list of what is not done and what cannot be checked from a sandbox:
   nobody has measured how often it bites, because that needs real peers on real networks.
 - **Relay liveness is unverified.** The ten relays are taken on trystero's authority. Prune dead
   ones from the *end* of the list only, and only after checking with real network access.
-- **The reconnect, expired and room-full cards have never been reached.** They have now been forced
-  visible in Chromium and read at a phone size, so the layout and copy are known good; the paths
-  that raise them still need two real peers on live relays.
+- **Resuming has only run between two tabs of one browser.** The reconnect card, the claim and a reload
+  by either colour are covered end to end there. The same over WebRTC and live relays is unverified,
+  as are the room-full and expired cards.
+- **A lost connection can still split a result.** If it drops exactly on the mating move, the mated player
+  never sees the mate and can claim the win a minute later. Each reload also restarts that minute.
+- **A resignation and a draw acceptance that cross on the wire end differently on each screen.**
 - **Chat and voice are untested** for the same reason.
 - **No real device has run this.** Every layout judgement is Chromium at a phone viewport.
 - **Install behaviour is structural only** — whether iOS launches standalone and whether Android
@@ -875,6 +941,9 @@ Honest list of what is not done and what cannot be checked from a sandbox:
 
 Newest first. One line per decision that changed how the app behaves.
 
+- Three house variants join the Bot Arena; "no repeats" was tried and dropped (DEVLOG, 2026-12-23).
+- The bot answers from WebAssembly for Classic, move for move the same as JavaScript.
+- Match endings have one owner, an online match survives a reload, and only the app is deployed.
 - Online play runs on vendored p2p-core: same wire, so old builds still pair; two tabs of one
   browser and a local `p2p-core serve` now pair too.
 
@@ -1320,3 +1389,5 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-11-07: Publish the pending local handoff, research readables and Classic UI changes on the research branch. Preserve the latest remote research records; retain divergent older local logs/README/frozen diagnostic in research/workspace-handoff-2026-11-07.tar.gz rather than replacing canonical evidence. Shell changes use CACHE v134. This is a source/evidence checkpoint, not engine promotion.
 - 2026-11-08: Restore the refused-drop explanation that the 2026-11-07 publication left out (`interaction.js`, `lobby-board.js`, `main.js`, its unit test), and widen it from Classic to every quiet-drop preset. `refusedDrops` compares legal drops with checking drops enabled, so it is correct only where checking drops are the sole drop restriction: Classic plus the experiments that change captures or the opening (`permanent-loss`, `capture-bank`, `setup`) with quiet drops — eight presets. It stays empty for the nine presets that allow checking drops unrestricted (nothing to refuse) and for the eighteen restriction policies, which each need their own refusal reason and do not have one. Allow-list, not "any experiment": a future check-restricting experiment must opt in with its own reason. CACHE v136.
 - 2026-12-23: Unit CI installs npm dependencies and builds the Rust engine, because `test/competitive-benchmark.test.js` needs both; without them the job failed on every push to this branch. `test/module-links.test.js` now checks that every name imported between `src/` modules is exported by its target: a single missing export stops a browser from linking the whole page, and no other unit test loads the page modules.
+- 2026-12-23: A puzzle accepts any move that still forces mate in the promised number of moves (`lineThrough` in `puzzle.js`). `data/puzzles.json` stores one line per winning first move, so following it literally told the solver of 247 of the 989 mate-in-2-to-4 puzzles that a correct later move "does not force checkmate". The archive is a hint, the proof decides.
+- 2026-12-23: Regression tests were chosen by breaking the code, not by line coverage: one operator at a time in the pure modules, and named breaks in the page scripts, keeping a test only if it fails for the break it is about. `e2e/controls.spec.js` covers the bot game, puzzles, arena editor and library controls that no test touched. Not covered: microphone and camera with real tracks, the install prompt, and a link over WebRTC.

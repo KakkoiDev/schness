@@ -33,3 +33,7 @@ test('the lobby ignores a launch it does not offer', () => {
     assert.equal(launchIntent(search), null, `${search} should not launch anything`);
   }
 });
+
+test('the browser\'s own UUID is used when it has one', () => {
+  assert.equal(createGameId({ randomUUID: () => 'native' }), 'native');
+});

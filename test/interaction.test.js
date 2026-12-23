@@ -10,9 +10,12 @@ import {
 } from '../src/rules.js';
 import {
   actionAt,
+  actionsForSelection,
   bankSelection,
   boardSelection,
   destinations,
+  isLegalAction,
+  refusedDrops,
   setupActionAt,
   setupDestinations,
 } from '../src/interaction.js';
@@ -97,4 +100,34 @@ test('quiet capture-policy and setup presets refuse the same drops as Classic', 
   for (const id of ['unrestricted', 'capture-bank-4-checking', 'knight-check', 'distant-check', 'cooldown']) {
     assert.deepEqual(refused(VARIANTS[id]), [], id);
   }
+});
+
+test('a selection never mixes drops with moves, or one piece with another', () => {
+  const board = Array(16).fill(null);
+  board[15] = { owner: WHITE, piece: KING };
+  board[0] = { owner: BLACK, piece: KING };
+  board[13] = { owner: WHITE, piece: ROOK };
+  const position = createPosition({ board, banks: { [WHITE]: [KNIGHT, 'bishop'], [BLACK]: [] }, turn: WHITE });
+  const fromBoard = actionsForSelection(position, boardSelection(13));
+  assert.ok(fromBoard.length && fromBoard.every((action) => action.type === 'move' && action.from === 13));
+  const fromBank = actionsForSelection(position, bankSelection(KNIGHT));
+  assert.ok(fromBank.length && fromBank.every((action) => action.type === 'drop' && action.piece === KNIGHT));
+  assert.deepEqual(actionsForSelection(position, null), []);
+  assert.deepEqual(actionsForSelection(position, { type: 'other' }), []);
+});
+
+test('an action is legal only when it is on the list of legal actions', () => {
+  const position = game();
+  assert.equal(isLegalAction(position, { type: 'move', from: 15, to: 14 }), true);
+  assert.equal(isLegalAction(position, { type: 'move', from: 15, to: 0 }), false);
+});
+
+test('only a reserve piece during play has refused drops, and never where drops may check', () => {
+  const position = game();
+  const piece = position.banks[WHITE][0];
+  assert.ok(refusedDrops(position, bankSelection(piece)).size > 0);
+  assert.equal(refusedDrops(position, boardSelection(15)).size, 0);
+  assert.equal(refusedDrops({ ...position, phase: 'setup' }, bankSelection(piece)).size, 0);
+  assert.equal(refusedDrops({ ...position, rules: { ...position.rules, allowCheckingDrops: true } }, bankSelection(piece)).size, 0);
+  assert.equal(refusedDrops({ ...position, rules: { ...position.rules, experiment: 'unlisted' } }, bankSelection(piece)).size, 0);
 });

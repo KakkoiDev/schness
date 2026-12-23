@@ -807,3 +807,16 @@ test('turn copy cannot resize the play layout', async () => {
   assert.match(css, /\.game-page \.turn-card:not\(\.review-card\)\s*\{[^}]*min-height:\s*6\.375rem;[^}]*margin-bottom:\s*1rem;/);
   assert.match(css, /@media \(max-width: 760px\)[\s\S]*?\.game-page \.turn-card:not\(\.review-card\)\s*\{[^}]*min-height:\s*4\.75rem;[^}]*margin-bottom:\s*\.875rem;/);
 });
+
+test('the deployed site is the app without the research, and misses nothing the app loads', async () => {
+  const workflow = await readFile(resolve(root, '.github/workflows/pages.yml'), 'utf8');
+  const staged = workflow.match(/cp -R (.*) _site\//)?.[1].split(' ') ?? [];
+  assert.match(workflow, /path: _site/);
+  assert.ok(!staged.includes('research') && !staged.includes('.'));
+  const sw = await readFile(resolve(root, 'sw.js'), 'utf8');
+  const shell = [...sw.match(/const SHELL = \[([\s\S]*?)\];/)[1].matchAll(/'\.\/([^']+)'/g)].map((match) => match[1]);
+  for (const file of shell) {
+    const top = file.split('/')[0];
+    assert.ok(staged.includes(top) || staged.includes(`*.${top.split('.').at(-1)}`), `${file} is not deployed`);
+  }
+});

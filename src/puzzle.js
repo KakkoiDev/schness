@@ -1,5 +1,5 @@
 import {
-  BLACK, WHITE, applyLegalAction, createPosition, isInCheck, legalActionsUnchecked, opponent, positionKey,
+  BLACK, WHITE, applyLegalAction, createPosition, getResultUnchecked, legalActionsUnchecked, positionKey,
 } from './rules.js';
 
 const OCCUPANTS = [
@@ -49,6 +49,12 @@ export function solutionLine(position, firstAction, moves, memo = new Map()) {
   return line;
 }
 
+/** The line from `action` to mate within `moves` of the solver's moves, or null if it does not force one. */
+export function lineThrough(position, action, moves) {
+  if (!forcesMate(applyLegalAction(position, action), position.turn, moves - 1)) return null;
+  return solutionLine(position, action, moves);
+}
+
 export function encodePuzzlePosition(position) {
   return {
     b: position.board.map((occupant) => OCCUPANTS.findIndex((item) => item?.[0] === occupant?.owner && item?.[1] === occupant?.piece)),
@@ -75,7 +81,7 @@ export function decodePuzzlePosition(encoded) {
 /** True only if mate survives every legal defense. */
 export function forcesMate(position, attacker, moves, memo = new Map()) {
   const result = terminalResult(position);
-  if (result) return result.type === 'win' && result.winner === attacker;
+  if (result) return result.reason === 'checkmate' && result.winner === attacker;
   if (moves < 0) return false;
   const key = searchKey(position, attacker, moves);
   if (memo.has(key)) return memo.get(key);
@@ -92,13 +98,7 @@ export function forcesMate(position, attacker, moves, memo = new Map()) {
 }
 
 function terminalResult(position) {
-  const repetition = position.repetitions[positionKey(position)] ?? 0;
-  if (repetition >= 3) return { type: 'draw', reason: 'threefold-repetition' };
-  const actions = legalActionsUnchecked(position);
-  if (actions.length) return null;
-  return isInCheck(position, position.turn)
-    ? { type: 'win', winner: opponent(position.turn), reason: 'checkmate' }
-    : { type: 'draw', reason: 'stalemate' };
+  return getResultUnchecked(position, legalActionsUnchecked(position));
 }
 
 function searchKey(position, attacker, moves) {

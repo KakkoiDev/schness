@@ -1,8 +1,8 @@
 import { applyAction, BLACK, WHITE, actionKey, getResult } from './rules.js';
 import { recordAction } from './history.js';
 import { actionAt, actionsForSelection, bankSelection, boardSelection } from './interaction.js';
-import { decodeAction } from './library.js';
-import { decodePuzzlePosition } from './puzzle.js';
+import { decodeAction, encodeAction } from './library.js';
+import { decodePuzzlePosition, lineThrough } from './puzzle.js';
 import { normalizePuzzleLevels, puzzlePool } from './puzzle-settings.js';
 import { movedEnough } from './drag.js';
 import { createBoard, pieceElement, renderBoard, renderReserve } from './board-ui.js';
@@ -109,7 +109,15 @@ function chooseReserve(piece) {
 
 function tryAction(action) {
   if (!chosenLine) chosenLine = puzzle.solutions.find((line) => actionKey(decodeAction(line[0])) === actionKey(action));
-  const expected = chosenLine && decodeAction(chosenLine[lineIndex]);
+  let expected = chosenLine && decodeAction(chosenLine[lineIndex]);
+  if (expected && actionKey(expected) !== actionKey(action)) {
+    // The archive keeps one line per first move; any other move that still mates in time is as good.
+    const line = lineThrough(position, action, puzzle.mate - lineIndex / 2);
+    if (line) {
+      chosenLine = [...chosenLine.slice(0, lineIndex), ...line.map(encodeAction)];
+      expected = action;
+    }
+  }
   if (!expected || actionKey(expected) !== actionKey(action)) {
     selection = null;
     feedback('wrong', 'That does not force checkmate. Try another move.');
