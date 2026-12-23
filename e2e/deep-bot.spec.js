@@ -37,9 +37,32 @@ test('Deep answers as Sharp when its engine cannot load', async ({ page }) => {
   await expect(pieces(page, 'black')).toHaveCount(1);
 });
 
-test('Deep is not offered for rules its engine does not know', async ({ page }) => {
+test('every arena variant offers Deep', async ({ page }) => {
   await playDeep(page, 'canonical');
-  await page.locator('#game-variant').selectOption('cooldown');
-  await expect(page.locator('#black-level option[value="deep"]')).toHaveAttribute('disabled', '');
-  await expect(page.locator('#black-level')).toHaveValue('sharp');
+  const variants = await page.locator('#game-variant option').evaluateAll((all) => all.map((option) => option.value));
+  expect(variants.length).toBeGreaterThan(30);
+  for (const variant of variants.filter((id) => id !== 'random')) {
+    await page.locator('#game-variant').selectOption(variant);
+    await expect(page.locator('#black-level'), variant).toHaveValue('deep');
+  }
+});
+
+test('the bot game plays Deep by default, and a chosen level is kept', async ({ page }) => {
+  const url = '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot';
+  const asked = page.waitForRequest('**/assets/deep.wasm');
+  await page.goto(url);
+  await expect(page.locator('#bot-level')).toHaveValue('deep');
+  await page.locator('#board .square.placement').first().click();
+  await asked;
+  await expect(page.locator('#board .piece-black')).toHaveCount(1);
+  await page.locator('#bot-level').selectOption('level 2');
+  await page.reload();
+  await expect(page.locator('#bot-level')).toHaveValue('level 2');
+  await page.locator('#board .square.placement').first().click();
+  await expect(page.locator('#board .piece-black')).toHaveCount(1);
+});
+
+test('an online match offers no bot level', async ({ page }) => {
+  await page.goto('/game.html?game=00000000-0000-4000-8000-000000000001&mode=online');
+  await expect(page.locator('#bot-level')).toBeHidden();
 });

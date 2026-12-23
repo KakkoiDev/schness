@@ -1,14 +1,17 @@
 import {
   BANK_PIECES, BLACK, KING, WHITE, createPosition, isInCheck, opponent, positionKey,
 } from './rules.js';
+import { AI_DEPTHS, BOT_LEVELS } from './settings.js';
 import { levelDepth } from './watch.js';
 
-export const CONTROLLERS = Object.freeze(['human', 'learning', 'steady', 'sharp', 'deep']);
+export const CONTROLLERS = Object.freeze(['human', 'learning', 'steady', 'sharp', ...BOT_LEVELS]);
 
 /** How long Deep thinks about each action. */
 export const DEEP_MILLIS = 1000;
+/** A level stops at its depth. This only ends a search that would keep the player waiting. */
+export const LEVEL_MILLIS = 10_000;
 
-export function normalizeController(value, fallback = 'steady') {
+export function normalizeController(value, fallback = 'level 3') {
   return CONTROLLERS.includes(value) ? value : fallback;
 }
 
@@ -16,7 +19,17 @@ export function controllerSearch(controller) {
   if (controller === 'human') return null;
   // Without its engine, Deep answers as Sharp.
   if (controller === 'deep') return { ...controllerSearch('sharp'), deepMillis: DEEP_MILLIS };
+  const level = Number(/^level (\d+)$/.exec(controller)?.[1]);
+  // Without its engine, a level answers from the JavaScript bot, as deep as that one goes.
+  if (level) return { depth: Math.min(level, AI_DEPTHS.sharp), repetitionAversion: false, deepMillis: LEVEL_MILLIS, deepDepth: level };
   return { depth: levelDepth(controller), repetitionAversion: controller === 'sharp' };
+}
+
+/** What the bot worker needs for the last position of `timeline`; null when a person moves. */
+export function botRequest(controller, timeline) {
+  const search = controllerSearch(controller);
+  if (!search) return null;
+  return { position: timeline.at(-1), ...search, ...(search.deepMillis ? { past: timeline.slice(0, -1) } : {}) };
 }
 
 export function boardInventory(board) {
@@ -64,7 +77,7 @@ function title(value) {
 
 /** Move the human seat while preserving the opponent's selected strength. */
 export function humanSeatControllers(side, white, black) {
-  const bot = [white, black].find(value => value !== 'human') ?? 'steady';
+  const bot = [white, black].find(value => value !== 'human') ?? 'level 3';
   if (side === WHITE) return { white: 'human', black: normalizeController(bot) };
   if (side === BLACK) return { white: normalizeController(bot), black: 'human' };
   return { white: white === 'human' ? bot : white, black: black === 'human' ? bot : black };

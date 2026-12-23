@@ -19,8 +19,12 @@ export function setRulesSeen(seen, storage = globalThis.localStorage) {
   return seen === true;
 }
 
-export const DIFFICULTIES = Object.freeze(['learning', 'steady', 'sharp']);
+/** Level N searches N actions ahead with the deep engine; "deep" goes as far as its time allows. */
+export const LEVELS = 10;
+export const BOT_LEVELS = Object.freeze([...Array.from({ length: LEVELS }, (_, i) => `level ${i + 1}`), 'deep']);
+/** The depths of the JavaScript bot: tournaments, the lobby demo, and the fallback. */
 export const AI_DEPTHS = Object.freeze({ learning: 2, steady: 3, sharp: 4 });
+const DEFAULT_DIFFICULTY = 'deep';
 const DIFFICULTY_KEY = 'schness-difficulty';
 const CLOCK_KEY = 'schness-clock';
 const SOUND_KEY = 'schness-sound';
@@ -29,21 +33,17 @@ export const DEFAULT_SOUND = Object.freeze({
   move: false, capture: false, deploy: false, check: false, haptics: false,
 });
 
-/**
- * Strengths are described to players by behaviour, not by depth, because a
- * depth number means nothing before you have played a game.
- */
 export function difficultyDepth(difficulty) {
   return AI_DEPTHS[difficulty] ?? AI_DEPTHS.steady;
 }
 
 export function botDifficulty(storage = globalThis.localStorage) {
   const stored = read(DIFFICULTY_KEY, storage);
-  return DIFFICULTIES.includes(stored) ? stored : 'steady';
+  return BOT_LEVELS.includes(stored) ? stored : DEFAULT_DIFFICULTY;
 }
 
 export function setBotDifficulty(difficulty, storage = globalThis.localStorage) {
-  const next = DIFFICULTIES.includes(difficulty) ? difficulty : 'steady';
+  const next = BOT_LEVELS.includes(difficulty) ? difficulty : DEFAULT_DIFFICULTY;
   write(DIFFICULTY_KEY, next, storage);
   return next;
 }

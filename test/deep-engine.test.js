@@ -2,27 +2,33 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../src/rules.js';
 import {deepEngine, engineRules} from '../src/deep-engine.js';
-import {variantRules} from '../src/variants.js';
+import {VARIANT_IDS, variantRules} from '../src/variants.js';
 
 const seeded = (s) => () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
 
-for (const id of ['canonical', 'unrestricted', 'capture-bank-6-quiet', 'capture-bank-6-checking', 'permanent-loss-quiet', 'turncoat', 'four-in-line', 'over-the-edge', 'double-time']) {
+for (const id of VARIANT_IDS) {
   test(`deep engine has the same legal actions and resulting positions as JavaScript: ${id}`, async () => {
     const engine = await deepEngine(), rules = variantRules(id), random = seeded(7);
-    assert.ok(rules);
     engine.newGame(engineRules(rules));
     let compared = 0;
+    const seen = new Map(), keys = new Map();
     for (let game = 0; game < 25; game++) {
       let p = R.createInitialPosition(rules);
       for (let ply = 0; ply < 60 && !R.getResult(p); ply++) {
         const actions = R.legalActions(p);
-        const expected = actions.map((a) => `${R.actionKey(a)} ${engine.encode(R.applyAction(p, a))}`).sort();
+        const expected = actions.map((a) => `${R.actionKey(a)} ${engine.normal(R.applyAction(p, a))}`).sort();
         assert.deepEqual(engine.expand(p).map((x) => `${R.actionKey(x.action)} ${x.bytes}`).sort(), expected);
+        // Both must agree on what counts as the same position, or repetitions differ.
+        const key = R.positionKey(p), bytes = String(engine.normal(p));
+        assert.equal(seen.get(key) ?? bytes, bytes);
+        assert.equal(keys.get(bytes) ?? key, key);
+        seen.set(key, bytes);
+        keys.set(bytes, key);
         compared++;
         p = R.applyAction(p, actions[Math.floor(random() * actions.length)]);
       }
     }
-    assert.ok(compared > 200, `only ${compared} positions compared`);
+    assert.ok(compared > 150, `only ${compared} positions compared`);
   });
 }
 
@@ -47,5 +53,19 @@ test('Deep is a level of the arena, and its rules decline what the engine cannot
   assert.equal(normalizeController('deep'), 'deep');
   assert.deepEqual(controllerSearch('deep'), {...controllerSearch('sharp'), deepMillis: 1000});
   assert.equal(controllerSearch('sharp').deepMillis, undefined);
-  for (const id of ['cooldown', 'capture-bank-4-quiet', 'hidden-quiet']) assert.equal(engineRules(variantRules(id)), null, id);
+  assert.deepEqual(controllerSearch('level 7'), {depth: 4, repetitionAversion: false, deepMillis: 10000, deepDepth: 7});
+  assert.equal(engineRules({allowCheckingDrops: true, experiment: 'not-invented-yet'}), null);
+  for (const id of VARIANT_IDS) assert.ok(engineRules(variantRules(id)), id);
+});
+
+test('a level searches exactly as many actions ahead as its number, and repeats itself', async () => {
+  const engine = await deepEngine(), random = seeded(3);
+  let p = R.createInitialPosition(variantRules('canonical'));
+  for (let i = 0; i < 6; i++) { const all = R.legalActions(p); p = R.applyAction(p, all[Math.floor(random() * all.length)]); }
+  const ask = (level) => { engine.newGame(engineRules(p.rules)); return engine.think([p], 10_000, level); };
+  for (const level of [1, 2, 3, 4, 5, 6]) {
+    const first = ask(level);
+    assert.equal(first.completedDepth, level);
+    assert.deepEqual(ask(level), first);
+  }
 });

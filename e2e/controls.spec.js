@@ -131,8 +131,8 @@ test('the arena editor refuses an impossible board and plays from a possible one
 test('the arena replays to any move and can branch from it', async ({ page }) => {
   await page.goto('/watch.html');
   await page.locator('#human-side').selectOption('watch');
-  await page.locator('#white-level').selectOption('learning');
-  await page.locator('#black-level').selectOption('learning');
+  await page.locator('#white-level').selectOption('level 2');
+  await page.locator('#black-level').selectOption('level 2');
   await expect.poll(() => page.locator('#watch-moves button').count(), { timeout: 20_000 }).toBeGreaterThan(3);
   await page.locator('#watch-auto').click();
   await page.locator('#watch-first').click();

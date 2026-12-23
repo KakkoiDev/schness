@@ -23,7 +23,7 @@ defer the entry to a later cleanup. A public development-log page is planned; th
 ## AI games and research
 
 Open the **[Bot arena](https://schness.com/watch.html)** for every local AI mode. Each White and Black
-seat can be You, Learning, Steady, or Sharp. That makes the same board support human–AI, AI–AI, and
+seat can be You, level 1 to 10, or Deep. Level N looks N actions ahead. That makes the same board support human–AI, AI–AI, and
 local human play. Change the side-to-move seat to You to interrupt an AI and take over. Pause and
 review any earlier ply, then choose **Continue from here** to create a new variation. The position
 editor can start from any valid board; missing non-king pieces are inferred to be in their owner's

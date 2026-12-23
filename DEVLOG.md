@@ -2300,3 +2300,55 @@ balance under much stronger play is not proven. A side-choice rule (one player o
 would settle it for any variant and was not built.
 
 **Next.** People play it.
+
+## 2026-12-23 — One engine for any ruleset, and Deep in the bot game
+
+**Question.** Can the engine only search and choose, with the ruleset handed to it before the game?
+
+**Alternatives.** (1) Rules as data interpreted at every node: what `engine-rust/` does, and why it is slow.
+(2) One engine per ruleset: fast, but every fix is made many times. (3) Independent switches read by one move
+generator. Chose 3.
+
+**Evidence.** All 39 presets give the same legal actions, positions and repetition keys as `src/rules.js` over 25
+random games each. Speed stayed at about 27 times the JavaScript engine's nodes per ms.
+
+**Deep on Classic.** It was tuned on the capture bank, so it was measured before replacing the bot game's level.
+Four random opening actions, colours swapped; games over 200 actions count as draws. Against Steady at 50 ms: 54
+wins, 6 draws. Against Sharp: 71 wins, 49 draws at 50 ms; 11 wins, 5 draws at 200 ms; 4 wins in 4
+at the shipped 1000 ms. No losses in 200 games.
+
+**Correction.** The bot game did not stop at Sharp, as first reported. It had no level control and played Steady.
+
+**Decision.** Deep by default, one second per action. The level select is in the next entry.
+
+**Next.** Rules as switches in `src/rules.js` too, so that a page can offer any combination; weights tuned per ruleset.
+
+## 2026-12-23 — Bot levels are search depths
+
+**Question.** Can a level say what it is, so that a ladder is easy to run and remember? Level 5 looks 5 actions ahead.
+
+**Evidence.** Each level against the one below, four random opening actions, colours swapped, level 1 upwards.
+Score counts a draw as half. `lab ladder <rules> <level> <pairs> 4 9`.
+
+| Level | Classic W-L-D | Score | Double time W-L-D | Score | Classic nodes, median / most |
+| --- | --- | --- | --- | --- | --- |
+| 2 | 147-6-47 | 85% | 160-27-13 | 83% | 189 / 1,136 |
+| 3 | 171-3-26 | 92% | 154-46-0 | 77% | 872 / 3,934 |
+| 4 | 146-7-47 | 85% | 141-59-0 | 71% | 2,315 / 11,324 |
+| 5 | 110-5-85 | 76% | 131-69-0 | 66% | 6,236 / 35,410 |
+| 6 | 77-4-119 | 68% | 114-86-0 | 57% | 15,827 / 91,176 |
+| 7 | 40-4-156 | 59% | 65-35-0 | 65% | 37,887 / 234,150 |
+| 8 | 14-6-100 | 53% | 23-17-0 | 58% | 81,487 / 637,461 |
+| 9 | 4-4-52 | 50% | 9-7-0 | 56% | 174,750 / 1,343,915 |
+| 10 | 0-0-12 | 50% | not run | | 373,801 / 2,720,320 |
+
+On Classic the ladder flattens: from level 8 most games are drawn. Double time still separates levels where
+Classic does not, though levels 8 and 9 there rest on 40 and 16 games. A turn there is two actions, so level 6
+sees three turns.
+
+**Alternatives.** Keeping the search table between actions is faster, but then a level sees past its number and
+its moves depend on the game so far. Time-limited levels depend on the device. Both rejected for levels.
+
+**Decision.** Levels 1 to 10, and Deep. They replace Learning, Steady and Sharp in the two selects.
+
+**Next.** More Double time games from level 8 up, on an idle machine. Measure levels against Fairy-Stockfish.

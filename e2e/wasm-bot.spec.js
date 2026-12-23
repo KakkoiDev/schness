@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 
 test.use({ serviceWorkers: 'block' });
+// This is the bot that answers when the deep engine cannot load.
+test.beforeEach(({ page }) => page.route('**/assets/deep.wasm', (route) => route.abort()));
 const URL_PATH = '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot';
 
 test('the match page answers with the WebAssembly bot under its own CSP', async ({ page }) => {

@@ -5,16 +5,37 @@
  */
 const PIECES = ['king', 'rook', 'bishop', 'knight'];
 const CAPTURES = {'capture-bank': 1, 'permanent-loss': 2, turncoat: 3, shove: 4, 'double-time': 1};
-const PHASES = ['place-white-king', 'place-black-king', 'play'];
-const SIZE = 25;
+const PHASES = ['place-white-king', 'place-black-king', 'setup', 'play'];
+const SIZE = 27;
+/** `limit` in `engine-deep/src/position.rs`: when a drop may give check. */
+const LIMITS = {
+  'home-half-check': 1, 'distant-check': 1 << 1, 'supported-check': 1 << 2, 'countercheck-only': 1 << 3,
+  'knight-check': 1 << 4 | 1 << 5, 'bishop-check': 1 << 4 | 1 << 6, 'rook-check': 1 << 5 | 1 << 6,
+  'first-turn-quiet': 1 << 7, 'protected-first-turn': 1 << 7 | 1 << 8, 'protected-recurring': 1 << 8, 'protected-opening': 1 << 9,
+  'mutual-one': 1 << 10, 'mutual-two': 1 << 11, 'limited-check': 1 << 12, cooldown: 1 << 13, 'no-drop-mate': 1 << 14,
+  grace: 1 << 15, 'quiet-return': 1 << 15 | 1 << 16,
+};
 
-/** Engine codes for the rulesets it plays exactly; null for any other. */
+/** The engine's switches for a ruleset; null for one it does not know. */
 export function engineRules(rules) {
   const name = rules?.experiment;
-  if (name && name !== 'four-in-line' && !CAPTURES[name]) return null;
-  // Smaller banks overflow back to the captured side, which the engine does not model.
-  if (CAPTURES[name] === 1 && rules.bankCapacity !== 6) return null;
-  return {capture: CAPTURES[name] ?? 0, flags: (rules?.allowCheckingDrops ? 1 : 0) | (name === 'four-in-line' ? 2 : 0) | (name === 'double-time' ? 8 : 0), tempo: name === 'double-time' ? 2 : 0};
+  if (name && !['four-in-line', 'setup'].includes(name) && !CAPTURES[name] && !LIMITS[name]) return null;
+  const flags = [rules?.allowCheckingDrops, name === 'four-in-line', false, name === 'double-time', rules?.setup, rules?.hiddenSetup];
+  return {
+    capture: CAPTURES[name] ?? 0,
+    flags: flags.reduce((sum, on, bit) => sum | (on ? 1 << bit : 0), 0),
+    tempo: name === 'double-time' ? 2 : rules?.firstPlayer === 'black' ? 3 : 0,
+    limits: LIMITS[name] ?? 0,
+    capacity: rules?.bankCapacity ?? 6,
+  };
+}
+
+/** Turns, kinds dropped and checking drops, as `Position::memory` packs them. */
+function memory({research}) {
+  if (!research) return 0;
+  return ['white', 'black'].reduce((bits, side, i) => bits | research.turns[side] << i * 2
+    | research.deployed[side].reduce((kinds, piece) => kinds | 1 << PIECES.indexOf(piece) - 1, 0) << 4 + i * 3
+    | (research.checkingDrops?.[side] ? 1 : 0) << 10 + i | (research.lastCheckingDrop?.[side] ? 1 : 0) << 12 + i, 0);
 }
 
 function encode(position, bytes, at = 0) {
@@ -25,6 +46,9 @@ function encode(position, bytes, at = 0) {
   bytes[at + 22] = position.turn === 'white' ? 0 : 1;
   bytes[at + 23] = PHASES.indexOf(position.phase);
   bytes[at + 24] = position.research?.more ?? 0;
+  const remembered = memory(position);
+  bytes[at + 25] = remembered & 255;
+  bytes[at + 26] = remembered >> 8;
 }
 
 export function decodeMove(code) {
@@ -38,7 +62,7 @@ export async function deepEngine(source) {
   const {instance: {exports: x}} = await WebAssembly.instantiate(bytes, {env: {now: () => performance.now()}});
   const view = () => new Uint8Array(x.memory.buffer, x.buffer(), 65536);
   return {
-    newGame({capture, flags, tempo}) { x.new_game(capture, flags, tempo); },
+    newGame({capture, flags, tempo, limits, capacity}) { x.new_game(capture, flags, tempo, limits, capacity); },
     setWeights(weights) { weights.forEach((w, i) => x.set_weight(i, w)); },
     think(positions, millis, depth = 60) {
       const b = view(), earlier = positions.slice(0, -1).filter((p) => p.phase === 'play');
@@ -59,6 +83,12 @@ export async function deepEngine(source) {
         return {action: decodeMove(b[at] | b[at + 1] << 8), bytes: Array.from(b.subarray(at + 2, at + 2 + SIZE))};
       });
     },
-    encode(position) { const out = new Uint8Array(SIZE); encode(position, out); return Array.from(out); },
+    /** The position as the engine sees it, without the memory its rules never read. */
+    normal(position) {
+      const b = view();
+      encode(position, b);
+      x.normalize();
+      return Array.from(b.subarray(0, SIZE));
+    },
   };
 }

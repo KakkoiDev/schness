@@ -10,20 +10,21 @@ const PLAY_FIELDS = new Set(['position', 'depth', 'repetitionAversion', 'request
 
 /** Loaded on the first request for it. It keeps what it learned while the rules stay the same. */
 let deep = null, deepRules = '';
-async function thinkDeep({ position, past, deepMillis }) {
+async function thinkDeep({ position, past, deepMillis, deepDepth }) {
   const rules = engineRules(position.rules);
   if (!rules) return null;
   deep ??= fetch(new URL('../assets/deep.wasm', import.meta.url)).then((response) => response.arrayBuffer()).then(deepEngine);
   const engine = await deep;
-  if (deepRules !== JSON.stringify(rules)) engine.newGame(rules);
+  // A level forgets earlier searches: they would let it see past its depth, and change its moves.
+  if (deepDepth || deepRules !== JSON.stringify(rules)) engine.newGame(rules);
   deepRules = JSON.stringify(rules);
-  return engine.think([...past, position], deepMillis).action;
+  return engine.think([...past, position], deepMillis, deepDepth).action;
 }
 
-self.addEventListener('message', async ({ data: { past, deepMillis, ...data } }) => {
+self.addEventListener('message', async ({ data: { past, deepMillis, deepDepth, ...data } }) => {
   if (deepMillis) {
     try {
-      const action = await thinkDeep({ position: data.position, past, deepMillis });
+      const action = await thinkDeep({ position: data.position, past, deepMillis, deepDepth });
       if (action) return self.postMessage({ action, request: data.request });
     } catch { deep = null; deepRules = ''; }
   }
