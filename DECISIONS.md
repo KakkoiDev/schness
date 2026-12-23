@@ -13,7 +13,9 @@ changes this file in the same commit. See `CLAUDE.md`.
 ## The shape of the app
 
 Static site, no build step, no server. Browser-native ES modules loaded directly by two HTML pages.
-`npm test` runs `node --test`; there is nothing to compile.
+`npm test` runs `node --test`. The shipped site needs nothing compiled, but the research benchmark tests
+do: they import `@playwright/test` and start the native engine, so run `npm ci` and
+`cargo build --release --locked --manifest-path engine-rust/Cargo.toml` first. CI's `unit` job does both.
 
 All five pages use pinned, locally bundled Basecoat 1.0.2 Nova for control primitives.
 `ui.css` maps its semantic tokens to Schness's existing light/dark palette and owns
@@ -1317,3 +1319,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 
 - 2026-11-07: Publish the pending local handoff, research readables and Classic UI changes on the research branch. Preserve the latest remote research records; retain divergent older local logs/README/frozen diagnostic in research/workspace-handoff-2026-11-07.tar.gz rather than replacing canonical evidence. Shell changes use CACHE v134. This is a source/evidence checkpoint, not engine promotion.
 - 2026-11-08: Restore the refused-drop explanation that the 2026-11-07 publication left out (`interaction.js`, `lobby-board.js`, `main.js`, its unit test), and widen it from Classic to every quiet-drop preset. `refusedDrops` compares legal drops with checking drops enabled, so it is correct only where checking drops are the sole drop restriction: Classic plus the experiments that change captures or the opening (`permanent-loss`, `capture-bank`, `setup`) with quiet drops — eight presets. It stays empty for the nine presets that allow checking drops unrestricted (nothing to refuse) and for the eighteen restriction policies, which each need their own refusal reason and do not have one. Allow-list, not "any experiment": a future check-restricting experiment must opt in with its own reason. CACHE v136.
+- 2026-12-23: Unit CI installs npm dependencies and builds the Rust engine, because `test/competitive-benchmark.test.js` needs both; without them the job failed on every push to this branch. `test/module-links.test.js` now checks that every name imported between `src/` modules is exported by its target: a single missing export stops a browser from linking the whole page, and no other unit test loads the page modules.
