@@ -253,3 +253,35 @@ test('a move that crosses an allowed take-back wins, and both boards agree', asy
   await expect(match.white.locator('#board .piece-black')).toHaveCount(3);
   await match.context.close();
 });
+
+test('chat reaches the opponent as text, never as markup', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL);
+  const text = '<img src=x onerror="window.hacked=1"> good move';
+  await match.white.evaluate((message) => {
+    document.querySelector('#chat-message').value = message;
+    document.querySelector('#chat-form').requestSubmit();
+  }, text);
+  await expect(match.white.locator('.chat-own .chat-bubble')).toHaveText(text);
+  await expect(match.black.locator('.chat-peer .chat-bubble')).toHaveText(text);
+  await expect(match.black.locator('.chat-bubble img')).toHaveCount(0);
+  expect(await match.black.evaluate(() => window.hacked)).toBeUndefined();
+  await match.white.evaluate(() => window.peer.sendChat({ v: 9, text: 'malformed' }));
+  await click(match.black, '[data-quick-message]');
+  await expect(match.white.locator('.chat-peer')).toHaveCount(1);
+  await expect(match.black.locator('.chat-peer')).toHaveCount(1);
+  await match.context.close();
+});
+
+test('running out of time ends the match once, the same way on both screens', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL, { clock: '3+2' });
+  await placeKings(match);
+  await match.white.evaluate(() => { const real = Date.now; Date.now = () => real() + 400_000; });
+  await expect(match.white.locator('#result-headline')).toHaveText('You ran out of time');
+  await expect(match.black.locator('#result-headline')).toHaveText('Online player ran out of time');
+  await expect(match.white.locator('#human-clock')).toHaveText('0:00');
+  // A move after the flag reaches nobody.
+  await click(match.white, '#human-bank .bank-piece');
+  await expect(match.white.locator('#board .square.target')).toHaveCount(0);
+  await expect(match.black.locator('#board .piece-white')).toHaveCount(1);
+  await match.context.close();
+});

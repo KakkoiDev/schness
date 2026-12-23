@@ -97,3 +97,72 @@ test('two browsers recover if their initial hello packets are lost', async () =>
     b.leave();
   }
 });
+
+
+/** This page matched with peer "b", which answers through `peer(kind, payload)`. */
+async function matched(getStats) {
+  const { joinMatchmaking } = await import('../src/net.js');
+  const handlers = new Map(), sent = [];
+  const room = {
+    onPeerJoin() {}, onPeerLeave() {}, onPeerStream() {}, leave() {},
+    getPeers: () => ({ b: { getStats } }),
+    makeAction: (name) => [(packet, to) => sent.push([name, packet, to]), (handler) => handlers.set(name, handler)],
+  };
+  const network = joinMatchmaking('00000000-0000-4000-8000-000000000001', { joinRoom: () => room, localId: 'a', helloIntervalMs: 1e6 });
+  handlers.get('hello')({ v: 1, waiting: true }, 'b');
+  handlers.get('accept')({ v: 1 }, 'b');
+  assert.equal(network.matched, true);
+  return { network, sent, peer: (kind, payload, from = 'b') => handlers.get(kind)(payload, from) };
+}
+
+test('preferences that arrive before the page is listening are not lost', async () => {
+  const { network, peer } = await matched();
+  try {
+    const early = [], none = [];
+    peer('prefs', { text: true });
+    network.onPreferences((packet) => early.push(packet));
+    await Promise.resolve();
+    assert.deepEqual(early, [{ text: true }]);
+    peer('prefs', { text: false });
+    assert.deepEqual(early, [{ text: true }, { text: false }]);
+    const other = await matched();
+    other.network.onPreferences((packet) => none.push(packet));
+    await Promise.resolve();
+    other.network.leave();
+    assert.deepEqual(none, [], 'nothing is invented when none arrived');
+  } finally { network.leave(); }
+});
+
+test('only the opponent is heard, each channel by its own listeners', async () => {
+  const { network, peer, sent } = await matched();
+  try {
+    const heard = [];
+    network.onGame((value) => heard.push(['game', value]));
+    network.onChat((value) => heard.push(['chat', value]));
+    network.onControl((value) => heard.push(['control', value]));
+    peer('game', 1); peer('chat', 2); peer('control', 3);
+    peer('control', 4, 'stranger');
+    assert.deepEqual(heard, [['game', 1], ['chat', 2], ['control', 3]]);
+    network.sendControl({ kind: 'resign' });
+    assert.deepEqual(sent.at(-1), ['control', { kind: 'resign' }, 'b']);
+  } finally { network.leave(); }
+});
+
+test('the connection report reads the candidate pair in use', async () => {
+  const stats = (...reports) => async () => new Map(reports.map((report) => [report.id, report]));
+  const report = async (getStats) => {
+    const { network } = await matched(getStats);
+    try { return await network.connectionReport(); } finally { network.leave(); }
+  };
+  const direct = { id: 'direct', type: 'remote-candidate', candidateType: 'host' };
+  const relay = { id: 'relay', type: 'remote-candidate', candidateType: 'relay' };
+  const pair = (id, remoteCandidateId, more) => ({ id, type: 'candidate-pair', remoteCandidateId, currentRoundTripTime: 0.05, ...more });
+  const inUse = { state: 'succeeded', nominated: true };
+  assert.deepEqual(await report(stats(direct, relay, pair('p', 'direct', inUse))), { relayed: false, latency: 50 });
+  assert.deepEqual(await report(stats(direct, relay, pair('p', 'relay', { selected: true }))), { relayed: true, latency: 50 });
+  assert.deepEqual(await report(stats(direct, relay, pair('p', 'relay', inUse), pair('q', 'direct', { state: 'succeeded' }), pair('r', 'direct', { nominated: true }))),
+    { relayed: true, latency: 50 }, 'a pair that only succeeded, or was only nominated, is not the one in use');
+  assert.equal((await report(stats(direct, pair('p', 'direct', { ...inUse, currentRoundTripTime: undefined })))).latency, null);
+  assert.equal(await report(stats(direct, { ...pair('p', 'direct'), state: 'waiting' })), null);
+  assert.equal(await report(async () => { throw new Error('closed'); }), null);
+});

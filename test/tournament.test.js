@@ -9,7 +9,7 @@ import {
   startingKings,
   tournamentRules,
 } from '../src/tournament.js';
-import { bufferNeeded } from '../src/watch.js';
+import { bufferNeeded, resultLabel } from '../src/watch.js';
 
 test('the tournament PRNG and transcripts are reproducible', () => {
   const one = seededRandom(42);
@@ -80,4 +80,13 @@ test('tournament metadata records the rules and Sharp v7 behavior', () => {
     depth: 4,
     behavior: 'Reversible alpha-beta/PVS with proved non-king legality, stack-reused masks, count-only mobility, linked continuations, bounded tables, aspiration windows and history ordering; deep search; among equally scored moves, prefers the resulting position seen fewer times, while retaining a draw that avoids a worse score.',
   });
+});
+
+test('every way a watched game can end has its own words', () => {
+  assert.equal(resultLabel(null), '');
+  assert.equal(resultLabel({ type: 'win', winner: 'white', reason: 'checkmate' }), 'White wins by checkmate');
+  assert.equal(resultLabel({ type: 'win', winner: 'black', reason: 'four-in-line' }), 'Black wins by four in line');
+  assert.equal(resultLabel({ type: 'draw', reason: 'threefold-repetition' }), 'Draw by threefold repetition');
+  assert.equal(resultLabel({ type: 'draw', reason: 'stalemate' }), 'Draw by stalemate');
+  assert.equal(resultLabel({ type: 'draw', reason: 'other' }), 'Draw');
 });

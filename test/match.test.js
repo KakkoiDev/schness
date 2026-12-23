@@ -57,3 +57,10 @@ test('a returning peer can add only the one move we never received', () => {
   assert.equal(reconcileActions(keys.slice(0, 3), keys, 'black'), null, 'two extra plies');
   assert.equal(reconcileActions(['place-king:12', keys[1]], keys.slice(0, 2).map((k, i) => i ? k : 'place-king:13'), 'white'), null);
 });
+
+test('the longest record and the longest key that storage may hold', () => {
+  const good = matchRecord({ color: 'white', history: replayActions(play(2)).history, clock: createClock('5+0') });
+  assert.ok(parseMatchRecord({ ...good, actions: Array(2000).fill('move:1:2') }));
+  assert.ok(parseMatchRecord({ ...good, actions: ['x'.repeat(31)] }));
+  assert.equal(parseMatchRecord({ ...good, actions: ['x'.repeat(32)] }), null);
+});

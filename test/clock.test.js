@@ -110,3 +110,10 @@ test('two players keep one clock: their views never drift past the tolerance', (
   assert.ok(Math.abs(sides.white.clock.white - sides.black.clock.white) < 0.001);
   assert.ok(Math.abs(sides.white.clock.black - sides.black.clock.black) < 0.001);
 });
+
+test('either side running out is the one that flagged, at exactly zero', () => {
+  const clock = createClock('5+0');
+  assert.equal(flagged({ ...clock, white: 0 }), 'white');
+  assert.equal(flagged({ ...clock, black: 0 }), 'black');
+  assert.equal(flagged({ ...clock, white: 0.001, black: 0.001 }), null);
+});

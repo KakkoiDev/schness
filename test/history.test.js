@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyAction, createInitialPosition, createPosition } from '../src/rules.js';
 import {
-  actionNotation, deploymentCount, gameText, moveCount, moverOfPly, pairMoves,
+  actionNotation, actionSentence, deploymentCount, gameText, moveCount, moverOfPly, pairMoves,
   pliesToUndo, recordAction,
 } from '../src/history.js';
 
@@ -91,6 +91,16 @@ test('check and mate are marked in notation', () => {
   // Rook to d4 checks along the fourth rank.
   const check = { type: 'move', from: 11, to: 3 };
   assert.equal(actionNotation(position, check, applyAction(position, check)), 'Rd4+');
+  // The rook steps off the bishop's diagonal and mates on c4.
+  const net = Array(16).fill(null);
+  net[0] = { owner: 'black', piece: 'king' };
+  net[10] = { owner: 'white', piece: 'rook' };
+  net[13] = { owner: 'white', piece: 'knight' };
+  net[14] = { owner: 'white', piece: 'king' };
+  net[15] = { owner: 'white', piece: 'bishop' };
+  const before = createPosition({ board: net, banks: { white: [], black: [] } });
+  const mate = { type: 'move', from: 10, to: 2 };
+  assert.equal(actionNotation(before, mate, applyAction(before, mate)), 'Rc4#');
 });
 
 test('moves pair by number and render as game text', () => {
@@ -118,4 +128,37 @@ test('undo walks back to the asking player and takes at least one ply', () => {
   assert.equal(pliesToUndo(history, timeline, 'white'), 2);
   assert.equal(pliesToUndo(history, timeline, 'black'), 1);
   assert.equal(pliesToUndo([], [createInitialPosition()], 'white'), 0);
+});
+
+test('the note, the sentence and the deployment count describe the same action', () => {
+  const kings = [{ type: 'place-king', to: 12 }, { type: 'place-king', to: 3 }];
+  const { history } = replay([...kings, { type: 'drop', piece: 'knight', to: 13 }]);
+  assert.equal(history[0].note, 'King placed on a1');
+  assert.equal(history[0].sentence, 'White placed their king on a1');
+  assert.equal(history[1].sentence, 'Black placed their king on d4');
+  assert.equal(history[2].sentence, 'White dropped a knight on b1');
+  assert.equal(deploymentCount(history), 1);
+  assert.equal(deploymentCount(history.slice(0, 2)), 0);
+});
+
+test('a capture is told as a capture, and as a shove only where pieces are shoved', () => {
+  const board = Array(16).fill(null);
+  board[12] = { owner: 'white', piece: 'king' };
+  board[3] = { owner: 'black', piece: 'king' };
+  board[5] = { owner: 'white', piece: 'rook' };
+  board[6] = { owner: 'black', piece: 'knight' };
+  const banks = { white: [], black: [] };
+  const take = { type: 'move', from: 5, to: 6 };
+  const classic = createPosition({ board, banks, turn: 'white' });
+  assert.equal(actionSentence([], classic, take), "White's rook took the knight on c3");
+  assert.equal(actionSentence([{ action: { type: 'drop', to: 6 } }], classic, take), "White's rook took the deployed knight on c3");
+  assert.equal(actionSentence([{ action: { type: 'move', to: 6 } }], classic, take), "White's rook took the knight on c3");
+  const shove = { ...classic, rules: { ...classic.rules, experiment: 'shove' } };
+  assert.equal(actionSentence([], shove, take), "White's rook shoved the knight on c3");
+});
+
+test('undo can walk back to the very first position, and gives up when there is no turn to return to', () => {
+  const { history, timeline } = replay([{ type: 'place-king', to: 12 }]);
+  assert.equal(pliesToUndo(history, timeline, 'white'), 1);
+  assert.equal(pliesToUndo(history, timeline, 'black'), 0);
 });

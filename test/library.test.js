@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   actionSequenceKey, decodeAction, encodeAction, matchesFilters, profilePairs, resultCode,
-  resultTone, sortGames,
+  resultLabel, resultTone, sortGames,
 } from '../src/library.js';
 
 test('compact actions round-trip all action types', () => {
@@ -50,4 +50,14 @@ test('sorting is stable, so an unsorted list keeps the order the archive gives i
   // Ties keep their original order rather than whatever the sort happens to do.
   assert.deepEqual(sortGames(games, 'short').slice(1).map((game) => game.plies), [40, 40]);
   assert.notEqual(sortGames(games, 'short'), games, 'the input array must not be reordered');
+});
+
+test('result labels name every archived outcome, and filters check each side', () => {
+  assert.deepEqual(['w', 'b', 'r', 's', 'p', '?'].map(resultLabel),
+    ['White won', 'Black won', 'Threefold draw', 'Stalemate', 'Ply-limit draw', 'Draw']);
+  const game = { result: 'w', sources: [[1, 0, 'Sharp v1', 'Steady v1']] };
+  assert.equal(matchesFilters(game, { white: 'Sharp v1', black: 'Steady v1', result: 'w' }), true);
+  assert.equal(matchesFilters(game, { white: 'Steady v1' }), false);
+  assert.equal(matchesFilters(game, { black: 'Sharp v1' }), false);
+  assert.equal(matchesFilters(game, { result: 'b' }), false);
 });

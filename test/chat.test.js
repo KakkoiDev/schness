@@ -16,3 +16,8 @@ test('peer chat packets must have the supported shape', () => {
   assert.throws(() => parseChatMessage({ v: 2, text: 'hello' }), /Invalid/);
   assert.throws(() => parseChatMessage({ v: 1, text: 42 }), /Invalid/);
 });
+
+test('a message of exactly the maximum length is sent', () => {
+  assert.equal(createChatMessage('x'.repeat(MAX_CHAT_LENGTH)).text.length, MAX_CHAT_LENGTH);
+  assert.throws(() => createChatMessage(42), /must be text/);
+});
