@@ -2145,3 +2145,24 @@ announces `DROP_REFUSAL` and keeps the reserve selection. The Playwright suite w
 **Next.** Per-policy refusal reasons for the eighteen restriction presets, and refusals during the
 setup phase (all four full-setup presets require quiet setup drops, but the guard exits outside
 `play`). Both are listed for the design pass's implementation handoff.
+
+## 2026-12-23 — Does Bun's native compiler speed up the search? (TODO: re-measure)
+
+**Question.** Would `bun build --compile --aot` (Bun 1.5.0, experimental) make Schness faster?
+
+**Scope.** Not the game: AOT produces a native executable, and players run `src/` in their browser's
+own engine. It could only help offline work such as tournaments and research scripts.
+
+**Method.** `scripts/bench-js-runtimes.js` runs the unchanged search over the 32 retained positions at
+depth 4. Every runtime returned identical node counts and score sums. Apple silicon, 8 cores.
+
+**Provisional result.** Fastest pass in milliseconds, reference / competitive profile: Node 24.16
+235 / 963; Bun 1.3.13 222 / 1133; Bun 1.5.0 JIT 196 / 801; Bun 1.5.0 AOT 236 / 1048. AOT showed no gain
+over Node and was slower than the same Bun's JIT. The machine was heavily loaded (load average 15-27
+on 8 cores), so medians were unusable and these minimums are indicative only.
+
+**Rejected.** Bundling or minifying the shipped site with Bun: it would add a build step, and nothing
+here measured a benefit from it.
+
+**TODO.** Re-run on an idle machine before deciding anything about the research scripts' runtime. The
+commands are at the top of the script.
