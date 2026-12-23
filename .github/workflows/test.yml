@@ -20,6 +20,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - run: npm ci
+      # test/competitive-benchmark.test.js freezes and starts the native engine.
+      - run: cargo build --release --locked --manifest-path engine-rust/Cargo.toml
       - run: npm test
   e2e:
     runs-on: ubuntu-latest

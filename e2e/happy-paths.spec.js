@@ -363,13 +363,8 @@ test('move history coordinates toggle labels on the board', async ({ page }) => 
 
 test('the home page is already a game, and the arena inherits the position', async ({ page }) => {
   await page.goto('/');
-  const board = page.locator('#lobby-play');
-  if (page.viewportSize().width <= 760) {
-    // Deliberately absent on a phone: it pushes the four actions below the
-    // fold, so the mobile home stays a menu.
-    await expect(board).toBeHidden();
-    return;
-  }
+  // Phones included: the board is the primary action at every width.
+  await expect(page.locator('#lobby-play')).toBeVisible();
   await expect(page.locator('#lobby-board .square.placement')).toHaveCount(4);
   await page.locator('#lobby-board .square.placement').first().click();
   // Black answers with its own king, from the same worker the match page runs.
