@@ -1,6 +1,7 @@
 // Times the unchanged search at a fixed depth so runtimes can be compared on identical work.
 // node scripts/bench-js-runtimes.js | bun scripts/bench-js-runtimes.js
 // bun build --compile --aot --outfile=/tmp/bench scripts/bench-js-runtimes.js && /tmp/bench
+// scripts/compare-js-runtimes.js runs several of these in turn and prints the table.
 import corpus from '../research/search-performance-v2/positions.json' with { type: 'json' };
 import { analyzeAction } from '../src/bot.js';
 
@@ -27,6 +28,6 @@ for (const [name, options] of Object.entries(profiles)) {
     work = { nodes, scores };
   }
   const warm = millis.slice(2).sort((a, b) => a - b);
-  report[name] = { cold: millis[0], warmMedian: warm[Math.floor(warm.length / 2)], millis, ...work };
+  report[name] = { cold: millis[0], warmMedian: warm[Math.floor(warm.length / 2)], fastest: warm[0], millis, ...work };
 }
 console.log(JSON.stringify(report));
