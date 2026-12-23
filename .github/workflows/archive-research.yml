@@ -1,4 +1,4 @@
-name: Archive historical research\n# Deployment bridge refreshed for the bilingual interface.
+name: Archive historical research
 
 on:
   pull_request:
