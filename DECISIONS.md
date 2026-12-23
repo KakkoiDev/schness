@@ -518,9 +518,10 @@ The Bot arena card inherits whatever is on that board, through the same
 this position further" a true sentence. Without JavaScript the card is still a plain link to the
 arena.
 
-**At phone width the board is `display: none`, on purpose.** It is not a label being hidden from the
-screen — the feature genuinely is not there, because at 390px it pushes the four actions below the
-fold and the mobile home has to stay a menu.
+**The board shows at every width, phones included.** It used to be `display: none` below 761px, because
+at 390px it pushes the four destination cards below the fold. That cost is still real, and accepted:
+the board is the primary action, narrowed to 17rem on a phone, and the cards follow it. The e2e test
+plays the home board in both the desktop and the mobile project.
 
 The four destinations are one primary card and three quiet ones in a single bordered group. The
 arrow affordance is back: `.mode::after` had existed for a long time and was switched off by
