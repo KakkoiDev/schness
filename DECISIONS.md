@@ -37,7 +37,7 @@ Three documents, deliberately separate:
 
 | layer | modules | property |
 |---|---|---|
-| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` | No DOM, no network. Directly unit-tested. |
+| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `match` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
 | **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `board-ui` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
@@ -696,6 +696,31 @@ one-way latency per move" understated it. Guarded by `test/clock.test.js`, which
 over eighty plies at 250ms latency and asserts the two views never part by more than the tolerance,
 and by `test/shell.test.js`. **Not verified with two real peers** — nothing in this sandbox can be.
 
+### A match ends in one place, once
+
+`main.js` `endMatch`. Resignation, time, an agreed draw, a claim and a protocol fault all go through
+it, and the first one stands: a later flag, accept or claim returns false and changes nothing.
+`settleMatch` is what must stop with the match, however it ended, a mate on the board included:
+the clock, the bot's search, open offers, the rejoin. Before this each ending set its own flag and
+stopped a different subset, so a resignation later became a loss on time or a draw, the bot moved
+after you resigned, and the loser was offered "Claim the win" when the winner left.
+
+`disconnected` is not an ending. It suspends the match and `endMatch({ reason: 'left' })` is what a
+claim does. Offers in the chat carry a kind; `expireOffers` removes a take-back offer on the next
+ply and every offer at the end. Guarded by `e2e/match-ending.spec.js` and `e2e/online-match.spec.js`.
+
+### An interrupted online match resumes from two records
+
+`src/match.js`. Each tab keeps its own record in `sessionStorage` under the match id. When a peer
+drops, the one who stayed leaves the room and joins it again after a second (p2p-core closes a
+pairing for good, and trystero hands back the dying room for about 100ms). On pairing, both send
+`control { kind: 'resume', match }`. **A peer's record is input, not truth**: it is replayed through
+the rules, and may add one move to ours, only a move that was theirs to make. Colours come from the
+record, not from the new pairing. A peer with no record adopts the one it is sent. Anything else stops
+the game with nobody losing it. An older cached build ignores `resume`, and that pair stops too.
+
+`clock` is accepted from White once, before the first move; later it would refill a clock.
+
 ### The end of a match is announced by focus, not by the toast
 
 When the overlay arrives, focus moves to `.result-card` — `tabindex="-1"`, named by its headline and
@@ -835,6 +860,10 @@ animation passed that bar while doing nothing at all. Measure the effect, not th
 
 ## Deploying
 
+Pages receives only what the app loads: `pages.yml` copies the pages, styles, `assets`, `data`, `src`
+and `vendor` to `_site` (5 MB). It used to upload the whole repository, research included. A new
+top-level file or folder the app needs has to be added there; `test/shell.test.js` checks `SHELL`.
+
 `master` → GitHub Actions → GitHub Pages → `schness.com` (see `CNAME`; DNS points at Pages' anycast
 IPs). A Netlify site is also linked to the repo from Netlify's dashboard — it adds three neutral
 checks to every PR and serves nothing anyone visits. There is no Netlify config in the repo.
@@ -850,9 +879,10 @@ Honest list of what is not done and what cannot be checked from a sandbox:
   nobody has measured how often it bites, because that needs real peers on real networks.
 - **Relay liveness is unverified.** The ten relays are taken on trystero's authority. Prune dead
   ones from the *end* of the list only, and only after checking with real network access.
-- **The reconnect, expired and room-full cards have never been reached.** They have now been forced
-  visible in Chromium and read at a phone size, so the layout and copy are known good; the paths
-  that raise them still need two real peers on live relays.
+- **Resuming has only run between two tabs of one browser.** The reconnect card, the claim and a reload
+  by either colour are covered end to end there. The same over WebRTC and live relays is unverified,
+  as are the room-full and expired cards.
+- **A resignation and a draw acceptance that cross on the wire end differently on each screen.**
 - **Chat and voice are untested** for the same reason.
 - **No real device has run this.** Every layout judgement is Chromium at a phone viewport.
 - **Install behaviour is structural only** — whether iOS launches standalone and whether Android
@@ -875,6 +905,7 @@ Honest list of what is not done and what cannot be checked from a sandbox:
 
 Newest first. One line per decision that changed how the app behaves.
 
+- Match endings have one owner, an online match survives a reload, and only the app is deployed.
 - Online play runs on vendored p2p-core: same wire, so old builds still pair; two tabs of one
   browser and a local `p2p-core serve` now pair too.
 

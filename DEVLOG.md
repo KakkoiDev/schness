@@ -2166,3 +2166,24 @@ here measured a benefit from it.
 
 **TODO.** Re-run on an idle machine before deciding anything about the research scripts' runtime. The
 commands are at the top of the script.
+
+## 2026-12-23 — Why Black could not click, and why endings changed after the fact
+
+**Question.** An audit reproduced six faults in play. Fix each where it shows, or fix what they share?
+
+**Finding.** Black's clicks used the square a cell was created with, but the board is turned by
+renumbering cells in place. No test had ever made a Black move. The other five shared one cause: each
+way to end a match set its own flag and stopped a different subset of clock, bot and offers.
+
+**Alternatives rejected.** Guarding each handler with `matchOver()`: it had been done for two of them
+and forgotten for the rest. Rebuilding the board on every turn: it would drop focus and animation
+state. For a reload, trusting the opponent's copy of the game: it lets a peer choose the position.
+Restoring from local storage alone: it desynchronises when a move was in flight.
+
+**Decision.** `endMatch` owns endings, `src/match.js` owns records of interrupted matches, cells read
+their square at event time. See DECISIONS.md.
+
+**Evidence.** The browser tests failed for the stated reasons before the change and pass after. Online
+play was exercised between two tabs of one browser only.
+
+**Next.** A reload by each side between two real devices on different networks.

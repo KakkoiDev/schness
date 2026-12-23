@@ -92,7 +92,7 @@ test('stalemate says why it is a draw, including the reserve', () => {
 test('a resignation reports the move it ended on', () => {
   const summary = outcomeSummary({
     position: createInitialPosition(), history: [], humanColor: 'white',
-    resigned: 'black', opponentName: 'Mira',
+    ending: { reason: 'resign', loser: 'black' }, opponentName: 'Mira',
   });
   assert.equal(summary.headline, 'Mira resigned');
   assert.match(summary.detail, /You can still walk back through it/);
@@ -102,14 +102,14 @@ test('losing on the clock is not reported as resigning', () => {
   // The clock flag reuses the resignation state machine; the words must not.
   const mine = outcomeSummary({
     position: createInitialPosition(), history: [], humanColor: 'white',
-    resigned: 'white', onTime: true,
+    ending: { reason: 'time', loser: 'white' },
   });
   assert.equal(mine.eyebrow, 'Time');
   assert.equal(mine.headline, 'You ran out of time');
   assert.doesNotMatch(mine.headline + mine.detail, /resign/i);
   const theirs = outcomeSummary({
     position: createInitialPosition(), history: [], humanColor: 'white',
-    resigned: 'black', onTime: true, opponentName: 'Mira',
+    ending: { reason: 'time', loser: 'black' }, opponentName: 'Mira',
   });
   assert.equal(theirs.headline, 'Mira ran out of time');
   assert.equal(theirs.tone, 'win');
@@ -117,7 +117,7 @@ test('losing on the clock is not reported as resigning', () => {
 
 test('an agreed draw is distinct from a stalemate', () => {
   const summary = outcomeSummary({
-    position: createInitialPosition(), history: [], humanColor: 'white', agreedDraw: true,
+    position: createInitialPosition(), history: [], humanColor: 'white', ending: { reason: 'draw', loser: null },
   });
   assert.equal(summary.headline, 'Draw agreed');
 });

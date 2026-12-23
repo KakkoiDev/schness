@@ -23,23 +23,23 @@ export function initLobbyBoard() {
   const $ = (selector) => root.querySelector(selector);
   const board = $('#lobby-board');
   const status = $('#lobby-status');
-  const worker = new Worker('./src/bot-worker.js', { type: 'module' });
+  let worker = createWorker();
 
   let position = createInitialPosition();
   let selection = null;
   let thinking = false;
   let request = 0;
+  let failed = false;
 
   createBoard(board, { onSquare: chooseSquare });
-  worker.addEventListener('message', ({ data }) => {
-    if (data.request !== request) return;
-    thinking = false;
-    if (data.action) position = applyAction(position, data.action);
-    render();
-  });
   $('#lobby-restart').addEventListener('click', () => {
     request += 1;
+    if (thinking || failed) {
+      worker.terminate();
+      worker = createWorker();
+    }
     thinking = false;
+    failed = false;
     position = createInitialPosition();
     selection = null;
     render();
@@ -47,6 +47,25 @@ export function initLobbyBoard() {
   // Carrying the board over is the whole point of the wording on that card.
   document.querySelector('#bot-arena')?.addEventListener('click', handOver);
   render();
+
+  function createWorker() {
+    const next = new Worker('./src/bot-worker.js', { type: 'module' });
+    next.addEventListener('message', ({ data }) => {
+      if (data.request !== request) return;
+      if (data.error) return fail();
+      thinking = false;
+      if (data.action) position = applyAction(position, data.action);
+      render();
+    });
+    next.addEventListener('error', fail);
+    return next;
+  }
+
+  function fail() {
+    thinking = false;
+    failed = true;
+    render();
+  }
 
   function handOver(event) {
     if (position.phase !== 'play') return;
@@ -93,7 +112,7 @@ export function initLobbyBoard() {
     worker.postMessage({ position, depth: difficultyDepth('steady'), repetitionAversion: true, request });
   }
 
-  function canAct() { return !thinking && position.turn === WHITE && !getResult(position); }
+  function canAct() { return !thinking && !failed && position.turn === WHITE && !getResult(position); }
 
   function render() {
     const { targets, placements } = tutorialHighlights(position, selection);
@@ -114,6 +133,7 @@ export function initLobbyBoard() {
   }
 
   function statusText() {
+    if (failed) return 'The bot hit an error. Start again to retry.';
     const result = getResult(position);
     if (result?.type === 'win') return result.winner === WHITE ? 'You win by checkmate.' : 'Black wins by checkmate.';
     if (result) return 'A draw. Start again, or take it to the arena.';
