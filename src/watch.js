@@ -26,7 +26,7 @@ export function applySpectatorAction(position, history, action) {
 
 export function resultLabel(result) {
   if (!result) return '';
-  if (result.type === 'win') return `${result.winner === WHITE ? 'White' : 'Black'} wins by checkmate`;
+  if (result.type === 'win') return `${sideName(result.winner)} wins by ${result.reason === 'four-in-line' ? 'four in line' : 'checkmate'}`;
   if (result.reason === 'threefold-repetition') return 'Draw by threefold repetition';
   return result.reason === 'stalemate' ? 'Draw by stalemate' : 'Draw';
 }

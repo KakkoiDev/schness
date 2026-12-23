@@ -27,8 +27,25 @@ export const VARIANTS = Object.freeze({
   ]))),
 });
 
+/**
+ * Games to play rather than drop rules to measure. Kept out of `VARIANTS`,
+ * which is also the list the native Rust engine and its contract must cover.
+ */
+export const HOUSE_VARIANTS = Object.freeze({
+  turncoat: { allowCheckingDrops: false, experiment: 'turncoat' },
+  'four-in-line': { allowCheckingDrops: false, experiment: 'four-in-line' },
+  'over-the-edge': { allowCheckingDrops: false, experiment: 'shove' },
+});
+
+export function variantRules(id) {
+  return HOUSE_VARIANTS[id] ?? VARIANTS[id];
+}
+
 export function description(rules) {
   switch (rules.experiment) {
+    case 'turncoat': return 'Nobody captures. After you move a piece, every enemy piece it attacks joins your side, except the king. Drops turn nothing and may not give check. Win by checkmate.';
+    case 'four-in-line': return 'Get all four of your pieces, king included, into one row, column or long diagonal to win. Checkmate wins too. Captures return to their owner, and drops may not give check.';
+    case 'shove': return 'Captures shove. The taken piece is pushed one step further the same way, or one more jump for a knight. Off the board it is gone for good; onto another piece it returns to its owner’s reserve. Drops may not give check.';
     case 'permanent-loss': return `Captured pieces leave the game permanently; unused reserves can still deploy. Checking drops ${rules.allowCheckingDrops ? 'allowed' : 'forbidden'}.`;
     case 'capture-bank': return `Captured pieces join your bank up to ${rules.bankCapacity} held pieces; overflow returns to the captured side. Checking drops ${rules.allowCheckingDrops ? 'allowed' : 'forbidden'}.`;
     case 'home-half-check': return 'Checking drops allowed only onto your own half of the board.';
@@ -57,6 +74,7 @@ export function description(rules) {
 
 export const VARIANT_LABELS = Object.freeze({
   canonical: 'Classic Schness',
+  turncoat: 'Turncoat', 'four-in-line': 'Four in line', 'over-the-edge': 'Over the edge',
   'permanent-loss-quiet': 'Permanent captures · quiet drops', 'permanent-loss-checking': 'Permanent captures · checking drops',
   ...Object.fromEntries([3,4,5,6].flatMap(n => [false,true].map(check => [`capture-bank-${n}-${check ? 'checking' : 'quiet'}`, `Capture bank ${n} · ${check ? 'checking' : 'quiet'} drops`]))),
   'home-half-check': 'Checking drops from home half', 'distant-check': 'Distant checking drops',
@@ -85,5 +103,5 @@ export function variantSettings(search) {
   const id = resolveVariant(params.get('variant') ?? 'canonical');
   const seed = Number(params.get('seed') ?? 0);
   if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('Invalid variant seed');
-  return { id, seed, rules: VARIANTS[id] };
+  return { id, seed, rules: variantRules(id) };
 }

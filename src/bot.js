@@ -14,13 +14,13 @@ import {
   actionKey,
   isInCheck,
   legalActionsUnchecked, countLegalActionsUnchecked,
-  positionKey,
+  positionKey, reshapesBoard,
 } from './rules.js';
 
 const VALUES = { [KING]: 0, [ROOK]: 500, [BISHOP]: 320, [KNIGHT]: 300 };
 const MATE = 1_000_000;
 const searchState = new WeakMap();
-const materialBanks = p => ['capture-bank','permanent-loss'].includes(p.rules?.experiment);
+const materialBanks = p => ['capture-bank','permanent-loss','turncoat','shove'].includes(p.rules?.experiment);
 function material(p) {
   let value=0;
   for(const o of p.board)if(o)value+=(o.owner===WHITE?1:-1)*(VALUES[o.piece]+(o.piece===KING?0:20));
@@ -56,6 +56,7 @@ function make(position,action) {
   state.maskDepth++;
   state.masks=masksAfter(state.masks,position.board,player,action,scratch);
   const undo=makeSearchAction(position,action,state.masks);
+  if(reshapesBoard(position.rules)){state.masks=boardMasks(position.board);state.material=material(position);}
   state.key=undo.key ?? positionKey(position);
   if(state.competitive){
     if(undo.key)state.historyCounts.set(undo.key,(state.historyCounts.get(undo.key)??0)+1);

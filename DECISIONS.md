@@ -843,6 +843,15 @@ when the entry is exact or closes that window. The old table treated every cutof
 changed the chosen depth-4 move in sampled positions. `chooseAction(..., { useCache: false })`
 provides a slow reference path, and `test/bot.test.js` checks cached and uncached search agree.
 
+### House variants change what an action does, not only what is legal
+
+`HOUSE_VARIANTS` (Turncoat, Four in line, Over the edge) live beside `VARIANTS`, not inside it:
+`VARIANTS` is also the list the native Rust engine and its contract must implement. Look rules up with
+`variantRules(id)`. Turncoat and Over the edge change squares other than the action's own two, so the
+pin and evasion shortcuts in move generation do not hold for them; `RESHAPING` in `rules.js` sends them
+through a try-every-action path, and `makeSearchAction` records the extra squares so undo is exact. A
+new rule of that kind must join `RESHAPING`, or the bot will play illegal moves. Arena only.
+
 ### The shipped bot has a WebAssembly twin
 
 `engine-wasm/` compiles to `assets/bot.wasm` (32 KB), loaded by `bot-worker.js` through
@@ -921,6 +930,7 @@ Honest list of what is not done and what cannot be checked from a sandbox:
 
 Newest first. One line per decision that changed how the app behaves.
 
+- Three house variants join the Bot Arena; "no repeats" was tried and dropped (DEVLOG, 2026-12-23).
 - The bot answers from WebAssembly for Classic, move for move the same as JavaScript.
 - Match endings have one owner, an online match survives a reload, and only the app is deployed.
 - Online play runs on vendored p2p-core: same wire, so old builds still pair; two tabs of one

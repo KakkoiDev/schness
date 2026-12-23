@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { analyzeAction } from '../src/bot.js';
 import { actionKey, applyAction, createInitialPosition, getResult, legalActions, positionKey } from '../src/rules.js';
-import { VARIANTS } from '../src/variants.js';
+import { HOUSE_VARIANTS, VARIANTS } from '../src/variants.js';
 import { loadWasmBot } from '../src/wasm-bot.js';
 
 const bot = await loadWasmBot(new Uint8Array(await readFile(new URL('../assets/bot.wasm', import.meta.url))));
@@ -42,7 +42,7 @@ test('the WebAssembly bot plays the JavaScript bot\'s exact move and score', () 
 });
 
 test('it declines what it does not implement, so the JavaScript search answers', () => {
-  for (const [id, rules] of Object.entries(VARIANTS)) {
+  for (const [id, rules] of Object.entries({ ...VARIANTS, ...HOUSE_VARIANTS })) {
     const answer = bot.choose(createInitialPosition(rules), { depth: 2 });
     assert.equal(answer === null, Boolean(rules.experiment), id);
   }

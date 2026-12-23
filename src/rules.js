@@ -140,6 +140,7 @@ function generateLegalActions(position, suppliedMasks, countOnly=false) {
     for(const to of homeRank(position.phase==='place-white-king'?WHITE:BLACK))if(!position.board[to]){count++;if(actions)actions.push(KING_ACTIONS[to]);}
     return countOnly?count:actions;
   }
+  if(RESHAPING.has(position.rules?.experiment)){const tried=trialActions(position);return countOnly?tried.length:tried;}
   const player=position.turn,enemy=opponent(player),board=position.board;
   const masks=suppliedMasks ?? boardMasks(board),scratch=new Uint16Array(9),rules=rulesOf(position);
   const offset=player===WHITE?0:4,kings=masks[offset],own=masks[offset]|masks[offset+1]|masks[offset+2]|masks[offset+3];
@@ -192,6 +193,74 @@ function generateLegalActions(position, suppliedMasks, countOnly=false) {
     for(let to=0;to<16;to++)if(!board[to] && (dropEvasion&(1<<to)) && !(position.phase==='setup' && rules.hiddenSetup && (player===WHITE?to<12:to>=4)))accept(DROP_ACTIONS[piece][to]);
   }
   return countOnly?count:actions;
+}
+
+/**
+ * Rules under which an action changes more than its own two squares. The pin
+ * and evasion shortcuts above assume it does not, so these try every action.
+ */
+const RESHAPING = new Set(['turncoat', 'shove']);
+export function reshapesBoard(rules) { return RESHAPING.has(rules?.experiment); }
+
+function trialActions(position) {
+  const player = position.turn, enemy = opponent(player), rules = rulesOf(position), candidates = [];
+  position.board.forEach((occupant, from) => {
+    if (occupant?.owner !== player) return;
+    for (const to of attackSquares(position.board, from, occupant.piece)) {
+      const target = position.board[to];
+      if (target && (target.owner === player || target.piece === KING || rules.experiment === 'turncoat')) continue;
+      candidates.push(MOVE_ACTIONS[from][to]);
+    }
+  });
+  for (const piece of new Set(position.banks[player])) {
+    position.board.forEach((occupant, to) => { if (!occupant) candidates.push(DROP_ACTIONS[piece][to]); });
+  }
+  return candidates.filter((action) => {
+    const masks = boardMasks(boardAfter(position, action));
+    if (masksInCheck(masks, player)) return false;
+    return action.type !== 'drop' || rules.allowCheckingDrops || !masksInCheck(masks, enemy);
+  });
+}
+
+/**
+ * Applies what a move does to pieces other than the mover, on a board where the
+ * move itself is already made. Returns the changed squares with their previous
+ * occupants, and whether the captured piece goes to a reserve.
+ */
+function reshape(board, action, player, captured, experiment) {
+  const changed = [];
+  if (action.type !== 'move') return { changed, reserved: true };
+  if (experiment === 'turncoat') {
+    for (const square of attackSquares(board, action.to, board[action.to].piece)) {
+      const target = board[square];
+      if (!target || target.owner === player || target.piece === KING) continue;
+      changed.push([square, target]);
+      board[square] = occupantOf(player, target.piece);
+    }
+    return { changed, reserved: true };
+  }
+  const landing = captured ? shoveSquare(action, board[action.to].piece) : null;
+  // Off the edge a piece leaves the game; blocked by another, it goes home.
+  if (landing === null) return { changed, reserved: false };
+  if (board[landing]) return { changed, reserved: true };
+  changed.push([landing, null]);
+  board[landing] = captured;
+  return { changed, reserved: false };
+}
+
+/** One step further along the line of the move; for a knight, the same jump again. */
+function shoveSquare({ from, to }, piece) {
+  const step = (distance) => (piece === KNIGHT ? distance : Math.sign(distance));
+  const [fromRow, fromColumn] = coordinates(from), [row, column] = coordinates(to);
+  return squareAt(row + step(row - fromRow), column + step(column - fromColumn));
+}
+
+const LINES = [
+  ...[0, 1, 2, 3].flatMap((i) => [[0, 1, 2, 3].map((j) => i * 4 + j), [0, 1, 2, 3].map((j) => j * 4 + i)]),
+  [0, 5, 10, 15], [3, 6, 9, 12],
+];
+function hasLine(board, player) {
+  return LINES.some((line) => line.every((square) => board[square]?.owner === player));
 }
 
 /** Search-only mobility counting; shares exact move legality without building an action array. */
@@ -294,6 +363,9 @@ function resultWithActions(position, actions, suppliedKey, masks) {
     return actions().length ? null : { type: 'draw', reason: 'setup-blocked' };
   }
   if (position.phase !== 'play') return null;
+  if (position.rules?.experiment === 'four-in-line' && hasLine(position.board, opponent(position.turn))) {
+    return { type: 'win', winner: opponent(position.turn), reason: 'four-in-line' };
+  }
   const key = suppliedKey ?? positionKey(position);
   if ((position.repetitions[key] ?? 0) >= 3) {
     return { type: 'draw', reason: 'threefold-repetition' };
@@ -339,6 +411,7 @@ export function makeSearchAction(position, action, nextMasks) {
 
 export function unmakeSearchAction(position, undo) {
   const {action,turn:player}=undo;
+  if(undo.changed)for(const [square,before] of undo.changed)position.board[square]=before;
   position.board[action.to]=undo.to;
   if(action.type==='move')position.board[action.from]=undo.from;
   if(undo.bank){const b=undo.bank;if(b.added)position.banks[b.owner].splice(b.index,1);else position.banks[b.owner].splice(b.index,0,b.piece);}
@@ -366,7 +439,10 @@ function advancePosition(next, action, countRepetition, undo, suppliedNextMasks)
     const captured = next.board[action.to];
     next.board[action.to] = moving;
     next.board[action.from] = null;
-    if (captured && rules.experiment !== 'permanent-loss') {
+    const reshaped = RESHAPING.has(rules.experiment)
+      ? reshape(next.board, action, player, captured, rules.experiment) : null;
+    if (undo && reshaped) undo.changed = reshaped.changed;
+    if (captured && (reshaped?.reserved ?? true) && rules.experiment !== 'permanent-loss') {
       const policy = rules.experiment;
       const transfers = policy === 'capture-bank';
       const recipient = transfers && next.banks[player].length < rules.bankCapacity
@@ -433,6 +509,9 @@ function boardAfter(position, action) {
   if (action.type === 'move') {
     board[action.to] = board[action.from];
     board[action.from] = null;
+    if (RESHAPING.has(position.rules?.experiment)) {
+      reshape(board, action, position.turn, position.board[action.to], position.rules.experiment);
+    }
   } else if (action.type === 'drop') {
     board[action.to] = occupantOf(position.turn, action.piece);
   } else {
@@ -493,7 +572,7 @@ function normalizeRules(rules) {
     throw new Error('Invalid ruleset');
   }
   if (rules.experiment) {
-    if (!['protected-recurring', 'protected-opening', 'grace', 'quiet-return', 'setup', 'first-turn-quiet', 'protected-first-turn', 'mutual-one', 'mutual-two', 'limited-check', 'cooldown', 'no-drop-mate', 'home-half-check', 'distant-check', 'supported-check', 'countercheck-only', 'knight-check', 'bishop-check', 'rook-check', 'capture-bank', 'permanent-loss'].includes(rules.experiment)) throw new Error('Unknown experiment');
+    if (!['protected-recurring', 'protected-opening', 'grace', 'quiet-return', 'setup', 'first-turn-quiet', 'protected-first-turn', 'mutual-one', 'mutual-two', 'limited-check', 'cooldown', 'no-drop-mate', 'home-half-check', 'distant-check', 'supported-check', 'countercheck-only', 'knight-check', 'bishop-check', 'rook-check', 'capture-bank', 'permanent-loss', 'turncoat', 'shove', 'four-in-line'].includes(rules.experiment)) throw new Error('Unknown experiment');
     if (rules.experiment === 'capture-bank' && (!Number.isInteger(rules.bankCapacity) || rules.bankCapacity < 3 || rules.bankCapacity > 6)) throw new Error('Invalid bank capacity');
     if (rules.experiment === 'setup' && (!rules.setup || !PLAYERS.has(rules.firstPlayer))) throw new Error('Invalid setup rules');
     return Object.freeze(rules);

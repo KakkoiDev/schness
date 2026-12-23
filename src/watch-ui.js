@@ -1,7 +1,7 @@
 import {
   BANK_PIECES, BLACK, KING, WHITE, applyAction, createInitialPosition, getResult, isInCheck,
 } from './rules.js';
-import { VARIANTS, VARIANT_IDS, VARIANT_LABELS, resolveVariant, description, variantSettings } from './variants.js';
+import { variantRules, VARIANT_IDS, VARIANT_LABELS, resolveVariant, description, variantSettings } from './variants.js';
 import { hiddenSetupPlacements } from './tournament.js';
 import { pairMoves, recordAction } from './history.js';
 import { refusedDrops, DROP_REFUSAL, actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations } from './interaction.js';
@@ -39,7 +39,7 @@ try {
   // An invalid link never chooses an unrecognized ruleset.
   document.querySelector('#variant-description').textContent = 'Unsupported variant link; using Classic Schness.';
 }
-let timeline = [createInitialPosition(VARIANTS[chosenVariant])];
+let timeline = [createInitialPosition(variantRules(chosenVariant))];
 let history = [];
 let reviewIndex = 0;
 let selection = null;
@@ -287,7 +287,7 @@ function restart() {
   url.searchParams.set('variant', chosenVariant);
   url.searchParams.set('seed', String(variantSeed));
   window.history.replaceState(null, '', url);
-  timeline = [createInitialPosition(VARIANTS[chosenVariant])];
+  timeline = [createInitialPosition(variantRules(chosenVariant))];
   history = [];
   reviewIndex = 0;
   selection = null;

@@ -2214,3 +2214,37 @@ the gain is speed per node, not a smaller search. First use costs about 23 ms of
 the use of it is headroom. Depth 6 averaged 8.6 ms and depth 7 averaged 39 ms (worst 62 ms, 12 positions).
 
 **Next.** Measure on a phone, then decide whether a level above Sharp is worth adding.
+
+## 2026-12-23 — Which rules from other chess variants make a good 4x4 game?
+
+**Question.** Same board and pieces, a different game. Wanted: short, decisive, one new idea to learn.
+
+**Sources.** Benedict chess (attacked pieces change sides, nothing is captured), Tic Tac Chec (four in a
+line on 4x4), Dynamo and push chess (pieces pushed off the board), Go's no-repeat rule.
+
+**Method.** Bot self-play in JavaScript, six random opening plies, then 3% random moves, 200-ply cap,
+loaded laptop. "None" is draws plus capped games. Bots, not people: this measures length and
+decisiveness, not fun.
+
+| rules | depth | games | White | Black | none | median plies |
+|---|---|---|---|---|---|---|
+| Classic | 3 | 50 | 26 | 19 | 5 | 79 |
+| Turncoat | 3 | 168 | 99 | 56 | 13 | 25 |
+| Turncoat | 2 | 1922 | 813 | 400 | 709 | 19 |
+| Four in line | 3 | 81 | 48 | 32 | 1 | 39 |
+| Four in line | 2 | 1387 | 537 | 427 | 423 | 31 |
+| Over the edge | 3 | 334 | 160 | 81 | 93 | 32 |
+| Over the edge | 2 | 1241 | 429 | 266 | 546 | 31 |
+| Shove, off-board pieces return | 3 | 19 | 7 | 10 | 2 | 98 |
+| No repeats | 3 | 4 | 2 | 0 | 2 | 200 |
+
+**Decision.** Add Turncoat, Four in line and Over the edge to the Bot Arena.
+
+**Rejected.** *No repeats*: two of four games hit the cap, and refusing a move because of a position
+many turns ago is hard to follow. It was the audit's first recommendation, and it was wrong. *Shove with
+off-board pieces returning*: as long as Classic. Losing them for good is what ends the game.
+
+**Known weakness.** White wins about twice as often as Black in Turncoat and Over the edge at both
+depths. Not fixed.
+
+**Next.** People play them; then try giving Black compensation (a first drop, or choosing sides).
