@@ -58,6 +58,8 @@ const SHELL = [
   './src/analysis-worker.js',
   './src/analysis-ui.js',
   './src/bot-worker.js',
+  './src/wasm-bot.js',
+  './assets/bot.wasm',
   './src/watch.js',
   './src/arena.js',
   './src/watch-ui.js',

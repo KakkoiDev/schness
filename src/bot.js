@@ -186,7 +186,7 @@ function positionalScore(p,masks,kingEscapeGeometry=false){
   return value;
 }
 
-function orderActions(position, actions) {
+export function orderActions(position, actions) {
   const state=searchState.get(position);
   if(state?.competitive){
     const enemy=position.turn===WHITE?BLACK:WHITE,scratch=new Uint16Array(9),priority=new Map();

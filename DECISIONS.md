@@ -37,7 +37,7 @@ Three documents, deliberately separate:
 
 | layer | modules | property |
 |---|---|---|
-| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `match` | No DOM, no network. Directly unit-tested. |
+| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `match` `wasm-bot` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
 | **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `board-ui` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
@@ -843,6 +843,22 @@ when the entry is exact or closes that window. The old table treated every cutof
 changed the chosen depth-4 move in sampled positions. `chooseAction(..., { useCache: false })`
 provides a slow reference path, and `test/bot.test.js` checks cached and uncached search agree.
 
+### The shipped bot has a WebAssembly twin
+
+`engine-wasm/` compiles to `assets/bot.wasm` (32 KB), loaded by `bot-worker.js` through
+`src/wasm-bot.js`. It plays **the same move with the same score** as the reference search in `bot.js`,
+so levels and recorded behaviour are unchanged. It handles Classic and unrestricted drops at the
+fixed depths live play uses, and declines everything else; JavaScript then answers, as it does until
+the module loads or if it cannot. **Change evaluation, move order or legality in `src/` and the
+module must change with it**: `test/wasm-bot.test.js` compares the two. The binary is committed
+because the site has no build step; `engine-wasm/README.md` has the command.
+
+The pages' CSP is unchanged. The module is compiled inside the worker, which does not inherit a
+policy set by the page's meta tag (`e2e/wasm-bot.spec.js`, Chromium). If a browser disagrees, it falls
+back to JavaScript.
+
+`engine-rust/` is a different thing: the native research engine.
+
 ## Testing
 
 Pure modules get real unit tests. DOM behaviour that cannot be unit-tested is guarded by asserting
@@ -905,6 +921,7 @@ Honest list of what is not done and what cannot be checked from a sandbox:
 
 Newest first. One line per decision that changed how the app behaves.
 
+- The bot answers from WebAssembly for Classic, move for move the same as JavaScript.
 - Match endings have one owner, an online match survives a reload, and only the app is deployed.
 - Online play runs on vendored p2p-core: same wire, so old builds still pair; two tabs of one
   browser and a local `p2p-core serve` now pair too.

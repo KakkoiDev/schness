@@ -2187,3 +2187,30 @@ their square at event time. See DECISIONS.md.
 play was exercised between two tabs of one browser only.
 
 **Next.** A reload by each side between two real devices on different networks.
+
+## 2026-12-23 — Is a WebAssembly bot faster for players?
+
+**Question.** Bun's compiler cannot reach the browser. Can WebAssembly, and is it faster there?
+
+**Method.** Chromium 153, 32 retained positions, each engine's fastest pass, alternating JavaScript and
+WebAssembly on a loaded laptop (load average about 15). Milliseconds per move.
+
+**First attempt, rejected.** Compiling `engine-rust` to WebAssembly unchanged was 1.35 to 1.9 times
+*slower* than JavaScript: string keys, hash maps and JSON rule lookups at every node.
+
+**Second attempt.** A bitboard engine for the shipped rules only, `engine-wasm/`:
+
+| level | JavaScript | WebAssembly | faster by |
+|---|---|---|---|
+| Learning (depth 2) | 0.20 | 0.07 | 3.1x |
+| Steady (depth 3) | 1.34 | 0.14 | 9.5x |
+| Sharp (depth 4) | 5.16 | 0.42 | 12.3x |
+| depth 5 | 28.53 | 1.80 | 15.8x |
+
+Move and score matched in all 3,262 compared positions, depths 1 to 4. Node counts are within 3%, so
+the gain is speed per node, not a smaller search. First use costs about 23 ms of setup.
+
+**Decision.** Ship it, with JavaScript as the fallback. On a computer nobody will feel 5 ms become 0.4;
+the use of it is headroom. Depth 6 averaged 8.6 ms and depth 7 averaged 39 ms (worst 62 ms, 12 positions).
+
+**Next.** Measure on a phone, then decide whether a level above Sharp is worth adding.
