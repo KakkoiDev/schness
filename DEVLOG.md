@@ -2338,11 +2338,11 @@ Score counts a draw as half. `lab ladder <rules> <level> <pairs> 4 9`.
 | 5 | 110-5-85 | 76% | 131-69-0 | 66% | 6,236 / 35,410 |
 | 6 | 77-4-119 | 68% | 114-86-0 | 57% | 15,827 / 91,176 |
 | 7 | 40-4-156 | 59% | 65-35-0 | 65% | 37,887 / 234,150 |
-| 8 | not finished | | 23-17-0 | 58% | |
+| 8 | 14-6-100 | 53% | 23-17-0 | 58% | 81,487 / 637,461 |
 | 9 | 4-4-52 | 50% | 9-7-0 | 56% | 174,750 / 1,343,915 |
 | 10 | 0-0-12 | 50% | not run | | 373,801 / 2,720,320 |
 
-On Classic the ladder flattens: from level 9 almost everything is drawn. Double time still separates levels where
+On Classic the ladder flattens: from level 8 most games are drawn. Double time still separates levels where
 Classic does not, though levels 8 and 9 there rest on 40 and 16 games. A turn there is two actions, so level 6
 sees three turns.
 
@@ -2351,4 +2351,4 @@ its moves depend on the game so far. Time-limited levels depend on the device. B
 
 **Decision.** Levels 1 to 10, and Deep. They replace Learning, Steady and Sharp in the two selects.
 
-**Next.** Fill in Classic level 8, and Double time from 8 up, on an idle machine. Measure levels against Fairy-Stockfish.
+**Next.** More Double time games from level 8 up, on an idle machine. Measure levels against Fairy-Stockfish.
