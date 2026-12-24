@@ -31,7 +31,9 @@
 .gt .board-frame { position:relative; width:var(--w); max-width:none; margin:0; }
 
 .turn { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; overflow:hidden; border-radius:var(--radius-control); }
-.turn-words { min-width:0; }
+/* A detail with no room, as in a wide font, wraps to a second column, out of sight, rather than being sliced. */
+.turn-words { display:flex; flex-flow:column wrap; min-width:0; max-height:var(--turn); overflow:hidden; }
+.turn-words > * { flex:none; width:100%; }
 .turn-title { font-size:var(--text-lg); font-weight:640; line-height:1.2; letter-spacing:-.01em; }
 .turn-more { display:-webkit-box; overflow:hidden; color:var(--muted); font-size:var(--text-sm); line-height:1.3; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
 .turn-do { display:flex; flex:none; gap:8px; }
@@ -218,6 +220,7 @@
   .clock-face { text-align:center; font-size:var(--text-md); }
   .gt > .turn { grid-column:4; grid-row:1; align-self:start; flex-direction:column; align-items:stretch; justify-content:center; min-height:64px; overflow:visible; }
   .turn[data-tone="ask"], .turn[data-tone="end"] { padding:12px; }
+  .turn-words { flex-flow:column; max-height:none; }
   .turn-do .btn { flex:1; }
   .turn-title { font-size:var(--text-md); }
   .dock { display:flex; flex-wrap:wrap; gap:8px; grid-column:4; grid-row:3; align-self:end; }

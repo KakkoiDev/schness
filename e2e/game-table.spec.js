@@ -199,8 +199,10 @@ test('a filled turn line never cuts through its words at any size', async ({ pag
   await page.goto(GAME);
   await expect(page.locator('#board .square.placement')).toHaveCount(4);
   const cut = [];
-  for (const [width, height] of [...SIZES, ...SHORT]) {
+  // Another system's font is wider. It may shorten the words, never slice them.
+  for (const [width, height, spacing] of [...SIZES, ...SHORT].flatMap((size) => [[...size, ''], [...size, '1px']])) {
     await page.setViewportSize({ width, height });
+    await page.locator('#turn-card').evaluate((card, wide) => { card.style.letterSpacing = wide; for (const part of card.querySelectorAll('p, .turn-title')) part.style.letterSpacing = wide; card.style.fontFamily = wide && 'DejaVu Sans, Verdana'; }, spacing);
     for (const message of FILLED) {
       const problem = await page.evaluate(([tone, title, more, labels]) => {
         const card = document.querySelector('#turn-card'), actions = document.querySelector('#turn-actions');
@@ -214,10 +216,10 @@ test('a filled turn line never cuts through its words at any size', async ({ pag
         const last = actions.lastChild.getBoundingClientRect();
         const over = Math.max(outer.top - words.top, words.bottom - outer.bottom, last.right - outer.right, outer.right - innerWidth, -outer.left);
         // A long detail may end in an ellipsis. A short one on a phone is read whole.
-        const clamped = innerWidth < 900 && more.length < 40 && !/[ぁ-ん]/.test(more) && detail.scrollHeight - detail.clientHeight > 1;
+        const clamped = !card.style.letterSpacing && innerWidth < 900 && more.length < 40 && !/[ぁ-ん]/.test(more) && (detail.scrollHeight - detail.clientHeight > 1 || detail.getBoundingClientRect().left > words.right - 1);
         return over > 0.5 || clamped ? `over ${over.toFixed(1)} clamped ${clamped} card ${outer.width}x${outer.height}` : null;
       }, message);
-      if (problem) cut.push(`${width}x${height} ${message[1]} / ${message[2]}: ${problem}`);
+      if (problem) cut.push(`${width}x${height} ${spacing} ${message[1]} / ${message[2]}: ${problem}`);
     }
   }
   expect(cut).toEqual([]);
