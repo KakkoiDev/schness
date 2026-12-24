@@ -84,15 +84,27 @@ export function gameRecord({ variant, result, history }) {
   return [`Schness · ${variant}`, result, '', ...pairMoves(history).map(moveText), ''].join('\n');
 }
 
-/** What the last player to act captured and kept, where captures do not go back to their owner. */
-export function captureNotice(history, timeline) {
+/** Whose reserve took in the piece the last action captured, or null when it left the game. */
+export function capturedInto(history, timeline) {
+  const [before, after] = timeline.slice(-2), captured = before.board[history.at(-1).action.to]?.piece;
+  const held = (position, side) => position.banks[side].filter((piece) => piece === captured).length;
+  return captured ? [WHITE, BLACK].find((side) => held(after, side) > held(before, side)) ?? null : null;
+}
+
+/** The last piece the player who just acted took this turn and kept, where captures do not go back to their owner. */
+export function keptCapture(history, timeline) {
   const mover = history.at(-1)?.mover;
   for (let index = history.length - 1; index >= 0 && history[index].mover === mover; index -= 1) {
     const captured = timeline[index].board[history[index].action.to]?.piece;
     const held = (position) => position.banks[mover].filter((piece) => piece === captured).length;
-    if (captured && held(timeline[index + 1]) > held(timeline[index])) return `${colorName(mover)} took a ${captured} and keeps it.`;
+    if (captured && held(timeline[index + 1]) > held(timeline[index])) return { mover, piece: captured };
   }
-  return '';
+  return null;
+}
+
+export function captureNotice(history, timeline) {
+  const kept = keptCapture(history, timeline);
+  return kept ? `${colorName(kept.mover)} took a ${kept.piece} and keeps it.` : '';
 }
 
 /**

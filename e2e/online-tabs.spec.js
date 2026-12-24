@@ -31,7 +31,7 @@ test('two tabs of one browser join the same invite and exchange a move', async (
       await expect(host.locator('#board')).toBeVisible({ timeout: 20_000 });
       await expect(guest.locator('#board')).toBeVisible({ timeout: 10_000 });
       step = 'colours';
-      const colours = await Promise.all([host, guest].map((page) => page.locator('#human-name').textContent()));
+      const colours = await Promise.all([host, guest].map((page) => page.locator('#human-status').textContent()));
       expect(colours.slice().sort()).toEqual(['Black', 'White']);
       const white = colours[0] === 'White' ? host : guest;
       const black = white === host ? guest : host;
@@ -48,7 +48,7 @@ test('two tabs of one browser join the same invite and exchange a move', async (
         board: await page.locator('#board').isVisible().catch(() => null),
         status: await page.locator('#search-status').textContent().catch(() => null),
         card: await page.locator('#network-card .card-state:not([hidden])').first().getAttribute('id').catch(() => null),
-        name: await page.locator('#human-name').textContent().catch(() => null),
+        name: await page.locator('#human-status').textContent().catch(() => null),
         visibility: await page.evaluate(() => document.visibilityState).catch(() => null),
       })));
       throw new Error(JSON.stringify({ step, details, faults: faults.slice(0, 20), cause: error.message.split('\n')[0] }));

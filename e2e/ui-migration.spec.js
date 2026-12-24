@@ -151,10 +151,11 @@ for (const language of ['en', 'ja']) {
       // 390px the nav won and the wordmark collapsed to zero width — it did
       // not truncate, it disappeared. Measured, because a rule in the sheet
       // said it was `flex: 0 1 auto` and that read as fine.
-      const word = page.locator('.brand-word');
-      await expect(word).toBeVisible();
-      const box = await word.boundingBox();
-      expect(box.width, `${path} wordmark width`).toBeGreaterThan(40);
+      // A match on a phone gives that room to the game's name, and keeps the mark.
+      const match = path.startsWith('/game.html') && page.viewportSize().width < 760;
+      const box = await page.locator(match ? '.brand-glyph' : '.brand-word').boundingBox();
+      expect(box.width, `${path} brand width`).toBeGreaterThan(match ? 20 : 40);
+      if (match) await expect(page.locator('#room-name')).toBeVisible();
       orders.push(await page.evaluate(() => [...document.querySelectorAll('header .header-actions > *')]
         .filter((element) => element.getClientRects().length)
         .map((element) => element.dataset.openRules !== undefined ? 'rules'

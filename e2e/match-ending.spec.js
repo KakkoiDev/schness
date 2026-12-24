@@ -24,12 +24,13 @@ async function holdBot(page) {
 
 test('Black can place a king and move by clicking the highlighted squares', async ({ page }) => {
   await page.goto(`/game.html?game=${GAME_ID}&mode=bot`);
-  await page.getByRole('button', { name: 'Play Black' }).click();
+  if (!await page.locator('#swap-side').isVisible()) await page.locator('#dock-more').click();
+  await page.locator('#swap-side').click();
   await expect(page.locator('#board .square.placement')).toHaveCount(4, { timeout: 10_000 });
   const square = await page.locator('#board .square.placement').first().getAttribute('data-square');
   await place(page);
   await expect(page.locator(`#board [data-square="${square}"] .piece-black`)).toHaveCount(1);
-  await expect(page.locator('#turn-title')).toHaveText(/Your turn|CHECK/, { timeout: 10_000 });
+  await expect(page.locator('#turn-title')).toHaveText(/Your turn|You are in check/, { timeout: 10_000 });
   await page.locator('#human-bank .bank-piece').first().click();
   await page.locator('#board .square.target').first().click();
   await expect(page.locator('#board .piece-black')).toHaveCount(2);
@@ -40,11 +41,13 @@ test('the bot does not move after you resign', async ({ page }) => {
   await page.goto(`/game.html?game=${GAME_ID}&mode=bot`);
   await place(page);
   await expect.poll(() => page.evaluate(() => window.heldReplies.length)).toBe(1);
+  if (!await page.locator('#resign').isVisible()) await page.locator('#dock-more').click();
   await page.locator('#resign').click();
-  await expect(page.locator('#result-headline')).toHaveText('You resigned');
+  await page.locator('#turn-actions').getByRole('button', { name: 'Resign' }).click();
+  await expect(page.locator('#turn-title')).toHaveText('You resigned');
   await page.evaluate(() => window.heldReplies.forEach((release) => release()));
   await expect(page.locator('#board .piece-black')).toHaveCount(0);
-  await expect(page.locator('#undo')).toBeDisabled();
+  await expect(page.locator('#undo')).toBeHidden();
 });
 
 test('opening an invite offline says so and connects when the network returns', async ({ page, context }) => {

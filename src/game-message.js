@@ -23,84 +23,41 @@ export function applyActionMessage(position, message) {
 }
 
 /**
- * The end-of-game sentence, generated rather than canned: the outcome is here
- * and the position is in rules.js, so naming the mating piece and the square
- * is what turns a loss into something learnable.
+ * How the match ended, for the turn line, as the player at this screen sees it.
+ * The detail is generated from the final position: naming the mating piece and
+ * the square is what turns a loss into something learnable.
  */
-export function outcomeSummary({
-  position, timeline = [], history = [], humanColor,
-  ending = null, opponentName = 'Your opponent',
-}) {
-  if (ending?.reason === 'draw') {
-    return {
-      eyebrow: 'Draw', headline: 'Draw agreed', tone: 'neutral',
-      detail: `Neither side pressed on. The match ended on move ${moveCount(history)}.`,
-    };
-  }
-  if (ending?.reason === 'left') {
-    return {
-      eyebrow: 'Opponent left', headline: 'You win', tone: 'win',
-      detail: 'Your opponent did not come back in time.',
-    };
-  }
-  if (ending?.reason === 'time') {
-    // The clock, not a choice, ended it. Calling that a resignation misreports
-    // the game to the player who lost it and to the one who won it.
+export function outcomeSummary({ position, timeline = [], history = [], humanColor, ending = null }) {
+  if (ending) {
     const mine = ending.loser === humanColor;
-    return {
-      eyebrow: 'Time',
-      headline: mine ? 'You ran out of time' : `${opponentName} ran out of time`,
-      tone: mine ? 'neutral' : 'win',
-      detail: `${mine ? 'Your' : 'Their'} clock hit zero on move ${moveCount(history)}. You can still walk back through it.`,
-    };
-  }
-  if (ending?.reason === 'resign') {
-    const mine = ending.loser === humanColor;
-    return {
-      eyebrow: 'Resigned',
-      headline: mine ? 'You resigned' : `${opponentName} resigned`,
-      tone: mine ? 'neutral' : 'win',
-      detail: `The match ended on move ${moveCount(history)}. You can still walk back through it.`,
-    };
+    if (ending.reason === 'draw') return { title: 'Draw agreed', detail: '' };
+    if (ending.reason === 'left') return { title: 'You win', detail: 'Your opponent left.' };
+    // The clock, not a choice, ended it: never call that a resignation.
+    if (ending.reason === 'time') return { title: mine ? 'You lose on time' : 'You win on time', detail: '' };
+    if (ending.reason === 'resign') {
+      return mine ? { title: 'You resigned', detail: `${colorName(opponent(humanColor))} wins.` }
+        : { title: 'You win', detail: 'Your opponent resigned.' };
+    }
+    return { title: 'Game stopped', detail: ending.detail };
   }
   const result = getResult(position);
-  if (result?.type === 'win' && WIN_COPY[result.reason]) {
-    const mine = result.winner === humanColor;
-    return {
-      ...WIN_COPY[result.reason], tone: mine ? 'win' : 'neutral',
-      headline: mine ? 'You win' : `${colorName(result.winner)} wins`,
-    };
-  }
-  if (result?.type === 'win') {
-    return result.winner === humanColor
-      ? winSummary(position, history)
-      : lossSummary(position, timeline, history, humanColor);
-  }
-  if (result?.reason === 'stalemate') return stalemateSummary(position);
-  if (result?.reason === 'threefold-repetition') {
-    return {
-      eyebrow: 'Draw', headline: 'Threefold repetition', tone: 'neutral',
-      detail: 'The same position came up three times, so the game is drawn.',
-    };
-  }
-  if (result?.reason === 'setup-blocked') {
-    return {
-      eyebrow: 'Draw', headline: 'Setup blocked', tone: 'neutral',
-      detail: 'A piece had nowhere to go during setup, so the game is drawn.',
-    };
-  }
-  return null;
+  if (!result) return null;
+  if (result.type === 'draw') return { title: 'Draw', detail: DRAW_COPY[result.reason] };
+  const mine = result.winner === humanColor;
+  const title = `${mine ? 'You win' : 'You lose'} ${WIN_COPY[result.reason]}`;
+  if (result.reason !== 'checkmate') return { title, detail: '' };
+  return { title, detail: mine ? winDetail(position, history) : lossDetail(position, timeline, history, humanColor) };
 }
 
-/** Wins that are not checkmate. */
-export const WIN_COPY = Object.freeze({
-  'four-in-line': { eyebrow: 'Four in line', detail: 'All four pieces stood in one line.' },
-  repetition: { eyebrow: 'Repetition', detail: 'In Double time, whoever repeats a position a third time loses.' },
+const WIN_COPY = Object.freeze({ checkmate: 'by checkmate', repetition: 'by repetition', 'four-in-line': 'with four in line' });
+const DRAW_COPY = Object.freeze({
+  stalemate: 'No legal move is left.',
+  'setup-blocked': 'A piece has nowhere to go.',
+  'threefold-repetition': 'The same position came up three times.',
 });
 
 /**
- * The action the losing side could have played instead. Runs once, when the
- * result card appears, so a shallow two-ply check is affordable.
+ * The action the losing side could have played instead: a shallow two-ply check.
  */
 export function missedDefence(timeline, history, player) {
   const node = timeline[history.length - 2];
@@ -113,7 +70,7 @@ export function missedDefence(timeline, history, player) {
   return null;
 }
 
-function winSummary(position, history) {
+function winDetail(position, history) {
   const last = history.at(-1);
   const square = last ? squareName(last.action.to) : null;
   const piece = last?.action.type === 'drop'
@@ -122,35 +79,19 @@ function winSummary(position, history) {
   const opening = piece && square
     ? `The ${deployed}${piece} on ${square} closed off the last square.`
     : 'There was no square left for the king.';
-  return {
-    eyebrow: 'Checkmate', headline: 'You win', tone: 'win',
-    detail: `${opening} ${moveCount(history)} moves, ${deploymentCount(history)} deployments.`,
-  };
+  return `${opening} ${moveCount(history)} moves, ${deploymentCount(history)} deployments.`;
 }
 
-function lossSummary(position, timeline, history, humanColor) {
+function lossDetail(position, timeline, history, humanColor) {
   const king = kingSquare(position, humanColor);
-  const lost = { eyebrow: 'Checkmate', headline: `${colorName(opponent(humanColor))} wins`, tone: 'neutral' };
   const where = king === null ? '' : ` on ${squareName(king)}`;
   // Two actions deliver a Double time mate, and the search for a missed defence looks one ahead.
-  if (position.rules?.experiment === 'double-time') return { ...lost, detail: `Your king ran out of squares${where}.` };
+  if (position.rules?.experiment === 'double-time') return `Your king ran out of squares${where}.`;
   const missed = missedDefence(timeline, history, humanColor);
   const advice = missed
     ? ` ${describeDefence(missed, timeline[history.length - 2])} would have blocked it.`
     : ' Nothing on the board or in your reserve could have stopped it.';
-  return { ...lost, detail: `Your king ran out of squares${where}.${advice}` };
-}
-
-function stalemateSummary(position) {
-  const stuck = position.turn;
-  // With reserves in play, players assume they must always have a move.
-  const why = position.banks[stuck].length
-    ? ' Not even a deployment from the reserve changes it.'
-    : ' That reserve is empty, so nothing could change it.';
-  return {
-    eyebrow: 'Draw', headline: 'Stalemate', tone: 'neutral',
-    detail: `${colorName(stuck)} has no legal move and is not in check.${why}`,
-  };
+  return `Your king ran out of squares${where}.${advice}`;
 }
 
 function describeDefence(action, node) {

@@ -39,7 +39,7 @@ Four documents, deliberately separate:
 
 | layer | modules | property |
 |---|---|---|
-| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
+| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `turn-line` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
 | **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `board-ui` `carry` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
@@ -217,11 +217,8 @@ translates, scales or rotates, and `test/shell.test.js` now checks that as a rul
 block rather than by naming the two it knew about. It also reads that block by balancing braces:
 slicing to the end of the file made it quietly assert against rules that are not in the block.
 
-Every indicator that means "something is happening" animates, in that gated block: the waiting dots,
-the reconnect bar, the turn dot while a move is in flight, and the dot beside whoever is on move.
-The result overlay is in there too — the veil fades and the card rises, because the end of a match
-is the one moment in a game worth a beat. It hangs off `:not([hidden])`, so it plays on the frame
-the overlay appears and not again on every render after.
+The waiting dots animate, in that gated block. In a match nothing pulses: the turn line and the marks
+beside a name say whose move it is.
 The waiting dots bounce — `translateY(-5px) scale(1.15)` on 6px dots. They were reported as static
 three separate times while the rule was present and correct, because a 5px dot rising 1.4px reads as
 nothing at a glance; the amplitude is the feature, not a detail to tune down.
@@ -423,13 +420,13 @@ about it, which makes them the ones most worth getting right.
   module-for-module against an independent implementation; `test/qr.test.js` carries two golden
   matrices from that comparison. The code is **always dark on light**, in both themes — a themed
   code is one that does not scan. **No camera has read one**; nothing in this sandbox has one.
-- **Reconnect** — the countdown is the hero at 38px mono, and **"Claim the win" is drawn disabled
-  until 0:00** with a note saying when it unlocks. The rule is already that the opponent gets the
-  countdown; a live button that silently refuses, and one that lets you claim early, both misstate
-  it.
 - **Expired** — gained a primary action. It was a dead end with nothing to do but go back.
-- **Connected** — a state that did not exist. The card used to simply vanish, with nothing confirming
-  *who* had arrived. One rung, held briefly, naming the opponent and whose move it is.
+
+Once two players have met there is no card. A lost connection, the countdown and the claim are in the
+turn line, over a board that stays in sight. **"Claim the win" is drawn disabled until 0:00**: the
+opponent gets the countdown, and a live button that silently refuses, or one that lets you claim
+early, both misstate it. A player who comes back to a saved match sees their own board, dimmed, with
+"Rejoining your match", never an invitation.
 
 **Disabled is drawn, not dimmed.** `opacity: .45` on a coloured button produces a different colour on
 every background it happens to sit on.
@@ -588,7 +585,7 @@ row on a phone.
 
 A 6px `--ink` frame, a `--radius-card` corner, and no shadow — on the game page, in the arena, in a
 replay, in a puzzle and inside the rules dialog. It was drawn two ways: an 8px frame, `.65rem` and a
-two-layer shadow on `.board`, against a 1px hairline, `.3rem` and none on `.game-page .board`. It is
+two-layer shadow on `.board`, against a 1px hairline, `.3rem` and none on the match board. It is
 the most identifying object on the site, so the board in the dialog that teaches the game and the
 board you play on cannot look like they come from different products.
 
@@ -725,7 +722,7 @@ stopped a different subset, so a resignation later became a loss on time or a dr
 after you resigned, and the loser was offered "Claim the win" when the winner left.
 
 `disconnected` is not an ending. It suspends the match and `endMatch({ reason: 'left' })` is what a
-claim does. Offers in the chat carry a kind; `expireOffers` removes a take-back offer on the next
+claim does. `expireOffers` removes a take-back offer on the next
 ply and every offer at the end. Guarded by `e2e/match-ending.spec.js` and `e2e/online-match.spec.js`.
 
 ### An interrupted online match resumes from two records
@@ -749,35 +746,35 @@ Two draw offers are an agreement. A take-back needs three messages: request, `ta
 `takeback-done` from the asker, who acts first. The side that allowed it cannot move until it hears
 `takeback-done` or a move; a move means the asker played on, and the take-back is off.
 
-### The end of a match is announced by focus, not by the toast
+### The match page is one table
 
-When the overlay arrives, focus moves to `.result-card` — `tabindex="-1"`, named by its headline and
-described by its detail — so a screen reader reads the ending out. Only on the frame it arrives:
-`renderResult` runs on every render, and a card that grabs focus each time is worse than one that
-never does.
+`game.html` holds a turn line, their strip, the board and your strip, in that order, and the whole of
+it fits the window. `table.css` owns the layout. `--around` is the height of everything that is not
+board, and the board takes what is left, so adding a row means adding it to `--around` or the reserve
+goes back under the fold. A rail stands beside the table from 900px; below that, or in a short window,
+the same rail is a sheet that `body[data-sheet="moves|talk"]` opens from the dock. A phone on its side
+puts the reserves either side of the board. `e2e/game-table.spec.js` measures eight window sizes, for
+a bot game and for an online game with clocks.
 
-It is deliberately **not** `announce()`. The live region is a visible pill on a wide screen, so
-routing the ending through it would print those two sentences a second time — see "the outcome is
-stated once". Before this, an ending that no opponent move delivered (you resigning, or you being
-the one who mates) was announced by nothing at all and left focus on a square the overlay had just
-covered and disabled. `announceOpponentAction` only ever covered the other half.
+### Everything speaks in the turn line
 
-### The turn card does not move the board
+One place says what to do, what happened and what is being asked, and holds the answer: whose turn it
+is, check, a refused drop, a draw or undo offer, resigning, a lost connection, a stopped bot, the
+result. `turn-line.js` has the words for a game in progress, `outcomeSummary` the words for a finished
+one, `question()` in `main.js` what must be settled first. **Nothing covers the board or pushes it.**
+The line has a fixed height, so its words cannot move the board. Before this the result covered the
+mated king, and a draw offer arrived only inside a closed chat, where a phone showed nothing.
 
-Its copy ranges from a wrapped king-placement instruction to the two words “Your turn”. The detail
-line is hidden when there is nothing useful to add, but the card reserves the height of the longest
-normal state so that change does not pull the board up and down. The mobile minimum is smaller than
-the desktop one because its unframed treatment has less padding. Both keep explicit space below the
-card. The review card is excluded: it is a different component that replaces the turn status.
+It is a live region, which is how an ending is read out; focus does not move. `setText` writes only what
+changed, and a countdown is read once, not every second. The `#announcement` region still reads out the
+opponent's move and is clipped, not removed. An offer in the talk log is a record without buttons.
 
-Guarded by `test/shell.test.js`.
+### Marks count the actions of a turn
 
-### The turn card says what is true now
-
-It carries state, not standing instructions. It used to repeat the rules of the game every single
-turn while a toast and the Moves line said the same thing beside it. It shows contextual detail —
-king placement, being in check, what is selected — and nothing when there is nothing to add. When
-the result overlay is up it is hidden entirely, or the ending is printed twice.
+`pipMarks` draws one mark per action beside whoever is on move: left, used, or lost to a check. The
+label says the same in words, because shape and colour alone reach nobody using a screen reader.
+A captured piece flies to the reserve that takes it in, which `capturedInto` reads off the position:
+the capturer's in Double time, its owner's in Classic.
 
 ### The call never outranks the game
 
@@ -800,8 +797,8 @@ The rail is a place to talk during a match, not a video app with a board in it.
   not also require remembering to make the strip honest.
 - **Degrade in order: video, then audio, never the clock.** `nextDegradation()` is pure and tested;
   a test also checks that nothing in that path touches the clock.
-- **Focus mode** collapses the rail to one bar — presence, connection, unread count. On a phone it is
-  the default, because the board keeps the screen.
+- **On a phone the talk is a sheet.** The dock button that opens it carries the last message, so
+  something said is seen without opening anything.
 
 **None of this has run between two real peers.** Chat, voice and the connection report all need a
 network this sandbox cannot reach.
@@ -955,7 +952,7 @@ Honest list of what is not done and what cannot be checked from a sandbox:
   nobody has measured how often it bites, because that needs real peers on real networks.
 - **Relay liveness is unverified.** The ten relays are taken on trystero's authority. Prune dead
   ones from the *end* of the list only, and only after checking with real network access.
-- **Resuming has only run between two tabs of one browser.** The reconnect card, the claim and a reload
+- **Resuming has only run between two tabs of one browser.** The countdown, the claim and a reload
   by either colour are covered end to end there. The same over WebRTC and live relays is unverified,
   as are the room-full and expired cards.
 - **A lost connection can still split a result.** If it drops exactly on the mating move, the mated player
@@ -1072,7 +1069,6 @@ Newest first. One line per decision that changed how the app behaves.
 - Sharp v2 avoids repetition only as an equal-score tie-break, and tournament schema 2 records the
   rules plus exact AI profiles; experiments and rejected alternatives live in `DEVLOG.md`.
 
-- The turn card reserves a responsive height and bottom margin, so changing copy cannot move the board.
 
 - Alpha-beta transposition entries distinguish exact values from upper and lower bounds; the cached
   search is checked against an uncached reference path.
@@ -1463,3 +1459,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: A chosen piece follows the mouse, and the king to place shows under it over the board. `carry.js` replaced four copies of the drag code; the home board, which had none, uses it too. Touch and keyboard show no piece unless one is being dragged. A new playable board must use `carry.js`, not its own pointer handlers.
 - 2026-12-24: Pressing a piece chooses it, so its moves show on the press, not on the click or once a drag starts. `carry.js` ignores the click that ends that press; without that, the click puts a reserve piece straight back.
 - 2026-12-24: The front page speaks of one game, Double time, and does not name Classic. Classic is a card on the Variants page, and still a choice in every variant menu, the puzzles and the library. Reason: a newcomer had two rule sets to compare before learning either.
+- 2026-12-24: The match page is the designer's game table (`table.css`, `turn-line.js`): turn line, strip, board, strip, always whole in the window, with a rail or a dock. The turn line replaced the result overlay, the reconnect and joined cards, the connection strip and the review card, and it asks for draws, undos and resignation. A phone therefore sees a draw offer. The puzzle, arena, home and replay boards still have their old layouts.

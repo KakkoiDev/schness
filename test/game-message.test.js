@@ -50,9 +50,7 @@ test('a win names the mating piece, its square and the counts', () => {
   const summary = outcomeSummary({
     position: after, timeline: [start, after], history, humanColor: 'white',
   });
-  assert.equal(summary.headline, 'You win');
-  assert.equal(summary.tone, 'win');
-  assert.equal(summary.eyebrow, 'Checkmate');
+  assert.equal(summary.title, 'You win by checkmate');
   assert.match(summary.detail, /The rook on c4 closed off the last square/);
   assert.match(summary.detail, /1 moves, 0 deployments/);
 });
@@ -70,12 +68,11 @@ test('a loss names the square and what would have held', () => {
   const summary = outcomeSummary({
     position: after, timeline: [start, after], history, humanColor: 'black',
   });
-  assert.equal(summary.headline, 'White wins');
-  assert.equal(summary.tone, 'neutral');
+  assert.equal(summary.title, 'You lose by checkmate');
   assert.match(summary.detail, /Your king ran out of squares on a4/);
 });
 
-test('stalemate says why it is a draw, including the reserve', () => {
+test('stalemate says why it is a draw', () => {
   // Black king on a4 with every flight square covered, and nothing to deploy.
   const board = Array(16).fill(null);
   board[0] = { owner: 'black', piece: 'king' };
@@ -85,18 +82,17 @@ test('stalemate says why it is a draw, including the reserve', () => {
   const position = createPosition({ board, banks: { white: [], black: [] }, turn: 'black' });
   assert.equal(getResult(position)?.reason, 'stalemate');
   const summary = outcomeSummary({ position, humanColor: 'white', history: [] });
-  assert.equal(summary.headline, 'Stalemate');
-  assert.match(summary.detail, /Black has no legal move and is not in check/);
-  assert.match(summary.detail, /reserve/);
+  assert.equal(summary.title, 'Draw');
+  assert.equal(summary.detail, 'No legal move is left.');
 });
 
-test('a resignation reports the move it ended on', () => {
-  const summary = outcomeSummary({
+test('a resignation says who resigned and who won', () => {
+  const resigned = (loser) => outcomeSummary({
     position: createInitialPosition(), history: [], humanColor: 'white',
-    ending: { reason: 'resign', loser: 'black' }, opponentName: 'Mira',
+    ending: { reason: 'resign', loser },
   });
-  assert.equal(summary.headline, 'Mira resigned');
-  assert.match(summary.detail, /You can still walk back through it/);
+  assert.deepEqual(resigned('black'), { title: 'You win', detail: 'Your opponent resigned.' });
+  assert.deepEqual(resigned('white'), { title: 'You resigned', detail: 'Black wins.' });
 });
 
 test('losing on the clock is not reported as resigning', () => {
@@ -105,22 +101,20 @@ test('losing on the clock is not reported as resigning', () => {
     position: createInitialPosition(), history: [], humanColor: 'white',
     ending: { reason: 'time', loser: 'white' },
   });
-  assert.equal(mine.eyebrow, 'Time');
-  assert.equal(mine.headline, 'You ran out of time');
-  assert.doesNotMatch(mine.headline + mine.detail, /resign/i);
+  assert.equal(mine.title, 'You lose on time');
+  assert.doesNotMatch(mine.title + mine.detail, /resign/i);
   const theirs = outcomeSummary({
     position: createInitialPosition(), history: [], humanColor: 'white',
-    ending: { reason: 'time', loser: 'black' }, opponentName: 'Mira',
+    ending: { reason: 'time', loser: 'black' },
   });
-  assert.equal(theirs.headline, 'Mira ran out of time');
-  assert.equal(theirs.tone, 'win');
+  assert.equal(theirs.title, 'You win on time');
 });
 
 test('an agreed draw is distinct from a stalemate', () => {
   const summary = outcomeSummary({
     position: createInitialPosition(), history: [], humanColor: 'white', ending: { reason: 'draw', loser: null },
   });
-  assert.equal(summary.headline, 'Draw agreed');
+  assert.equal(summary.title, 'Draw agreed');
 });
 
 test('an unfinished game has no summary', () => {
@@ -199,11 +193,11 @@ test('a mate by a piece that came from the reserve says it was deployed', () => 
 
 test('an opponent who left, and a repeated position, each get their own sentence', () => {
   const position = createInitialPosition();
-  assert.equal(outcomeSummary({ position, humanColor: WHITE, ending: { reason: 'left' } }).headline, 'You win');
+  assert.equal(outcomeSummary({ position, humanColor: WHITE, ending: { reason: 'left' } }).title, 'You win');
   const quiet = game();
   const drawn = { ...quiet, repetitions: { [positionKey(quiet)]: 3 } };
   assert.equal(getResult(drawn)?.reason, 'threefold-repetition');
-  assert.equal(outcomeSummary({ position: drawn, humanColor: WHITE }).headline, 'Threefold repetition');
+  assert.deepEqual(outcomeSummary({ position: drawn, humanColor: WHITE }), { title: 'Draw', detail: 'The same position came up three times.' });
 });
 
 test('each missing field of a peer message is refused as malformed', () => {

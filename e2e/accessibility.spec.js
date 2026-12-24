@@ -40,14 +40,16 @@ test('dialogs are clean too, opened the way a person opens them', async ({ page 
     'rules-dialog': 'header [data-open-rules]',
     'online-setup': '#play-online',
     'position-dialog': '#watch-edit',
-    'sound-dialog': '[data-open-sound]',
+    'sound-dialog': '[data-open-sound]:visible',
   };
   for (const path of PAGES) {
     await page.goto(path);
     const ids = await page.locator('dialog').evaluateAll((dialogs) => dialogs.map((d) => d.id));
     for (const id of ids) {
-      if (!openers[id] || !await page.locator(openers[id]).count()) continue;
+      if (!openers[id] || !await page.locator(openers[id].replace(':visible', '')).count()) continue;
       await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
+      // On a phone the match page keeps Sound in the sheet behind More.
+      if (path.startsWith('/game.html') && !await page.locator(openers[id]).isVisible()) await page.locator('#dock-more').click();
       await page.locator(openers[id]).click();
       await page.waitForTimeout(500);
       await page.addScriptTag({ content: axeSource });

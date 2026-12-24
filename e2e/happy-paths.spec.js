@@ -140,8 +140,9 @@ test('bot game supports White and Black with the same board and reserves', async
   await expect(page.locator('#human-bank > *')).toHaveCount(3);
   await expect(page.locator('#opponent-bank > *')).toHaveCount(3);
   await expect(board.locator('.square.placement')).toHaveCount(4);
-  await page.getByRole('button', { name: 'Play Black' }).click();
-  await expect(page.locator('#human-name')).toHaveText('Black');
+  if (!await page.locator('#swap-side').isVisible()) await page.locator('#dock-more').click();
+  await page.locator('#swap-side').click();
+  await expect(page.locator('#human-status')).toHaveText('Black');
   await expect(board).toHaveAttribute('data-orientation', 'black');
   await expect(board.locator('.piece-white')).toHaveCount(1, { timeout: 10_000 });
   await expect(board.locator('.square.placement')).toHaveCount(4);
@@ -149,6 +150,7 @@ test('bot game supports White and Black with the same board and reserves', async
 
 test('bot training toggles mate search and the estimated advantage independently', async ({ page }) => {
   await page.goto(`/game.html?game=${GAME_ID}&mode=bot`);
+  if (!await page.locator('#training-panel').isVisible()) await page.locator('#dock-more').click();
   await expect(page.locator('#training-panel')).toBeVisible();
   // Folded, like the arena's: it is opt-in help, not a permanent block above
   // the board on a screen where rows are the scarce thing.
@@ -438,16 +440,6 @@ test('the waiting card carries the link, a scannable code and a way out', async 
   expect(new Set(heights).size, `card heights ${heights.join(' / ')}`).toBe(1);
 });
 
-test('claiming a forfeit is disabled until the countdown reaches zero', async ({ page }) => {
-  await page.goto(`/game.html?game=${GAME_ID}&mode=bot`);
-  // The rule is already that the opponent gets the countdown. A live button
-  // that silently refuses, and one that lets you claim early, both misstate it.
-  await expect(page.locator('#claim-win')).toBeDisabled();
-  await expect(page.locator('#claim-note')).toHaveText('Claiming unlocks at 0:00.');
-  const drawn = await page.locator('#claim-win').evaluate((element) => getComputedStyle(element).opacity);
-  expect(drawn, 'disabled is drawn, not dimmed').toBe('1');
-});
-
 test('an online match never opens with a live microphone or camera', async ({ page }) => {
   await page.addInitScript(() => {
     globalThis.__mediaRequests = [];
@@ -464,8 +456,8 @@ test('an online match never opens with a live microphone or camera', async ({ pa
     // the button is pressed, and never before.
     expect(await page.evaluate(() => globalThis.__mediaRequests.length), mode).toBe(0);
   }
-  await expect(page.locator('#voice-toggle')).toHaveText('Audio off');
-  await expect(page.locator('#video-toggle')).toHaveText('Video off');
+  await expect(page.locator('#voice-toggle')).toHaveText('Microphone');
+  await expect(page.locator('#video-toggle')).toHaveText('Camera');
   await expect(page.locator('#on-air')).toBeHidden();
 });
 

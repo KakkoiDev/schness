@@ -85,15 +85,15 @@ test('the bot game takes back a full turn and can be reviewed without changing i
   await expect.poll(() => page.evaluate(() => document.querySelectorAll('#board .piece').length)).toBeGreaterThan(2);
   await expect(page.locator('#human-bank .bank-piece').first()).toBeEnabled({ timeout: 15_000 });
   const live = await boardOf(page, '#board');
-  // On a phone the review buttons sit behind the Moves toggle.
-  if (!await page.locator('#move-first').isVisible()) await page.locator('#moves-toggle').click();
+  // On a phone the review buttons sit in the sheet behind More.
+  if (!await page.locator('#move-first').isVisible()) await page.locator('#dock-more').click();
   await page.locator('#move-first').click();
   await expect(page.locator('#board .piece')).toHaveCount(0);
   await page.locator('#move-forward').click();
   await expect(page.locator('#board .piece')).toHaveCount(1);
   await page.locator('#move-back').click();
   await expect(page.locator('#board .piece')).toHaveCount(0);
-  await page.locator('#review-live').click();
+  await page.getByRole('button', { name: 'Back to the game' }).click();
   expect(await boardOf(page, '#board')).toBe(live);
   await page.locator('#undo').click();
   await expect.poll(() => boardOf(page, '#board')).toBe(kings);
