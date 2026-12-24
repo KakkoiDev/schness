@@ -146,15 +146,15 @@
 
 /* Tall: phone and upright tablet. The rail becomes a sheet behind the dock. */
 @media (max-width:899px) and (min-height:521px) {
-  .gm { justify-items:center; }
-  .dock { display:flex; gap:8px; align-items:center; width:var(--w); height:var(--dock); }
+  /* A short window narrows the board. What holds words or buttons keeps the window's width, or it is squeezed with it. */
+  .gm { --wide:min(37rem, 100vw - 2*var(--gutter)); justify-items:center; }
+  .dock { display:flex; gap:8px; align-items:center; width:var(--wide); height:var(--dock); }
   .dock .btn { flex:1 1 0; min-width:0; overflow:hidden; padding-inline:8px; text-overflow:ellipsis; white-space:nowrap; }
   #dock-talk { flex-grow:1.6; }
-  /* A short window narrows the board. The filled box keeps the window's width, or its words wrap out of its fixed height. */
-  .gt > .turn[data-tone="ask"], .gt > .turn[data-tone="end"] { justify-self:center; box-sizing:border-box; width:min(37rem, 100vw - 2*var(--gutter)); }
+  .gt > .turn[data-tone="ask"], .gt > .turn[data-tone="end"], .gt > .turn:has(.turn-do:not([hidden]) > .btn:not([hidden])), .gt > .strip:has(.palette) { justify-self:center; box-sizing:border-box; width:var(--wide); }
   .rail { display:none; }
   /* A puzzle's rail has nothing to hide: it follows the table. */
-  .rail[data-flow] { display:flex; width:var(--w); padding:24px 0 48px; }
+  .rail[data-flow] { display:flex; box-sizing:border-box; width:var(--wide); padding:24px 0 48px; }
   .rail .puzzle-do { display:none; }
   /* As tall as what is under the board, so the board stays in sight above it. */
   .gp[data-sheet] .rail { position:fixed; z-index:5; right:0; bottom:0; left:0; display:flex; box-sizing:border-box; overflow:auto; gap:12px; height:max(16rem, 100svh - var(--head) - 187px - min(37rem, 100vw - 2*var(--gutter))); max-height:75svh; padding:12px var(--gutter); border-radius:var(--radius-dialog) var(--radius-dialog) 0 0; background:var(--surface); box-shadow:var(--shadow-dialog); }

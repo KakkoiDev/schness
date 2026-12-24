@@ -1,6 +1,6 @@
 // One cache is one release: every file in SHELL, exactly as deployed together. The number is
 // raised by hand; the letters are a hash of those files, and test/shell.test.js says what it must be.
-const CACHE = 'schness-v154-28feab78';
+const CACHE = 'schness-v155-01aab6fa';
 const SHELL = [
   './',
   './index.html',

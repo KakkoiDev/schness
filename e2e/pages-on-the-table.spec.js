@@ -69,3 +69,32 @@ test('one switch turns every sound on and off, and each can be heard first', asy
   expect(await stored()).toMatchObject({ move: false, capture: false, deploy: false, check: false });
   await expect(page.locator('#cue-check')).not.toBeChecked();
 });
+
+// The browser's bars shorten a phone's window and the board narrows. The controls under it must not narrow too.
+test('no button, list or name is squeezed on a short phone', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', 'This test sets its own window sizes');
+  const squeezed = () => page.evaluate(() => {
+    const pen = document.createElement('canvas').getContext('2d');
+    return [...document.querySelectorAll('.dock .btn, .rail .btn, .dock select, .rail select, .library-filters select, .who strong, .who small')].filter((element) => {
+      if (element.getBoundingClientRect().width < 2 || !element.checkVisibility()) return false;
+      const style = getComputedStyle(element);
+      if (element.tagName !== 'SELECT') return element.scrollWidth > element.clientWidth + 1;
+      pen.font = style.font;
+      return pen.measureText(element.selectedOptions[0].text).width > element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) + 1;
+    }).map((element) => `${element.id || element.className} "${element.textContent.trim().slice(0, 20)}"`);
+  });
+  for (const path of ['/', '/watch.html', '/puzzles.html', '/library.html']) {
+    await page.goto(path);
+    if (path === '/watch.html') await expect(page.locator('#game-variant option')).not.toHaveCount(1);
+    for (const [width, height] of [[412, 664], [390, 600], [360, 560], [768, 600]]) {
+      await page.setViewportSize({ width, height });
+      expect(await squeezed(), `${path} ${width}x${height}`).toEqual([]);
+      if (path !== '/watch.html') continue;
+      await page.locator('.dock [data-edit="open"]').click();
+      await expect(page.locator('.dock .edit-row')).toBeVisible();
+      expect(await squeezed(), `editing ${width}x${height}`).toEqual([]);
+      await page.reload();
+      await expect(page.locator('#game-variant option')).not.toHaveCount(1);
+    }
+  }
+});

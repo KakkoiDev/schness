@@ -21,6 +21,10 @@ The tests also measured the box, never the words in it.
 (3) Below 900px, a filled box as wide as the window. Chose 3. A short desktop window has a rail in the way,
 so there the words are smaller and the detail is one line.
 
+**Later the same day.** The arena's Edit button was cut the same way. A sweep of every page at four short
+sizes, in both languages, found the editor's names, the variant lists and the library's filters too.
+One width, `--wide`, now serves everything beside the board that holds words or buttons.
+
 **Next.** Measure new layouts at a phone's height with the browser's bars showing.
 
 ## 2026-12-24 — An empty board after a deploy
