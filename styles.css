@@ -5,6 +5,8 @@
      strip pressed into it. Line and hairline are the only two border weights. */
   --paper:#F2EEE4; --surface:#FCFAF4; --sunk:#E9E3D5;
   --line:#D9D2C1; --hairline:#EDE7DA;
+  /* The edge of a thing you can act on. --line stays for dividers, which do not act. */
+  --edge:#837D6B;
 
   /* Ink. --ink 15.3:1 on paper, --muted 5.2:1. */
   --ink:#131A16; --muted:#5B655E; --inverse:#FCFAF4;
@@ -43,6 +45,9 @@
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
   --space-5:24px; --space-6:32px; --space-7:48px; --space-8:64px;
 
+  /* Six sizes. Nothing on a table is smaller than 12px. */
+  --text-xs:.75rem; --text-sm:.875rem; --text-md:1rem; --text-lg:1.25rem; --text-xl:1.75rem; --text-2xl:2.5rem;
+
   font-family: var(--font-sans);
   font-weight: 400;
 }
@@ -50,6 +55,7 @@
   color-scheme:dark;
   --paper:#0E1512; --surface:#18211C; --sunk:#121A16;
   --line:#2B3730; --hairline:#232E27;
+  --edge:#6B7A70;
   --ink:#EEE9DB; --muted:#96A199; --inverse:#0E1512;
   --accent:#F0794C; --accent-text:#F0794C;
   --focus:var(--accent);
@@ -315,8 +321,8 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 }
 
 .bank-piece {
-  border: 1px solid var(--line);
-  background: var(--surface);
+  border: 1px solid var(--edge);
+  background: var(--board-light);
   padding: 0;
   cursor: pointer;
 }
@@ -333,7 +339,7 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 
 .bank-piece.selected {
   border-color: var(--ink);
-  outline: 3px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  outline: 3px solid var(--accent);
 }
 
 /* The turn card names both legal action types every turn. */
@@ -2410,7 +2416,7 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .variant-description { color: var(--muted); max-width: 76ch; font-size: .875rem; line-height: 1.5; margin: 0; }
 
 .bank-piece { position:relative }
-.bank-count { position:absolute;right:1px;bottom:0;font-size:.7rem;line-height:1;padding:2px;background:var(--paper);color:var(--ink);border-radius:var(--radius-control);pointer-events:none }
+.bank-count { position:absolute;top:-7px;right:-6px;box-sizing:border-box;min-width:18px;height:18px;padding:0 3px;border-radius:var(--radius-control);background:#131A16;color:#FCFAF4;font:640 var(--text-xs)/18px var(--font-sans);text-align:center;pointer-events:none }
 
 /* Quiet-drop refusals use the same striped state as the Classic reference. */
 .square.refused{cursor:not-allowed}
