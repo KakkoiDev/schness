@@ -33,17 +33,16 @@
         <div class="replay-seat"><div id="puzzle-bottom-player" class="replay-player"></div><div class="reserve"><span id="puzzle-bottom-label" class="reserve-label"></span><div id="puzzle-bottom-reserve" class="bank"></div></div></div>
       </div>
       <aside class="puzzle-panel">
+        <h2 id="puzzle-prompt">Loading verified puzzles…</h2>
+        <div id="puzzle-feedback" class="puzzle-feedback" data-state="ready" role="status" aria-live="polite"><span id="puzzle-feedback-icon" aria-hidden="true"></span><p id="puzzle-status"></p></div>
+        <div class="puzzle-actions"><button id="puzzle-next" type="button" class="btn" data-variant="primary">Next</button><button id="puzzle-reveal" type="button" class="btn" data-variant="secondary">Solution</button></div>
+        <section id="puzzle-line" class="watch-moves" data-empty="No moves yet." aria-label="Played line"></section>
         <details class="puzzle-settings" open>
           <summary>Puzzle mix</summary>
           <label class="variant-choice">Game variant <select id="puzzle-variant" class="select"><option value="double-time">Double time</option><option value="canonical">Classic Schness</option></select></label>
           <fieldset class="puzzle-levels"><legend>Include</legend><label><input type="checkbox" name="puzzle-level" value="1" checked><span>Mate 1</span></label><label><input type="checkbox" name="puzzle-level" value="2" checked><span>Mate 2</span></label><label><input type="checkbox" name="puzzle-level" value="3" checked><span>Mate 3</span></label><label><input type="checkbox" name="puzzle-level" value="4" checked><span>Mate 4</span></label></fieldset>
           <div class="puzzle-toggles"><label><input id="puzzle-hide-depth" type="checkbox"> Hide mate depth</label><label><input id="puzzle-auto-next" type="checkbox"> Auto-next when solved</label></div>
         </details>
-        <p id="puzzle-progress" class="eyebrow"></p>
-        <h2 id="puzzle-prompt">Loading verified puzzles…</h2>
-        <div id="puzzle-feedback" class="puzzle-feedback" data-state="ready" role="status" aria-live="polite"><span id="puzzle-feedback-icon" aria-hidden="true">●</span><p id="puzzle-status">Find the forced checkmate.</p></div>
-        <div class="puzzle-actions"><button id="puzzle-next" type="button" class="btn" data-variant="primary">Next</button><button id="puzzle-reveal" type="button" class="btn" data-variant="secondary">Solution</button></div>
-        <section id="puzzle-line" class="watch-moves" data-empty="No moves yet." aria-label="Played line"></section>
         <details><summary>Source positions</summary><div id="puzzle-sources" class="replay-sources"></div></details>
       </aside>
     </section>

@@ -24,7 +24,10 @@ for (const language of ['en', 'ja']) {
         }));
         expect(dimensions.content, path).toBeLessThanOrEqual(dimensions.screen + 1);
         if (path === '/puzzles.html') {
-          const inset = await page.locator('.puzzle-settings').evaluate((card) => {
+          const inset = await page.locator('.puzzle-settings').evaluate((settings) => {
+            // On a wide window the settings sit in the panel, which holds the inset for all of it.
+            const panel = settings.closest('.puzzle-panel');
+            const card = getComputedStyle(panel).display === 'contents' ? settings : panel;
             const bounds = card.getBoundingClientRect();
             const levels = card.querySelector('.puzzle-levels').getBoundingClientRect();
             return { left: levels.left - bounds.left, right: bounds.right - levels.right,
@@ -43,6 +46,36 @@ for (const language of ['en', 'ja']) {
     });
   }
 }
+test('the puzzle panel puts the task first, lines up its parts, and boxes nothing twice', async ({ page }) => {
+  await page.goto('/puzzles.html');
+  await expect(page.locator('#puzzle-status')).toHaveText(/^\d+ puzzles left in this shuffle$/, { timeout: 15_000 });
+  const look = await page.evaluate(() => {
+    const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+    const feedback = getComputedStyle(document.querySelector('#puzzle-feedback'));
+    const settings = getComputedStyle(document.querySelector('.puzzle-settings'));
+    return {
+      feedback: [feedback.borderTopWidth, feedback.backgroundColor],
+      icon: document.querySelector('#puzzle-feedback-icon').getClientRects().length,
+      wide: getComputedStyle(document.querySelector('.puzzle-panel')).display !== 'contents',
+      settingsSides: [settings.borderLeftWidth, settings.borderTopLeftRadius],
+      lefts: ['#puzzle-prompt', '#puzzle-status', '#puzzle-next', '.puzzle-levels'].map((selector) => Math.round(box(selector).left)),
+      settingsBelowTask: box('.puzzle-settings').top > box('#puzzle-prompt').bottom,
+      settingsBelowBoard: box('.puzzle-settings').top > box('#puzzle-board').bottom,
+    };
+  });
+  expect(look.feedback).toEqual(['0px', 'rgba(0, 0, 0, 0)']);
+  expect(look.icon).toBe(0);
+  expect(look.settingsBelowTask).toBe(true);
+  if (!look.wide) return expect(look.settingsBelowBoard).toBe(true);
+  expect(look.settingsSides).toEqual(['0px', '0px']);
+  expect(new Set(look.lefts).size).toBe(1);
+  // Answering a puzzle does not push the buttons around.
+  const before = await page.locator('#puzzle-next').boundingBox();
+  await page.locator('#puzzle-reveal').click();
+  await expect(page.locator('#puzzle-status')).toHaveText('Solution shown. Try the next puzzle when ready.', { timeout: 10_000 });
+  expect(await page.locator('#puzzle-next').boundingBox()).toEqual(before);
+});
+
 test('arena selects have inset arrows and reserves clear the board', async ({ page }) => {
   await page.goto('/watch.html');
   const select = page.locator('select.select').first();

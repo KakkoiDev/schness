@@ -41,7 +41,10 @@ Four documents, deliberately separate:
 |---|---|---|
 | **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
-| **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `board-ui` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
+| **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `board-ui` `carry` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
+
+The piece under the pointer has one owner too: `carry.js` drags it, and lets a chosen piece or an
+unplaced king follow the mouse. Boards call its `refresh()` at the end of every render.
 
 Board squares, piece images, and reserve trays have one owner: `board-ui.js`. Game,
 arena, tutorial, puzzle, and library callers supply their positions and interaction
@@ -1456,3 +1459,5 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: One front door. `variants.html` and a Variants destination, home cards under Start a match and Study, a grouped arena menu, and an arena board sized to the window. The lobby no longer opens Rules itself: its handler named an undefined variable and threw on every click, hidden because `rules-modal` opens the dialog too. CACHE v140.
 - 2026-12-24: Online matches offer every variant, named in the invitation link, and each variant shows its rules and its measured bot results wherever it can be chosen. The move list groups a turn's actions, says who keeps a captured piece, and can be copied or downloaded.
 - 2026-12-24: Double time is what a player gets without choosing: `DEFAULT_VARIANT` in `variants.js` sets the home board, arena, online setup, rules lessons, library and puzzles. The engine's default rules and a `game.html` link with no `variant` stay Classic, so saved games and links already sent keep their rules. `scripts/build-double-time-study.js` writes `data/double-time-games.json` and `data/double-time-puzzles.json`. Their mate depth counts the solver's actions, not turns, and puzzles start with both actions left. A page hands a position to the arena as `{ variant, actions }` and the arena replays it, because a board alone does not carry a variant's state.
+- 2026-12-24: The puzzle panel reads task, answer, buttons, line, settings. On a phone the settings follow the board, which now fits above the action bar at 390x844. Before a move the answer line shows how many puzzles are left, unboxed; it is two lines tall on a wide window so an answer does not move the buttons.
+- 2026-12-24: A chosen piece follows the mouse, and the king to place shows under it over the board. `carry.js` replaced four copies of the drag code; the home board, which had none, uses it too. Touch and keyboard show no piece unless one is being dragged. A new playable board must use `carry.js`, not its own pointer handlers.

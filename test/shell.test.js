@@ -97,8 +97,8 @@ test('checkmate puzzles are filtered, randomized, and played from verified data'
   assert.match(ui, /canonical: '\.\/data\/puzzles\.json'/);
   assert.match(ui, /crypto\.getRandomValues/);
   assert.match(ui, /puzzle\.solutions\.find/);
-  assert.match(ui, /beginBoardDrag/);
-  assert.match(ui, /beginBankDrag/);
+  assert.match(ui, /carry\.pickUp\(event, boardSelection/);
+  assert.match(ui, /carry\.pickUp\(event, bankSelection/);
   assert.match(page, /id="puzzle-top-reserve"/);
   assert.match(page, /id="puzzle-bottom-reserve"/);
   assert.match(page, /class="puzzle-feedback"[^>]+data-state="ready"/);
@@ -120,8 +120,8 @@ test('rules are playable and recorded positions can branch into the full arena',
   assert.equal((lobby.match(/class="rule-demo-trigger btn"/g) ?? []).length, 4);
   assert.match(lobby, /id="rules-demo"[^>]+hidden/);
   assert.match(tutorial, /new Worker\('\.\/src\/bot-worker\.js'/);
-  assert.match(tutorial, /beginBoardDrag/);
-  assert.match(tutorial, /beginBankDrag/);
+  assert.match(tutorial, /carry\.pickUp\(event, boardSelection/);
+  assert.match(tutorial, /carry\.pickUp\(event, bankSelection/);
   assert.doesNotMatch(lobby, /id="replay-tutorial"/);
   assert.match(tutorial, /schness-tutorial-seen/);
   assert.match(library, /id="replay-black-reserve"/);
@@ -129,8 +129,8 @@ test('rules are playable and recorded positions can branch into the full arena',
   assert.match(library, /id="replay-play-here"/);
   assert.match(libraryUi, /schness-arena-position/);
   assert.match(arena, /loadImportedPosition/);
-  assert.match(arena, /beginBoardDrag/);
-  assert.match(arena, /beginBankDrag/);
+  assert.match(arena, /carry\.pickUp\(event, boardSelection/);
+  assert.match(arena, /carry\.pickUp\(event, bankSelection/);
 });
 
 test('every dynamic board uses the shared board and reserve presentation', async () => {
@@ -163,11 +163,11 @@ test('bot color switching starts the bot and arena history cannot move the page'
 test('dragging hides the source until a legal commit or cancelled restore', async () => {
   const css = await readFile(resolve(root, 'styles.css'), 'utf8');
   assert.match(css, /\.drag-source \.piece\s*\{[^}]*visibility:hidden!important;[^}]*opacity:0!important/);
-  for (const file of ['main.js', 'tutorial.js', 'watch-ui.js', 'puzzle-ui.js']) {
+  for (const file of ['main.js', 'tutorial.js', 'watch-ui.js', 'puzzle-ui.js', 'lobby-board.js']) {
     const source = await readFile(resolve(root, 'src', file), 'utf8');
-    assert.match(source, /classList\.add\('drag-ghost'\)/, file);
-    assert.match(source, /\.ghost\?\.remove\(\)/, file);
-    assert.match(source, /render\(\)/, file);
+    assert.match(source, /createCarry\(/, file);
+    assert.match(source, /dragging: carry\.dragged\?\.square/, file);
+    assert.match(source, /carry\.refresh\(\)/, file);
   }
 });
 
@@ -638,10 +638,7 @@ test('lobby and game are separate documents with rules and home navigation', asy
   assert.match(main, /announceOpponentAction/);
   assert.match(boardUi, /createElement\('img'\)/);
   assert.match(boardUi, /image\.draggable = false/);
-  assert.match(main, /pieceRect:.*getBoundingClientRect/);
-  assert.match(main, /ghost\.style\.width/);
-  assert.match(main, /pointerdown/);
-  assert.match(main, /elementFromPoint/);
+  assert.match(await readFile(resolve(root, 'src/carry.js'), 'utf8'), /elementFromPoint/);
   assert.match(main, /getUserMedia\(\{ audio: false, video: true \}\)/);
   assert.match(main, /function toggleChat/);
   assert.match(main, /network\.onRoomFull\(showRoomFull\)/);

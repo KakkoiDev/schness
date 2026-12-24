@@ -2,9 +2,9 @@ import {
   BLACK, WHITE, applyAction, createInitialPosition, createPosition, getResult, legalActions, occupantOf,
 } from './rules.js';
 import { actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations } from './interaction.js';
-import { movedEnough } from './drag.js';
+import { createCarry } from './carry.js';
 import { DEFAULT_VARIANT, variantRules } from './variants.js';
-import { createBoard, pieceElement, renderBoard, renderReserve } from './board-ui.js';
+import { createBoard, renderBoard, renderReserve } from './board-ui.js';
 
 const LESSONS = {
   // Rule 1 states a fact, so its affordance is the fact: two kings on the
@@ -25,9 +25,19 @@ export function initTutorial({ autoStart = false } = {}) {
   let selection = null;
   let thinking = false;
   let request = 0;
-  let drag;
-  let suppressClick = false;
 
+  const carry = createCarry({
+    board: $('#demo-board'),
+    // Inside the dialog: only its own children show above it.
+    host: root.closest('dialog') || document.body,
+    state: () => ({ position, selection, canAct: canAct() }),
+    lift: (chosen) => { selection = chosen; render(); },
+    drop: (square) => {
+      if (square === null) selection = null;
+      render();
+      if (square !== null) chooseSquare(square);
+    },
+  });
   buildBoard();
   document.querySelectorAll('.rule-demo-trigger').forEach((button) => button.addEventListener('click', () => open(button.dataset.lesson)));
   $('#demo-close').addEventListener('click', () => { root.hidden = true; cancel(); });
@@ -40,9 +50,6 @@ export function initTutorial({ autoStart = false } = {}) {
     setFeedback(getResult(position) ? 'solved' : 'ready', getResult(position) ? resultText() : 'The machine moved. Your turn.');
     render();
   });
-  document.addEventListener('pointermove', moveDrag, { passive: false });
-  document.addEventListener('pointerup', endDrag);
-  document.addEventListener('pointercancel', cancelDrag);
   document.querySelector('#rules-dialog')?.addEventListener('close', cancel);
   document.querySelector('#rules-dialog')?.addEventListener('rules-open', () => open(lesson, false));
   if (autoStart && !tutorialSeen()) setTimeout(() => open('kings'), 0);
@@ -73,13 +80,13 @@ export function initTutorial({ autoStart = false } = {}) {
   function cancel() {
     request += 1;
     thinking = false;
-    cancelDrag();
+    carry.cancel();
   }
 
   function buildBoard() {
     createBoard($('#demo-board'), {
-      onSquare: (square) => { if (!suppressClick) chooseSquare(square); },
-      onPointerDown: (event, square, button) => beginBoardDrag(event, square, button),
+      onSquare: chooseSquare,
+      onPointerDown: (event, square) => carry.pickUp(event, boardSelection(square)),
     });
   }
 
@@ -125,16 +132,17 @@ export function initTutorial({ autoStart = false } = {}) {
     renderBoard($('#demo-board'), position, {
       selected: selection?.type === 'board' ? selection.square : null, targets,
       placements: canAct() ? placements : new Set(),
-      dragging: drag?.active ? drag.selection?.square : null, disabled: !canAct(),
+      dragging: carry.dragged?.square, disabled: !canAct(),
     });
     renderReserve($('#demo-white-reserve'), position.banks[WHITE], WHITE, {
       interactive: true, selected: selection?.type === 'bank' ? selection.piece : null,
-      dragging: drag?.active ? drag.selection?.piece : null,
-      disabled: !canAct() || position.phase !== 'play', onSelect: chooseReserve, onPointerDown: beginBankDrag,
+      dragging: carry.dragged?.piece,
+      disabled: !canAct() || position.phase !== 'play', onSelect: chooseReserve, onPointerDown: (event, piece) => carry.pickUp(event, bankSelection(piece)),
     });
     renderReserve($('#demo-black-reserve'), position.banks[BLACK], BLACK);
     $('#demo-white-label').textContent = `Your reserve · ${position.banks[WHITE].length}`;
     $('#demo-black-label').textContent = `Black reserve · ${position.banks[BLACK].length}`;
+    carry.refresh();
   }
 
   function setFeedback(state, message) {
@@ -148,54 +156,6 @@ export function initTutorial({ autoStart = false } = {}) {
     const result = getResult(position);
     return result?.type === 'win' ? `${result.winner === WHITE ? 'You win' : 'Black wins'} by checkmate.` : 'The demo ended in a draw.';
   }
-
-  function beginBoardDrag(event, square, button) {
-    const occupant = position.board[square];
-    if (!event.isPrimary || !canAct() || occupant?.owner !== WHITE || position.phase !== 'play') return;
-    drag = dragStart(event, boardSelection(square), WHITE, occupant.piece, button);
-  }
-
-  function beginBankDrag(event, piece, button) {
-    if (!event.isPrimary || !canAct() || position.phase !== 'play') return;
-    drag = dragStart(event, bankSelection(piece), WHITE, piece, button);
-  }
-
-  function dragStart(event, chosen, owner, piece, element) {
-    return { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
-      selection: chosen, owner, piece, pieceRect: element.querySelector('.piece')?.getBoundingClientRect() };
-  }
-
-  function moveDrag(event) {
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    if (!drag.active && movedEnough(drag, event)) {
-      drag.active = true;
-      selection = drag.selection;
-      drag.ghost = pieceElement(drag.owner, drag.piece);
-      drag.ghost.classList.add('drag-ghost');
-      if (drag.pieceRect) Object.assign(drag.ghost.style, { width: `${drag.pieceRect.width}px`, height: `${drag.pieceRect.height}px` });
-      (root.closest('dialog') || document.body).append(drag.ghost);
-      render();
-    }
-    if (!drag.active) return;
-    event.preventDefault();
-    Object.assign(drag.ghost.style, { left: `${event.clientX}px`, top: `${event.clientY}px` });
-  }
-
-  function endDrag(event) {
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    const ended = drag;
-    drag = null;
-    ended.ghost?.remove();
-    if (!ended.active) return;
-    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('#demo-board .square');
-    const action = target ? actionAt(position, ended.selection, Number(target.dataset.square)) : null;
-    event.preventDefault();
-    suppressClick = true;
-    setTimeout(() => { suppressClick = false; }, 0);
-    if (action) play(action); else { selection = null; render(); }
-  }
-
-  function cancelDrag() { drag?.ghost?.remove(); drag = null; }
 }
 
 export function tutorialHighlights(position, selection = null) {

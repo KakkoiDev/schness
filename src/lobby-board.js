@@ -4,6 +4,7 @@ import { captureNotice } from './history.js';
 import { chosenActions, playOn, startGame } from './match.js';
 import { DEFAULT_VARIANT, variantRules } from './variants.js';
 import { refusedDrops, DROP_REFUSAL, actionAt, bankSelection, boardSelection, setupActionAt } from './interaction.js';
+import { createCarry } from './carry.js';
 import { createBoard, renderBoard, renderReserve } from './board-ui.js';
 import { tutorialHighlights } from './tutorial.js';
 
@@ -34,7 +35,20 @@ export function initLobbyBoard() {
   let request = 0;
   let failed = false;
 
-  createBoard(board, { onSquare: chooseSquare });
+  createBoard(board, {
+    onSquare: chooseSquare,
+    onPointerDown: (event, square) => carry.pickUp(event, boardSelection(square)),
+  });
+  const carry = createCarry({
+    board,
+    state: () => ({ position, selection, canAct: canAct() }),
+    lift: (chosen) => { selection = chosen; render(); },
+    drop: (square) => {
+      if (square === null) selection = null;
+      render();
+      if (square !== null) chooseSquare(square);
+    },
+  });
   $('#lobby-restart').addEventListener('click', () => {
     request += 1;
     if (thinking || failed) {
@@ -132,16 +146,20 @@ export function initLobbyBoard() {
       selected: selection?.type === 'board' ? selection.square : null,
       targets, refused: canAct() ? refusedDrops(position, selection) : new Set(),
       placements: canAct() ? placements : new Set(),
+      dragging: carry.dragged?.square,
       disabled: !canAct(),
     });
     renderReserve($('#lobby-white-reserve'), position.banks[WHITE], WHITE, {
       interactive: true,
       selected: selection?.type === 'bank' ? selection.piece : null,
       disabled: !canAct() || position.phase !== 'play',
+      dragging: carry.dragged?.piece,
       onSelect: chooseReserve,
+      onPointerDown: (event, piece) => carry.pickUp(event, bankSelection(piece)),
     });
     renderReserve($('#lobby-black-reserve'), position.banks[BLACK], BLACK);
     status.textContent = statusText();
+    carry.refresh();
   }
 
   function statusText() {
