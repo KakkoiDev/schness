@@ -1,11 +1,12 @@
 import { applyAction, BLACK, createInitialPosition, WHITE } from './rules.js';
-import { recordAction } from './history.js';
+import { gameRecord, moveCount, recordAction } from './history.js';
 import { chosenActions } from './match.js';
 import { matchesFilters, decodeAction, profilePairs, resultLabel, resultTone, sortGames } from './library.js';
 import { createBoard, renderBoard, renderReserve } from './board-ui.js';
 import { initTheme } from './theme.js';
 import { initI18n } from './i18n.js';
-import { variantRules } from './variants.js';
+import { VARIANT_LABELS, variantRules } from './variants.js';
+import { moveCell, moveRows, scrollToCurrent, setText } from './table-ui.js';
 import { attachAnalysis } from './analysis-ui.js';
 import { picture } from './pictures.js';
 
@@ -86,14 +87,16 @@ function bindControls() {
   $('#sort-games').addEventListener('change', applyFilters);
   $('#load-more').addEventListener('click', () => { shown += PAGE_SIZE; renderList(); });
   $('#replay-close').addEventListener('click', () => $('#replay-dialog').close());
-  $('#replay-first').addEventListener('click', () => { pause(); ply = 0; renderReplay(); });
-  $('#replay-previous').addEventListener('click', () => { pause(); ply = Math.max(0, ply - 1); renderReplay(); });
-  $('#replay-next').addEventListener('click', next);
+  const steps = { first: () => 0, previous: () => ply - 1, next: () => ply + 1, last: () => history.length };
+  for (const button of document.querySelectorAll('[data-step]')) button.addEventListener('click', () => goTo(steps[button.dataset.step]()));
+  $('#replay-copy').addEventListener('click', copyMoves);
   $('#replay-auto').addEventListener('click', () => {
     autoplay = !autoplay;
-    $('#replay-auto').textContent = autoplay ? 'Pause' : 'Auto · 1s';
-    $('#replay-auto').setAttribute('aria-pressed', String(autoplay));
-    if (autoplay) next(); else clearTimeout(timer);
+    if (!autoplay) return pause();
+    $('#replay-auto').textContent = 'Pause';
+    $('#replay-auto').setAttribute('aria-pressed', 'true');
+    if (ply === history.length) ply = 0;
+    next();
   });
   $('#replay-dialog').addEventListener('close', () => { pause(); replayAnalysis.stop(); });
   $('#replay-play-here').addEventListener('click', () => {
@@ -190,20 +193,11 @@ function openReplay(game) {
   }
   ply = 0;
   $('#replay-title').textContent = `Game #${game.id}`;
-  $('#replay-meta').textContent = `${resultLabel(game.result)} · ${game.plies} plies · seen ${game.sources.length}×`;
+  $('#replay-meta').textContent = `${resultLabel(game.result)} · ${game.plies} ${library.variant === 'double-time' ? 'actions' : 'plies'}`;
   $('#replay-sources').replaceChildren(...game.sources.map(([run, index, white, black]) => {
     const p = document.createElement('p');
     p.textContent = `Run ${run}, game ${index + 1}: ${white} vs ${black}`;
     return p;
-  }));
-  $('#replay-moves').replaceChildren(...history.map((entry, index) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = `${entry.ply}. ${entry.notation}`;
-    button.className = 'btn';
-    button.dataset.variant = 'ghost';
-    button.addEventListener('click', () => { pause(); ply = index + 1; renderReplay(); });
-    return button;
   }));
   renderReplay();
   $('#replay-dialog').showModal();
@@ -217,10 +211,23 @@ function next() {
   else if (ply >= history.length) pause();
 }
 
+function goTo(index) {
+  pause();
+  ply = Math.max(0, Math.min(history.length, index));
+  renderReplay();
+}
+
+async function copyMoves() {
+  const button = $('#replay-copy');
+  const record = gameRecord({ variant: VARIANT_LABELS[library.variant], result: resultLabel(currentGame.result), history });
+  button.textContent = await navigator.clipboard.writeText(record).then(() => 'Copied', () => 'Copy failed');
+  setTimeout(() => { button.textContent = 'Copy moves'; }, 2000);
+}
+
 function pause() {
   autoplay = false;
   clearTimeout(timer);
-  $('#replay-auto').textContent = 'Auto · 1s';
+  $('#replay-auto').textContent = 'Play it through';
   $('#replay-auto').setAttribute('aria-pressed', 'false');
 }
 
@@ -235,21 +242,22 @@ function renderReplay() {
   renderBoard($('#replay-board'), position, { last });
   renderPlayer('#replay-white', 'White', position.banks[WHITE]);
   renderPlayer('#replay-black', 'Black', position.banks[BLACK]);
-  $('#replay-status').textContent = ply === 0 ? 'Starting position' : ply === history.length ? resultLabel(currentGame.result) : `Ply ${ply} of ${history.length} · ${history[ply - 1].sentence}`;
-  $('#replay-first').disabled = ply === 0;
-  $('#replay-previous').disabled = ply === 0;
-  $('#replay-next').disabled = ply === history.length;
-  $('#replay-play-here').disabled = position.phase !== 'play';
-  for (const [index, button] of [...$('#replay-moves').children].entries()) button.classList.toggle('current', index + 1 === ply);
-  $('#replay-moves').querySelector('.current')?.scrollIntoView({ block: 'nearest' });
+  setText($('#replay-status'), ply === 0 ? 'Starting position' : ply === history.length ? 'Final position'
+    : `Turn ${moveCount(history.slice(0, ply))} of ${moveCount(history)}`);
+  setText($('#replay-detail'), ply === history.length ? resultLabel(currentGame.result) : history[ply - 1]?.sentence ?? '');
+  for (const button of document.querySelectorAll('[data-step]')) {
+    button.disabled = ply === (['first', 'previous'].includes(button.dataset.step) ? 0 : history.length);
+  }
+  $('#replay-play-here').disabled = position.phase !== 'play' || ply === history.length;
+  $('#replay-moves').replaceChildren(...moveRows(history, (entries) => moveCell(entries, ply, goTo)));
+  scrollToCurrent($('#replay-moves'));
 }
 
 function renderPlayer(selector, label, reserve) {
   const pairs = profilePairs(currentGame).map((pair) => pair.split(' vs '));
   const index = label === 'White' ? 0 : 1;
   const engines = [...new Set(pairs.map((pair) => pair[index]))].join(' / ');
-  $(selector).textContent = `${label} · ${engines}`;
+  setText($(selector), engines);
   const owner = label === 'White' ? WHITE : BLACK;
-  $(`#replay-${owner}-label`).textContent = `${label} reserve · ${reserve.length}`;
   renderReserve($(`#replay-${owner}-reserve`), reserve, owner);
 }

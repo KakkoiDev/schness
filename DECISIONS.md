@@ -41,7 +41,7 @@ Four documents, deliberately separate:
 |---|---|---|
 | **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `turn-line` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
-| **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `table-ui` `board-ui` `pictures` `carry` `motion` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
+| **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `table-ui` `pace` `board-ui` `pictures` `carry` `motion` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
 The piece under the pointer has one owner too: `carry.js` drags it, and lets a chosen piece or an
 unplaced king follow the mouse. Boards call its `refresh()` at the end of every render.
@@ -237,6 +237,11 @@ is coming. For the same reason `matchOver()` decides `active-player`: checking o
 the on-move marker lit after a resignation or a lost opponent, which was invisible while the marker
 was a still dot and wrong the moment it started to pulse.
 
+`pace.js` holds a bot's answer until 0.8 seconds after it was asked, on the home board, the match and
+the arena, so each of its actions can be followed. Thinking time counts towards it. The player can
+turn it off beside the bot level; the browser remembers. Every bot request on a board a person
+watches goes through it, and nothing else may add a delay of its own.
+
 `motion.js` shows an action on every playable board. A captured piece flies, solid, for 0.7 seconds to
 the reserve that takes it in, and its slot stays empty until it lands. The first version took 0.3
 seconds, faded as it went and existed only on the match page, so the flight ran and nobody saw it.
@@ -404,16 +409,13 @@ Matchups wrap rather than truncating: "Sharp v2 vs Learni…" is not a matchup.
 - **One seat control.** "You play: White / Black / Neither" — and a strength select for each side that
   actually has a bot on it. There used to be three controls answering the same question: a "Play as"
   select plus a White seat select plus a Black seat select.
-- **The turn status sits above the board**, where the eyes already are, in a bordered card with an
-  ember left edge — the one thing on that page asking for attention.
-- **Replay is split from setup.** One primary (New game), a transport group (first / prev / next /
-  last / Live), then a quiet list: edit, branch, pause. It was a flat row of seven equal-weight
-  buttons, two of which wrapped to two lines, with only disabled-dimming to suggest hierarchy.
-  Training tools fold into that quiet list.
-- **The transcript is numbered, paired and tabular**, in `--font-mono` with the current ply marked.
-  It was a flat run of ghost buttons, one per ply.
-- "Live position" is **Live**; "Continue from here" is **Branch from here**. Both hold their Japanese
-  labels on one line at 390px.
+- **It is the same table as a match**: turn line, strip, board, strip, with a rail or a dock. The board
+  turns round when you play Black. The turn line holds the buttons that change the game on screen:
+  Pause, Resume, Try again, New game, and Live and Branch while you look back.
+- **Editing happens on that table**, not in a dialog. The two strips become palettes, the turn line gives
+  the reason a board cannot be played ("Black needs one king.") beside Discard and Start, and Start stays
+  off until there is none. Discard returns to the game as it was.
+- **The transcript is the match's move list**, one row per turn, both actions of a turn together.
 
 ### The connection states say what is happening and offer a way out
 
@@ -438,48 +440,25 @@ early, both misstate it. A player who comes back to a saved match sees their own
 **Disabled is drawn, not dimmed.** `opacity: .45` on a coloured button produces a different colour on
 every background it happens to sit on.
 
-### The rules dialog opens at the top, with the board it is teaching whole
+### The rules are five steps on one board
 
-The first thing a new visitor saw was the dialog handed over scrolled to the middle of itself: rule
-2's heading clipped at the top edge and the demo board cut off at the bottom. The rules themselves
-were good; the first impression was half a sentence.
+`LESSONS` in `src/tutorial.js` holds five positions of Double time, each asking for one thing: place
+the king, deploy, move, play both actions, capture and keep. The dialog is the same markup on all six
+pages, so a change to one is a change to six; a test compares them.
 
-- Opening a lesson scrolls the body to `0`, not to the demo's offset.
-- The demo board is sized by the height the dialog actually has —
-  `min(100%, 22rem, calc(100svh - 25rem))` — and **measured** in Chromium at 1440×900, 1280×720,
-  1440×1200 and 390×844: the board's top and bottom both sit inside the scrolling body on open. A
-  rule that looks like it fits is not proof that it does.
-- Four rules, four "try it" affordances. Rule 1 states a fact, so its lesson is the fact: both kings
-  on named squares, and a move that shows which way each side travels. Square names appear for that
-  lesson and on the demo board only — the site-wide coordinate preference stays beside move lists,
-  which is where following notation actually happens.
-- The footer says where the dialog lives, so closing it is not a one-way door: "You can reopen this
-  from **Rules** in the header at any time", then Skip and Start playing.
-- **On a phone it is a different layout, not this one reflowed.** Stacking the desktop dialog gave
-  four rules in a column, a demo board eating half the viewport, the instruction *below* the board
-  it described, and no control anywhere to change rule — scrolling was the only way through. It is
-  a stepper now: one rule per screen, a four-segment progress bar and "Rule 3 of 4", the instruction
-  above the board, Back / Next pinned to the foot, and "Start playing" as the last step's Next,
-  because on rule four there is no next rule. The step is announced through `role="status"` on the
-  count and focus moves to the rule's heading.
-- **The whole step fits at 390×844 without scrolling**, which is the constraint that sized
-  everything else: the board is capped at `clamp(11rem, calc(100svh - 39rem), 20rem)` — 220px there —
-  the resting feedback strip is hidden because it only repeats the instruction above the board, and
-  the panel loses its chrome. The `clamp()` floor is deliberate: an expression with no lower bound is
-  exactly how the puzzles board reached 128px. Below the floor the step scrolls, which is the right
-  trade. All four steps measured; guarded by an e2e test.
-- **The stepper drives the existing "Try it" triggers rather than reaching into the tutorial**, so
-  one thing still knows how to open a lesson. It must not press one before the dialog is open:
-  opening a lesson calls `showModal()`, and the stepper laying itself out at load would otherwise
-  open the rules for you — the invariant this file states two sections down.
-- The demo stage's width may not be a percentage. It sits in a `1fr` column, and
-  `width: min(100%, …)` against a track sized from its own content resolves to `0`: the board
-  collapsed to 12px on a desktop the moment the instruction moved into that column.
+- **The engine decides.** `lessonState` reads the game the player made, so a step is done when the
+  rules say so, and a move that spoils the step says why and offers **Try again**. There is no bot in
+  a lesson.
+- **Board, reserve, instruction and buttons fit the window together** at 1280x720, 390x844, 360x640
+  and 844x390. `e2e/happy-paths.spec.js` checks every step.
+- "Every rule" folds under the instruction, for whoever wants the list and not the lesson.
+- Focus moves to the step's heading, and the instruction is a live region.
+- Laying out the first step must not call `showModal()`: see "Nothing opens the rules for you".
 
 ### Japanese parity is checked by sweeping the page, not by naming strings
 
-Three separate parity bugs have shipped: `CHECK`/`CHECKMATE` living in CSS `content`, the rules
-stepper's own chrome ("Rule 1 of 4", "Back", "Next rule"), and a library count whose pattern
+Three separate parity bugs have shipped: `CHECK`/`CHECKMATE` living in CSS `content`, the old
+rules stepper's own chrome ("Rule 1 of 4", "Back", "Next rule"), and a library count whose pattern
 `/^(\d+) unique games?$/` could never match its own output, because the number is written with
 `toLocaleString()` and carries a thousands separator past 999.
 
@@ -547,14 +526,9 @@ drawings: change them by hand if Double time's rules change.
 ### The arena board gives way to the window
 
 The turn line, both reserves and the board are one thing to look at, so they are on screen together.
-The stage height is `100svh` less `--arena-around-board`, measured at 23.5rem on a wide window (31.5rem
-on a phone), with a floor of `--arena-board-min`. Both sit on `.watch-layout`. **Adding a row above the
-board means raising `--arena-around-board`**; `e2e/find-your-way.spec.js`
-fails if either reserve leaves the window at 1280×720 or 412×839. Below about 800px of height a phone
-reaches the floor and scrolls: 22px at 390×745 and 127px at 360×640. The turn line always
-holds two lines (`2lh`): a longer message or a wider system font must not move the board. Setup and rules sit in the rail
-on a wide window. On a phone the setup is above the board and the rules are below it, and the page
-title is clipped because the nav already marks the page.
+`table.css` sizes them as it does for a match; `e2e/find-your-way.spec.js` fails if either reserve leaves
+the window at 1280×720 or 412×839, or if a longer message moves the board. Setup and rules sit in the
+rail, which follows the table on a phone.
 
 ### Destinations are links, and the header is one row in one order
 
@@ -1468,4 +1442,6 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: The front page speaks of one game, Double time, and does not name Classic. Classic is a card on the Variants page, and still a choice in every variant menu, the puzzles and the library. Reason: a newcomer had two rule sets to compare before learning either.
 - 2026-12-24: The match page is the designer's game table (`table.css`, `turn-line.js`): turn line, strip, board, strip, always whole in the window, with a rail or a dock. The turn line replaced the result overlay, the reconnect and joined cards, the connection strip and the review card, and it asks for draws, undos and resignation. A phone therefore sees a draw offer. The puzzle page uses the same table. The arena, home and replay boards still have their old layouts.
 - 2026-12-24: Every bot starts at level 3, or at the last level chosen, kept in this browser under `schness-difficulty`. Deep is the hardest opponent and was the first one a newcomer met. Classic is a card among the other games, named like them, with no family or badge of its own.
-- 2026-12-24: Home is on the game table with three pictures of the rules; each game on the Variants page shows a turn before and after; the library opens with three picks; one switch covers all four sounds and each can be heard before it is turned on. Replay, the arena and the rules lessons still have their old layout.
+- 2026-12-24: Home is on the game table with three pictures of the rules; each game on the Variants page shows a turn before and after; the library opens with three picks; one switch covers all four sounds and each can be heard before it is turned on.
+- 2026-12-24: The arena and its editor are on the game table. The position dialog is gone: the board you edit is the board you play on. The turn line replaced the arena's eyebrow, status, Pause, Live and Branch controls.
+- 2026-12-24: Replay and the rules lessons are on the game table, so every board on the site is. Replay names turns, not plies, and lists a turn's actions together. A dock's step buttons replace the rail's wherever there is a dock. The rules left by the old arena, replay, position and rules layouts are out of `styles.css` and `ui.css` (70 KB to 49 KB); every element's computed style was the same before and after on six pages, three window sizes and both themes. CACHE v152.

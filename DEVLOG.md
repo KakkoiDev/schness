@@ -8,6 +8,47 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — Five steps instead of four rules
+
+**Question.** Should the rules stay a text with a board beside it, or become something you do?
+
+**Alternatives.** (1) Keep four rules with "Try it" buttons: the words come first and the board is
+optional. (2) A full practice game against the bot: home is already that. (3) Five positions, one
+action each, taught in Double time. Chose 3, from the designer's handoff; the full list stays one click
+away under "Every rule".
+
+**Evidence.** Every step fits four window sizes without scrolling. Nobody new to the game has tried it.
+
+**Next.** Watch a newcomer do the five steps, then ask how many actions a turn has.
+
+## 2026-12-24 — The arena is a table too
+
+**Question.** Should the arena keep its own layout and a dialog for editing positions?
+
+**Alternatives.** (1) Restyle the dialog: the player still edits one board and then plays on another.
+(2) Edit on the table, with the reserves as palettes. Chose 2, from the designer's handoff.
+
+**Evidence.** Board and both reserves are whole at 1280×720, 390×844, 360×640 and 844×390, playing and
+editing. No player has tried the editor yet.
+
+**Next.** Watch someone set up a position without being told how.
+
+## 2026-12-24 — The bot takes a breath
+
+**Question.** The owner could not follow what the bot did. How long should it wait, and who decides?
+
+**Evidence.** At level 3 a bot action reached the board 28 to 177ms after the one before it, so a Double
+time turn looked like one jump, and a captured piece was still in the air when the next action started.
+
+**Alternatives.** (1) A longer slide only: two actions still overlap. (2) A fixed wait after every
+answer: Deep, which already thinks for a second, would feel slower for nothing. (3) A minimum time from
+the question to the action. Chose 3, at 0.8 seconds: the flight of a captured piece takes 0.79.
+
+**Decision.** On by default, with a switch beside the bot level. Watching two bots loses its old wait of
+0.7 seconds, which only ran after the search; off now means as fast as the bots answer.
+
+**Next.** Ask players whether 0.8 seconds feels slow by the tenth game.
+
 ## 2026-12-24 — Home joins the table, and games are shown before they are described
 
 **Question.** The design has more pages left than one reviewable change can hold. Which come first?

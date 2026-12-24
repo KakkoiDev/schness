@@ -4,6 +4,7 @@ import { chosenActions, playOn, startGame } from './match.js';
 import { DEFAULT_VARIANT, variantRules } from './variants.js';
 import { refusedDrops, actionAt, bankSelection, boardSelection, setupActionAt } from './interaction.js';
 import { createCarry } from './carry.js';
+import { createPace } from './pace.js';
 import { createBoard, renderBoard, renderReserve } from './board-ui.js';
 import { animateAction } from './motion.js';
 import { botDifficulty } from './settings.js';
@@ -31,6 +32,7 @@ export function initLobbyBoard() {
   const $ = (selector) => root.querySelector(selector);
   const board = $('#lobby-board');
   const again = $('#lobby-restart');
+  const pace = createPace();
   let worker = createWorker();
 
   let { position, history, timeline } = startGame(variantRules(DEFAULT_VARIANT));
@@ -78,14 +80,14 @@ export function initLobbyBoard() {
 
   function createWorker() {
     const next = new Worker('./src/bot-worker.js', { type: 'module' });
-    next.addEventListener('message', ({ data }) => {
+    next.addEventListener('message', pace.hold(({ data }) => {
       if (data.request !== request) return;
       if (data.error) return fail();
       advance(data.action);
       if (position.turn === BLACK && !getResult(position)) return askBot();
       thinking = false;
       render();
-    });
+    }));
     next.addEventListener('error', fail);
     return next;
   }
@@ -147,6 +149,7 @@ export function initLobbyBoard() {
   function askBot() {
     request += 1;
     render();
+    pace.asked();
     worker.postMessage({ ...botRequest(botDifficulty(), timeline), request });
   }
 

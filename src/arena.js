@@ -50,8 +50,8 @@ export function buildEditedPosition(board, turn, rules) {
   for (const owner of [WHITE, BLACK]) {
     for (const piece of [KING, ...BANK_PIECES]) {
       const count = board.filter((occupant) => occupant?.owner === owner && occupant.piece === piece).length;
-      if (piece === KING && count !== 1) throw new Error(`${title(owner)} needs exactly one king.`);
-      if (count > (banksCaptures(rules) && piece !== KING ? 2 : 1)) throw new Error(`${title(owner)} can only own one ${piece}.`);
+      if (piece === KING && count !== 1) throw new Error(`${title(owner)} needs one king.`);
+      if (count > (banksCaptures(rules) && piece !== KING ? 2 : 1)) throw new Error(`${title(owner)} can have only one ${piece}.`);
     }
   }
   for (const piece of BANK_PIECES) {
@@ -60,7 +60,7 @@ export function buildEditedPosition(board, turn, rules) {
   const { research } = createInitialPosition(rules);
   if ('more' in research) research.more = 1;
   const base = createPosition({ board, banks: boardInventory(board, rules), turn, phase: 'play', rules, research });
-  if (isInCheck(base, opponent(turn))) throw new Error(`${title(opponent(turn))} cannot already be in check when it is ${title(turn)}'s turn.`);
+  if (isInCheck(base, opponent(turn))) throw new Error(`${title(opponent(turn))} is in check, so ${title(opponent(turn))} must move.`);
   return createPosition({
     board, banks: base.banks, turn, phase: 'play', rules, research, repetitions: { [positionKey(base)]: 1 },
   });

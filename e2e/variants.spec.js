@@ -19,7 +19,7 @@ test('full setup allows the human to select and drop a reserve piece',async({pag
   await page.goto('/watch.html?variant=setup-white-quiet');
   await dismissRules(page);
   await page.locator('#watch-board [data-square="12"]').click();
-  await expect(page.locator('#watch-status')).toContainText('choose a reserve piece',{timeout:20000});
+  await expect(page.locator('#watch-status')).toHaveText('Place your army',{timeout:20000});
   await page.locator('#white-reserve [data-piece="rook"]').click();
   // Inspect rendered legal targets, then verify a real piece leaves reserve.
   const choices=await page.evaluate(async()=>{
@@ -42,7 +42,7 @@ test('hidden setup reveals all eight pieces and returns normal play to White',as
   await dismissRules(page);
   await page.locator('#watch-board [data-square="12"]').click();
   await expect(page.locator('#watch-board .piece')).toHaveCount(8,{timeout:20000});
-  await expect(page.locator('#watch-status')).toContainText('White to move');
+  await expect(page.locator('#watch-status')).toHaveText('Your turn');
   await expect(page.locator('#white-reserve .bank-piece')).toHaveCount(0);
 });
 
@@ -97,20 +97,20 @@ test('Double time: a person takes one action, then two after the bot has taken i
   await page.goto('/watch.html?variant=double-time');
   await dismissRules(page);
   await page.locator('#human-side').selectOption('white');
-  const eyebrow = page.locator('#watch-eyebrow');
+  const detail = page.locator('#watch-detail');
   const square = (n) => page.locator(`#watch-board [data-square="${n}"]`).first();
   const deploy = async (piece, to) => {
     await page.locator(`#white-reserve [data-piece="${piece}"]`).click();
     await square(to).click();
   };
   await square(12).click();
-  await expect(eyebrow).toHaveText('Last action this turn');
+  await expect(detail).toHaveText('Your first turn has one action.');
   await deploy('knight', 13);
   await expect(page.locator('#watch-board .piece-black')).toHaveCount(3);
-  await expect(eyebrow).toHaveText('First of two actions');
+  await expect(detail).toHaveText('Two actions: move, drop, or both.');
   await deploy('bishop', 14);
-  await expect(eyebrow).toHaveText('Last action this turn');
+  await expect(page.locator('#watch-status')).toHaveText('One action left');
   await deploy('rook', 8);
   await expect(page.locator('#watch-board .piece-white')).toHaveCount(4);
-  await expect(eyebrow).toHaveText('Thinking');
+  await expect(page.locator('#watch-status')).toHaveText('Black is thinking');
 });

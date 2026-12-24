@@ -88,41 +88,37 @@
       </aside>
     </section>
   </main>
-    <dialog id="rules-dialog" class="rules-dialog is-full" aria-labelledby="rules-title">
-    <div class="dialog-head">
-      <div>
-        <p class="eyebrow">How to play · Double time</p>
-        <h2 id="rules-title">Schness in four rules</h2>
+    <dialog id="rules-dialog" class="rules-dialog gp is-full" aria-labelledby="demo-title">
+    <form method="dialog" class="lesson-close"><button class="dialog-close btn" type="submit" aria-label="Close rules" data-variant="ghost">✕</button></form>
+    <div class="lesson">
+      <div class="gt">
+        <div class="board-frame"><div id="demo-board" class="board" role="grid" aria-label="Practice board"></div></div>
+        <section class="strip you" aria-label="You">
+          <div class="who"><strong>You</strong><span id="demo-pips" class="pips" hidden></span><small>White</small></div>
+          <div id="demo-white-reserve" class="bank" role="group" aria-label="Your reserve"></div>
+        </section>
       </div>
-      <form method="dialog"><button class="dialog-close btn" type="submit" aria-label="Close rules" data-variant="ghost">✕</button></form>
-    </div>
-    <div class="dialog-body" tabindex="0" role="group" aria-label="The rules, scrollable">
-      <div class="rules-stepper" hidden><ol class="rules-progress"><li data-step="1"></li><li data-step="2"></li><li data-step="3"></li><li data-step="4"></li></ol><p class="rules-step-count" id="rules-step-count" role="status" aria-live="polite">Rule 1 of 4</p></div><ol class="rules-list">
-        <li><strong>The board is 4 × 4</strong><span>Files a–d, ranks 1–4. White moves up the board, Black moves down.</span><button class="rule-demo-trigger btn" type="button" data-lesson="board" aria-controls="rules-demo" aria-label="Try the board" data-variant="ghost"><span>Try it →</span></button></li>
-        <li><strong>Kings go down first</strong><span>White places their king anywhere on rank 1, then Black places theirs on rank 4. Play begins with White.</span><button class="rule-demo-trigger btn" type="button" data-lesson="kings" aria-controls="rules-demo" aria-label="Try placing the kings" data-variant="ghost"><span>Try it →</span></button></li>
-        <li><strong>Two actions every turn</strong><span>Move a piece as in chess, or deploy one from your reserve to any empty square. White’s first turn has one action. Giving check ends your turn. A deployed piece may not give check.</span><button class="rule-demo-trigger btn" type="button" data-lesson="deploy" aria-controls="rules-demo" aria-label="Try moving or deploying" data-variant="ghost"><span>Try it →</span></button></li>
-        <li><strong>You keep what you capture</strong><span>A captured piece changes sides. It joins your reserve, ready to be deployed as your own. Win by checkmate. Whoever repeats a position a third time loses.</span><button class="rule-demo-trigger btn" type="button" data-lesson="capture" aria-controls="rules-demo" aria-label="Try capturing a piece" data-variant="ghost"><span>Try it →</span></button></li>
-      </ol>
-      <div class="rules-practice">    <section id="rules-demo" class="rules-demo" aria-labelledby="demo-title" hidden>
-      <div class="demo-heading"><div><p class="eyebrow">Playable rule</p><h2 id="demo-title">Place the kings</h2></div><button id="demo-close" hidden class="text-button btn" type="button" data-variant="ghost">Close</button></div>
-      <div class="demo-layout">
-        <p id="demo-instruction"></p>
-        <div class="demo-stage">
-          <div class="replay-seat"><div id="demo-black-player" class="replay-player">Black · Machine</div><div class="reserve"><span id="demo-black-label" class="reserve-label">Black reserve</span><div id="demo-black-reserve" class="bank"></div></div></div>
-          <div id="demo-board" class="board" role="grid" aria-label="Playable rules demonstration"></div>
-          <div class="replay-seat"><div id="demo-white-player" class="replay-player">White · You</div><div class="reserve"><span id="demo-white-label" class="reserve-label">Your reserve</span><div id="demo-white-reserve" class="bank"></div></div></div>
-        </div>
-        <aside class="demo-panel"><div id="demo-feedback" class="puzzle-feedback" data-state="ready" role="status" aria-live="polite"><span aria-hidden="true">●</span><p>Your turn.</p></div><button id="demo-restart" type="button" class="btn" data-variant="secondary">Restart this rule</button><a class="demo-full-game" href="./watch.html">Continue in Bot Arena →</a></aside>
+      <div class="lesson-words">
+        <div class="steps" role="img" aria-label="Step 1 of 5"><i></i><i></i><i></i><i></i><i></i></div>
+        <h2 id="demo-title" tabindex="-1">Place your king</h2>
+        <p id="demo-instruction" role="status"></p>
+        <details class="tools">
+          <summary>Every rule</summary>
+          <ul class="every-rule">
+            <li>White places a king first, then Black. Pieces move as in chess.</li>
+            <li>White’s first turn has one action. Every later turn has two.</li>
+            <li>A drop may not give check.</li>
+            <li>Giving check ends your turn at once.</li>
+            <li>A piece you capture joins your reserve.</li>
+            <li>Checkmate wins. Whoever repeats a position a third time loses.</li>
+          </ul>
+        </details>
       </div>
-    </section></div>
-
-    </div>
-    <div class="dialog-foot">
-      <p class="dialog-foot-note">You can reopen this from <strong>Rules</strong> in the header at any time.</p>
-      <div class="rules-stepper-actions" hidden><button class="rules-back btn" type="button" data-variant="secondary">Back</button><button class="rules-next btn" type="button" data-variant="primary">Next rule</button></div><form method="dialog" class="dialog-foot-actions">
-        <button class="rules-skip btn" type="submit" value="skip" data-variant="ghost">Skip</button>
-        <button class="rules-confirm btn" type="submit" data-variant="primary">Start playing</button>
-      </form>
+      <div class="lesson-foot">
+        <button class="rules-back btn" type="button" data-variant="ghost" hidden>Back</button>
+        <button id="demo-restart" class="btn" type="button" data-variant="secondary" hidden>Try again</button>
+        <button class="rules-next btn" type="button" data-variant="primary">Next</button>
+      </div>
     </div>
   </dialog>
   <script type="module" src="./src/rules-modal.js"></script>

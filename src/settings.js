@@ -26,6 +26,7 @@ export const BOT_LEVELS = Object.freeze([...Array.from({ length: LEVELS }, (_, i
 export const AI_DEPTHS = Object.freeze({ learning: 2, steady: 3, sharp: 4 });
 const DEFAULT_DIFFICULTY = 'level 3';
 const DIFFICULTY_KEY = 'schness-difficulty';
+const PAUSE_KEY = 'schness-bot-pause';
 const CLOCK_KEY = 'schness-clock';
 const SOUND_KEY = 'schness-sound';
 
@@ -46,6 +47,15 @@ export function setBotDifficulty(difficulty, storage = globalThis.localStorage) 
   const next = BOT_LEVELS.includes(difficulty) ? difficulty : DEFAULT_DIFFICULTY;
   write(DIFFICULTY_KEY, next, storage);
   return next;
+}
+
+/** Whether a bot waits a moment before each of its actions. */
+export function botPause(storage = globalThis.localStorage) {
+  return read(PAUSE_KEY, storage) !== 'false';
+}
+
+export function setBotPause(on, storage = globalThis.localStorage) {
+  write(PAUSE_KEY, String(on), storage);
 }
 
 export function clockMode(storage = globalThis.localStorage) {

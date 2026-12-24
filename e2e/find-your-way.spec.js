@@ -11,7 +11,7 @@ const inDoubleTime = async (page) => {
   await expect(page.locator('#game-variant')).toHaveValue('double-time');
   await page.locator('#watch-board .square.placement').first().click();
   // White's first turn is the only one-action turn, and no other game says so.
-  await expect(page.locator('#watch-eyebrow')).toHaveText('Last action this turn', { timeout: 20_000 });
+  await expect(page.locator('#watch-detail')).toHaveText('Your first turn has one action.', { timeout: 20_000 });
 };
 
 test('Double time is one click from home and plays by its own rules', async ({ page }) => {
@@ -66,7 +66,7 @@ test('the arena board and both reserves fit the window', async ({ page }) => {
     expect(seen.top, path).toBeGreaterThanOrEqual(0);
     expect(seen.bottom, path).toBeLessThanOrEqual(seen.height);
     expect(seen.width, path).toBeGreaterThanOrEqual(300);
-    await expect(page.locator('#white-seat-label')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#white-name')).toBeInViewport({ ratio: 1 });
   }
 });
 
@@ -74,8 +74,8 @@ test('a turn message that wraps does not move the arena board', async ({ page })
   await page.goto('/watch.html');
   await expect(page.locator('#white-reserve .bank-piece')).toHaveCount(3);
   const [short, long] = await page.evaluate(() => {
-    const status = document.querySelector('#watch-status');
-    return ['White to move', 'White: choose a reserve piece and place it without check'].map((text) => {
+    const status = document.querySelector('#watch-detail');
+    return ['Your turn', 'Your first turn has one action. '.repeat(4)].map((text) => {
       status.textContent = text;
       const range = document.createRange();
       range.selectNodeContents(status);

@@ -68,5 +68,5 @@ test('a failed bot worker is reported on the home board and in the arena', async
   await expect(page.locator('#lobby-title')).toHaveText('The bot stopped');
   await page.goto('/watch.html');
   await page.locator('#watch-board .square.placement').first().click();
-  await expect(page.locator('#watch-status')).toHaveText(/AI error/, { timeout: 10_000 });
+  await expect(page.locator('#watch-status')).toHaveText('The bot stopped', { timeout: 10_000 });
 });
