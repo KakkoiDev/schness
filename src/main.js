@@ -281,7 +281,6 @@ document.querySelectorAll('[data-open-rules]').forEach((button) =>
 // The rules open from the Rules button and nowhere else. A match that opens
 // behind a modal is not the instant start the lobby promises, and the board
 // itself teaches the game: the turn line names the one thing to do next.
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
 if (route?.mode === 'bot') startBotMatch();
 else if (route?.mode === 'online') startOnlineSearch(route.gameId);
 else window.location.replace('./');

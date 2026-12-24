@@ -23,7 +23,6 @@ import { variantOptions, variantResults } from './variant-picker.js';
 
 initTheme();
 initI18n();
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
 
 const $ = (selector) => document.querySelector(selector);
 const board = $('#watch-board');

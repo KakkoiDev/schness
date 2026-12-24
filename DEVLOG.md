@@ -8,6 +8,19 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — An empty board after a deploy
+
+**Question.** The owner opened schness.com after v152 and home had no squares. A new visitor saw nothing wrong.
+
+**Evidence.** Reproduced by deploying v152 over v148 in one browser: no squares on the first, second and third
+visit. The page came from the network and the scripts from the old cache; the new cache was then filled from the
+browser's ten-minute copies. Every earlier check used a new browser, so none could see it.
+
+**Alternatives.** (1) Network-first for everything: always current, but a request per module on every visit.
+(2) Versioned file names: needs a build step. (3) One cache per release, pages included. Chose 3.
+
+**Next.** Check each release over the previous one, not only in a new browser.
+
 ## 2026-12-24 — Five steps instead of four rules
 
 **Question.** Should the rules stay a text with a board beside it, or become something you do?

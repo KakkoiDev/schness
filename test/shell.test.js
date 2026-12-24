@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
@@ -597,27 +598,24 @@ test('every script and stylesheet a page loads is one the shell precaches', asyn
   }
 });
 
-test('a deploy reaches players who already have the app cached', async () => {
+test('CACHE names the exact files of this release', async () => {
   const sw = await readFile(resolve(root, 'sw.js'), 'utf8');
-  // Cache-first with no revalidation meant a deploy that did not bump CACHE
-  // was invisible: sw.js stayed byte-identical, no update ever installed, and
-  // returning players kept the old shell indefinitely. Six deploys did that.
-  assert.doesNotMatch(sw, /cached \|\| fetch\(event\.request\)\)\);/,
-    'the fetch handler is cache-first again, so a missed CACHE bump goes unnoticed');
-  assert.match(sw, /caches\.open\(CACHE\)\.then\(\(cache\) => cache\.put\(/,
-    'nothing refreshes the cache in the background');
-  assert.match(sw, /const CACHE = 'schness-v(\d+)'/);
+  const shell = [...sw.match(/const SHELL = \[([\s\S]*?)\];/)[1].matchAll(/'\.\/([^']+)'/g)].map((match) => match[1]).sort();
+  const hash = createHash('sha256');
+  for (const file of shell) hash.update(file).update(await readFile(resolve(root, file)));
+  const [, number, letters] = sw.match(/const CACHE = 'schness-v(\d+)-(\w+)'/), expected = hash.digest('hex').slice(0, 8);
+  assert.equal(letters, expected, `a file in SHELL changed: raise the number and write 'schness-v${Number(number) + 1}-${expected}' in sw.js`);
 });
 
-test('only the lobby reloads itself when a new worker takes over', async () => {
-  const lobby = await readFile(resolve(root, 'src/lobby.js'), 'utf8');
-  const match = await readFile(resolve(root, 'src/main.js'), 'utf8');
-  assert.match(lobby, /controllerchange/);
-  // Guarded, or the very first install would reload a page nobody asked to reload.
-  assert.match(lobby, /wasControlled/);
-  // The match page must never: a reload there throws away the game in progress.
-  assert.doesNotMatch(match, /controllerchange|location\.reload/,
-    'the match page would lose a live board');
+test('a page never mixes releases, and a new one never starts from old copies', async () => {
+  const sw = await readFile(resolve(root, 'sw.js'), 'utf8');
+  assert.match(sw, /cache: 'reload'/, 'the browser may hand a new release its ten-minute-old files');
+  // Anything written into a release after it was installed makes it a mix of two.
+  assert.doesNotMatch(sw, /cache\.put\(/);
+  for (const page of ['index.html', 'game.html', 'watch.html', 'variants.html', 'library.html', 'puzzles.html']) {
+    const html = await readFile(resolve(root, page), 'utf8');
+    assert.match(html.match(/<script[^>]*>/)[0], /^<script src="\.\/src\/update\.js">$/, `${page} cannot recover from a script that fails`);
+  }
 });
 
 test('the manifest carries what an install dialog asks for', async () => {

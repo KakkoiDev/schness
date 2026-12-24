@@ -1,7 +1,6 @@
-// Bumped whenever anything in SHELL changes. The fetch handler below no longer
-// depends on remembering to do it — it revalidates in the background — but a
-// bump is still the only thing that refreshes every client on the same visit.
-const CACHE = 'schness-v152';
+// One cache is one release: every file in SHELL, exactly as deployed together. The number is
+// raised by hand; the letters are a hash of those files, and test/shell.test.js says what it must be.
+const CACHE = 'schness-v153-699cd290';
 const SHELL = [
   './',
   './index.html',
@@ -33,6 +32,7 @@ const SHELL = [
   './assets/pieces/bN.svg',
   './src/main.js', './src/match.js',
   './src/lobby.js',
+  './src/update.js',
   './src/lobby-board.js',
   './src/tutorial.js',
   './src/rules.js',
@@ -104,8 +104,10 @@ const SHELL = [
   './vendor/p2p-core/vendor/trystero/src/utils.js',
 ];
 
+// 'reload' goes past the browser's own copies, which may be up to ten minutes older than the release.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  const files = SHELL.map((path) => new Request(path, { cache: 'reload' }));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(files)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -118,31 +120,11 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  if (event.request.mode === 'navigate') {
-    const fallback = url.pathname.endsWith('/game.html') ? './game.html'
-      : url.pathname.endsWith('/watch.html') ? './watch.html'
-        : url.pathname.endsWith('/variants.html') ? './variants.html'
-        : url.pathname.endsWith('/library.html') ? './library.html'
-          : url.pathname.endsWith('/puzzles.html') ? './puzzles.html' : './index.html';
-    event.respondWith(fetch(event.request).catch(() => caches.match(fallback)));
-    return;
-  }
-  event.respondWith(caches.match(event.request).then((cached) => {
-    // Stale-while-revalidate. Cache-first alone meant that a deploy which did
-    // not bump CACHE was invisible: sw.js was byte-identical, so no update
-    // ever installed, and every returning player kept the old shell forever.
-    // Now the cached copy still answers immediately — offline included — and
-    // the next visit has the new one.
-    const network = fetch(event.request).then((response) => {
-      if (response.ok && response.type === 'basic') {
-        const copy = response.clone();
-        caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-      }
-      return response;
-    });
-    if (!cached) return network;
-    event.waitUntil(network.catch(() => { /* offline: the cached copy stands */ }));
-    return cached;
-  }));
+  // The page and its scripts come from the same release. A page from the network with scripts from
+  // the cache is how a deploy once left returning players with an empty board.
+  const name = url.pathname.slice(new URL(self.registration.scope).pathname.length);
+  const wanted = event.request.mode === 'navigate' ? `./${name}` : event.request;
+  event.respondWith(caches.open(CACHE).then((cache) => cache.match(wanted))
+    .then((cached) => cached ?? fetch(event.request))
+    .catch((error) => (event.request.mode === 'navigate' ? caches.match('./index.html') : Promise.reject(error))));
 });
-

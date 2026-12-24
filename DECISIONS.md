@@ -41,7 +41,7 @@ Four documents, deliberately separate:
 |---|---|---|
 | **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `turn-line` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
-| **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `table-ui` `pace` `board-ui` `pictures` `carry` `motion` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
+| **DOM glue** | `update` `main` `lobby` `lobby-board` `tutorial` `table-ui` `pace` `board-ui` `pictures` `carry` `motion` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
 The piece under the pointer has one owner too: `carry.js` drags it, and lets a chosen piece or an
 unplaced king follow the mouse. Boards call its `refresh()` at the end of every render.
@@ -124,12 +124,22 @@ Each is guarded. If you are about to break one, the test will tell you, and the 
 
 ### The service worker must let a deploy through
 
-`sw.js` caches the whole shell and serves it cache-first. The cache only refreshes when `CACHE`
-changes, because that is what makes the file differ and triggers a worker update.
+One cache is one release. `sw.js` stores every file in `SHELL` as deployed together and answers with
+those files only, pages included. Nothing is added to a cache after it is installed.
 
-- **Bump `CACHE` in the same commit as any change to a file listed in `SHELL`.** Six deploys once
-  shipped to production and reached nobody, because `CACHE` sat unchanged and no update ever
-  installed. Players kept a build that was hours old and there was no signal anywhere.
+- **Bump `CACHE` in the same commit as any change to a file listed in `SHELL`.** Its last eight letters
+  are a hash of those files; `test/shell.test.js` fails and prints the line to write. Six deploys once
+  shipped to production and reached nobody, because `CACHE` sat unchanged.
+- **Pages must not come from the network while scripts come from the cache.** They did until v153: a
+  returning player got the new page with the old scripts, and home showed an empty board. Refilling the
+  cache through the browser's own ten-minute copies then kept it broken on later visits, so the install
+  fetches with `cache: 'reload'`.
+- **`src/update.js` is a classic script, first in every head, and imports nothing.** It reloads the page
+  once a new release is installed, unless the visitor has started something; a match is reloaded only if
+  it is broken. When modules do not link, it is the only code still running. `e2e/update.spec.js` deploys
+  over v152 and over the current worker.
+- Locally the same worker serves you the old files until `CACHE` changes: tick "Bypass for network" in
+  the browser's developer tools.
 - **`CACHE` is the only cache-busting number.** There used to be 31 more: `styles.css?v=74` against
   `ui.css?v=84` against `rules-modal.js?v=84`, every file on its own hand-maintained count. Bumping
   one and forgetting another shipped a returning visitor new CSS against an old module — a bug that
@@ -1445,3 +1455,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: Home is on the game table with three pictures of the rules; each game on the Variants page shows a turn before and after; the library opens with three picks; one switch covers all four sounds and each can be heard before it is turned on.
 - 2026-12-24: The arena and its editor are on the game table. The position dialog is gone: the board you edit is the board you play on. The turn line replaced the arena's eyebrow, status, Pause, Live and Branch controls.
 - 2026-12-24: Replay and the rules lessons are on the game table, so every board on the site is. Replay names turns, not plies, and lists a turn's actions together. A dock's step buttons replace the rail's wherever there is a dock. The rules left by the old arena, replay, position and rules layouts are out of `styles.css` and `ui.css` (70 KB to 49 KB); every element's computed style was the same before and after on six pages, three window sizes and both themes. CACHE v152.
+- 2026-12-24: A deploy no longer breaks the page for returning players. Pages and scripts come from one cache, installed past the browser's own copies, and `update.js` moves an idle or broken page to it. Rejected: network-first scripts, which cost a request per module on every visit. CACHE v153.
