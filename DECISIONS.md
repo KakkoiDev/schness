@@ -755,7 +755,9 @@ One place says what to do, what happened and what is being asked, and holds the 
 is, check, a refused drop, a draw or undo offer, resigning, a lost connection, a stopped bot, the
 result. `turn-line.js` has the words for a game in progress, `outcomeSummary` the words for a finished
 one, `question()` in `main.js` what must be settled first. **Nothing covers the board or pushes it.**
-The line has a fixed height, so its words cannot move the board. Before this the result covered the
+The line has a fixed height, so its words cannot move the board. Below 900px the filled
+box (`ask`, `end`) is as wide as the window, not the board: a short window narrows the board, and words
+wrapped to that width are cut by the fixed height. `e2e/game-table.spec.js` measures the longest ones. Before this the result covered the
 mated king, and a draw offer arrived only inside a closed chat, where a phone showed nothing.
 
 It is a live region, which is how an ending is read out; focus does not move. `setText` writes only what
@@ -1456,3 +1458,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: The arena and its editor are on the game table. The position dialog is gone: the board you edit is the board you play on. The turn line replaced the arena's eyebrow, status, Pause, Live and Branch controls.
 - 2026-12-24: Replay and the rules lessons are on the game table, so every board on the site is. Replay names turns, not plies, and lists a turn's actions together. A dock's step buttons replace the rail's wherever there is a dock. The rules left by the old arena, replay, position and rules layouts are out of `styles.css` and `ui.css` (70 KB to 49 KB); every element's computed style was the same before and after on six pages, three window sizes and both themes. CACHE v152.
 - 2026-12-24: A deploy no longer breaks the page for returning players. Pages and scripts come from one cache, installed past the browser's own copies, and `update.js` moves an idle or broken page to it. Rejected: network-first scripts, which cost a request per module on every visit. CACHE v153.
+- 2026-12-24: A result on a phone is no longer cut at the top and bottom. The browser's own bars leave about 660px of height, the board narrows to fit, and the filled turn line narrowed with it. It now keeps the window's width. Rejected: a taller line, which takes the height from the board. CACHE v154.

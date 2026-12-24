@@ -8,6 +8,21 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — A result cut in half on a phone
+
+**Question.** The owner lost on home and the black box showed half of "You lose by checkmate". Why, when
+every size was measured?
+
+**Evidence.** The sizes measured were whole screens. With the browser's bars, a 412px phone has about 660px
+of height; the board narrows to fit, the box narrowed with it, and three lines or more did not fit 56px.
+The tests also measured the box, never the words in it.
+
+**Alternatives.** (1) A taller line: takes the height from the board. (2) Smaller words: still wraps.
+(3) Below 900px, a filled box as wide as the window. Chose 3. A short desktop window has a rail in the way,
+so there the words are smaller and the detail is one line.
+
+**Next.** Measure new layouts at a phone's height with the browser's bars showing.
+
 ## 2026-12-24 — An empty board after a deploy
 
 **Question.** The owner opened schness.com after v152 and home had no squares. A new visitor saw nothing wrong.

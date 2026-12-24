@@ -181,3 +181,44 @@ test('a puzzle fits the window with its buttons at every size, and answering mov
   expect(await box(page, '#puzzle-board')).toEqual(before);
   await expect(page.locator('[data-do="next"]').filter({ visible: true })).toBeFocused();
 });
+
+// A browser's own bars shorten a phone's window, and the board narrows with it: 412x664 left a result 120px of words.
+const SHORT = [[412, 664], [390, 600], [360, 560], [768, 600], [1024, 600], [900, 560]];
+const FILLED = [
+  ['end', 'You lose by checkmate', 'Your king ran out of squares on a1.', ['Play again']],
+  ['end', 'You lose by checkmate', 'Your king ran out of squares on a1. A deployment on b2 would have blocked it.', ['Play again']],
+  ['end', 'You win by checkmate', 'The deployed bishop on b2 closed off the last square. 12 moves, 4 deployments.', ['Play again']],
+  ['end', 'Draw', 'The same position came up three times.', ['Play again']],
+  ['end', 'チェックメイトで負けました', 'キングの逃げ場がなくなりました。棋譜を戻って防ぎ方を確認できます。', ['もう一度対局']],
+  ['ask', 'The bot stopped', 'Your game is safe. Nothing was lost.', ['Try again']],
+  ['ask', 'Resign this game?', '', ['Keep playing', 'Resign']],
+  ['ask', 'Opponent offers a draw', 'The game goes on until you answer.', ['Decline', 'Accept']],
+  ['ask', 'You can claim the win', 'They did not come back in time.', ['Claim the win']],
+];
+test('a filled turn line never cuts through its words at any size', async ({ page }) => {
+  await page.goto(GAME);
+  await expect(page.locator('#board .square.placement')).toHaveCount(4);
+  const cut = [];
+  for (const [width, height] of [...SIZES, ...SHORT]) {
+    await page.setViewportSize({ width, height });
+    for (const message of FILLED) {
+      const problem = await page.evaluate(([tone, title, more, labels]) => {
+        const card = document.querySelector('#turn-card'), actions = document.querySelector('#turn-actions');
+        card.dataset.tone = tone;
+        document.querySelector('#turn-title').textContent = title;
+        const detail = document.querySelector('#turn-detail');
+        detail.textContent = more;
+        actions.hidden = false;
+        actions.replaceChildren(...labels.map((label) => Object.assign(document.createElement('button'), { className: 'btn', textContent: label })));
+        const outer = card.getBoundingClientRect(), words = card.querySelector('.turn-words').getBoundingClientRect();
+        const last = actions.lastChild.getBoundingClientRect();
+        const over = Math.max(outer.top - words.top, words.bottom - outer.bottom, last.right - outer.right, outer.right - innerWidth, -outer.left);
+        // A long detail may end in an ellipsis. A short one on a phone is read whole.
+        const clamped = innerWidth < 900 && more.length < 40 && !/[ぁ-ん]/.test(more) && detail.scrollHeight - detail.clientHeight > 1;
+        return over > 0.5 || clamped ? `over ${over.toFixed(1)} clamped ${clamped} card ${outer.width}x${outer.height}` : null;
+      }, message);
+      if (problem) cut.push(`${width}x${height} ${message[1]} / ${message[2]}: ${problem}`);
+    }
+  }
+  expect(cut).toEqual([]);
+});

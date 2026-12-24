@@ -27,7 +27,7 @@
 /* Where there is no table yet, there is one card. */
 .gm:has(> .network-card:not([hidden])) { display:block; }
 .gm > .network-card { margin-inline:auto; }
-.gt { position:relative; display:grid; grid-template-rows:var(--turn) var(--strip) auto var(--strip); row-gap:var(--gap); width:var(--w); }
+.gt { position:relative; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:var(--turn) var(--strip) auto var(--strip); row-gap:var(--gap); width:var(--w); }
 .gt .board-frame { position:relative; width:var(--w); max-width:none; margin:0; }
 
 .turn { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; overflow:hidden; border-radius:var(--radius-control); }
@@ -136,7 +136,13 @@
   .gm { --dock:0px; grid-template-columns:auto minmax(0,1fr); column-gap:clamp(28px, 4vw, 56px); }
   .rail { height:calc(var(--turn) + 2*var(--strip) + var(--w) + 3*var(--gap)); overflow-y:auto; }
 }
-@media (min-width:900px) and (max-height:800px) { .gm { --turn:56px; --strip:56px; --tile:48px; } .rail { gap:14px; } }
+@media (min-width:900px) and (max-height:800px) { .gm { --turn:56px; --strip:56px; --tile:48px; } .turn-title { font-size:var(--text-md); } .turn-more { font-size:var(--text-xs); } .rail { gap:14px; } }
+/* The rail is in the way of a wider box here, so a title may take two lines and the detail one. */
+@media (min-width:900px) and (min-height:521px) and (max-height:640px) {
+  .turn-more { -webkit-line-clamp:1; }
+  .turn[data-tone="ask"]:has(.btn + .btn) .turn-title { font-size:var(--text-sm); }
+  .turn[data-tone="ask"]:has(.btn + .btn) .turn-more { display:none; }
+}
 
 /* Tall: phone and upright tablet. The rail becomes a sheet behind the dock. */
 @media (max-width:899px) and (min-height:521px) {
@@ -144,6 +150,8 @@
   .dock { display:flex; gap:8px; align-items:center; width:var(--w); height:var(--dock); }
   .dock .btn { flex:1 1 0; min-width:0; overflow:hidden; padding-inline:8px; text-overflow:ellipsis; white-space:nowrap; }
   #dock-talk { flex-grow:1.6; }
+  /* A short window narrows the board. The filled box keeps the window's width, or its words wrap out of its fixed height. */
+  .gt > .turn[data-tone="ask"], .gt > .turn[data-tone="end"] { justify-self:center; box-sizing:border-box; width:min(37rem, 100vw - 2*var(--gutter)); }
   .rail { display:none; }
   /* A puzzle's rail has nothing to hide: it follows the table. */
   .rail[data-flow] { display:flex; width:var(--w); padding:24px 0 48px; }
@@ -181,6 +189,7 @@
 @media (max-width:374px) {
   .gm { --turn:52px; --strip:50px; --tile:44px; --dock:54px; }
   .gp .turn .btn { padding-inline:10px; }
+  .turn[data-tone="ask"] .turn-title, .turn[data-tone="end"] .turn-title { font-size:var(--text-sm); }
   .gp .gh .btn { padding:0 5px; }
   .gp:not(:has(.gh-room)) .gh .site-nav a { padding:0 3px; }
 }
