@@ -19,11 +19,12 @@ const BOARDS = [
   } },
 ];
 
-const centre = async (locator) => {
-  await locator.scrollIntoViewIfNeeded();
-  const box = await locator.boundingBox();
+// One step in the page: a render between two calls replaces the reserve buttons.
+const centre = (locator) => locator.evaluate((element) => {
+  element.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  const box = element.getBoundingClientRect();
   return [box.x + box.width / 2, box.y + box.height / 2];
-};
+});
 const ghost = (page) => page.locator('.drag-ghost');
 
 for (const { name, path, board, reserve, open } of BOARDS) {
@@ -113,3 +114,44 @@ test('a tap leaves no piece hanging over the board', async ({ page }, testInfo) 
   await expect(piece).toHaveClass(/selected/);
   await expect(ghost(page)).toHaveCount(0);
 });
+
+for (const { name, path, board, reserve, open } of BOARDS) {
+  test(`${name}: pressing a piece shows its moves before it is moved or let go`, async ({ page }, testInfo) => {
+    await page.goto(path);
+    await open?.(page);
+    await page.locator(`${board} .square.placement`).first().click();
+    const pieces = page.locator(`${reserve} button`);
+    await expect(pieces.first()).toBeEnabled({ timeout: 15_000 });
+    const targets = page.locator(`${board} .square.target`);
+    await expect(targets).toHaveCount(0);
+
+    const touch = testInfo.project.name === 'mobile' && await page.context().newCDPSession(page);
+    const press = async ([x, y]) => {
+      if (touch) return touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await page.mouse.move(x, y);
+      return page.mouse.down();
+    };
+    const release = () => touch
+      ? touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      : page.mouse.up();
+
+    // From the reserve, then from the board, which also replaces the first choice.
+    for (const piece of [pieces.first(), page.locator(`${board} .square:has(.piece-white.piece-king)`)]) {
+      await press(await centre(piece));
+      await expect(piece).toHaveClass(/selected/);
+      await expect(targets).not.toHaveCount(0);
+      await release();
+      // Letting go keeps the choice: the click that follows must not undo it.
+      await page.waitForTimeout(400);
+      await expect(piece).toHaveClass(/selected/);
+    }
+
+    // A second press on a chosen reserve piece still puts it back.
+    await press(await centre(pieces.first()));
+    await release();
+    await page.waitForTimeout(400);
+    await press(await centre(pieces.first()));
+    await release();
+    await expect(targets).toHaveCount(0);
+  });
+}
