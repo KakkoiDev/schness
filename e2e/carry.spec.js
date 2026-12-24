@@ -155,3 +155,13 @@ for (const { name, path, board, reserve, open } of BOARDS) {
     await expect(targets).toHaveCount(0);
   });
 }
+
+test('the arena does not swap the reserve under a player who is about to press it', async ({ page }) => {
+  await page.goto('/watch.html');
+  await page.locator('#watch-board .square.placement').first().click();
+  const piece = page.locator('#white-reserve button').first();
+  await expect(piece).toBeEnabled({ timeout: 15_000 });
+  const button = await piece.elementHandle();
+  await page.waitForTimeout(1000);
+  expect(await button.evaluate((element) => element.isConnected)).toBe(true);
+});
