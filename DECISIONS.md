@@ -32,7 +32,7 @@ Four documents, deliberately separate:
 - **`game.html` + `src/main.js`** — one match. Everything about playing lives here.
 - **`watch.html` + `src/watch-ui.js`** — an AI-vs-AI spectator. It keeps at most ten worker-computed
   moves ahead of the displayed position; advancing consumes one and triggers one replacement.
-- **`variants.html` + `src/variants-ui.js`** — every ruleset with its rules and
+- **`variants.html` + `src/variants-ui.js`** — the lab, linked from nowhere: every ruleset with its rules and
   measured results, each with a link into the arena and a link to an online invitation.
 
 `src/` splits into three layers, and the split is the main thing to preserve:
@@ -485,7 +485,7 @@ The header used to carry brand · theme · Install · Rules — not one destinat
 was added in the design pass carried three: Bot arena, Library, Puzzles. Starting a game against a
 person was reachable from the lobby and nowhere else, which made a primary thing a side door.
 
-Ship: **Play online · Bot arena · Variants · Puzzles · Library**, as links, on all six pages, with
+Ship: **Play online · Bot arena · Puzzles · Library**, as links, on all six pages, with
 `aria-current="page"` on the one you are on.
 
 - **There is no bare "Play".** It shipped for one release and earned nothing: from the lobby it
@@ -496,12 +496,14 @@ Ship: **Play online · Bot arena · Variants · Puzzles · Library**, as links, 
   the link navigates to `./index.html#online` and `lobby.js` opens the dialog from the hash; on the
   lobby it opens in place, with no navigation. Closing it takes the hash back off, so a refresh
   does not reopen a dialog nobody asked for.
-- **Variants is a destination because a menu in the arena was not findable.** Double time shipped as
-  one of forty options in that menu, and its own author could not find it (2026-12-24).
-- Measured at 390, 360 and 320px in both languages: the document never scrolls sideways. All five
-  destinations fit on one row at 390px; at 360px the last is cut by up to 14px and at 320px by up to
-  54px, and the nav itself scrolls, which is what `overflow-x: auto` on it is for. A sixth
-  destination does not fit. Japanese uses the short 変則 and パズル here for that reason.
+- **Variants is not a destination.** Players see one game, Double time, and no page names it. `variants.html` is the
+  lab: nothing links to it, and it asks search engines not to list it. Variant menus, names and results carry
+  `data-lab hidden`; `openLab()` shows them only when the link names another variant (`labVariant()` in
+  `variant-catalog.js`), so every old match link and `?variant=` link still works. Do not add an ungated one:
+  `test/variant-catalog.test.js` and `e2e/find-your-way.spec.js` look for them.
+- Measured at 390, 360 and 320px in both languages: the document never scrolls sideways. Five
+  destinations fitted on one row at 390px and a sixth did not; the nav itself scrolls, which is what
+  `overflow-x: auto` on it is for. Japanese uses the short パズル here for that reason.
 - **The game page is the exception on a phone.** Its nav is clipped to 1px — present for a screen
   reader and the keyboard, invisible on screen — because during a match the board keeps the screen.
   So Online is reachable from all six pages, but on one of them, on a phone, not by tapping. The
@@ -1482,3 +1484,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: Double time keeps quiet drops. Letting a drop give check is even from random openings (White 50 to 53% over 4,600 games) but gives Black about two games in three once kings are placed well (`scripts/measure-king-starts.js`), halves the game to about 20 actions, ends six games in ten with a dropped piece, and swings between 30% and 51% for White when bots choose their openings. `scripts/measure-drop-checks.js` repeats it.
 - 2026-12-24: Home's board and pieces show with the HTML itself. Putting them in the page (v156) still left them waiting for 300 KB of style sheets. Rejected: inlining every sheet, which would triple the page, and `unsafe-inline`. CACHE v157.
 - 2026-12-24: The turn line's words never overflow in a wide font: a detail with no room wraps out of sight. CI's font found this; the sandbox's did not. The test now measures each size in a wide font too. CACHE v158.
+- 2026-12-24: Variants are hidden from players and kept for testing, at the owner's request. This replaces the Variants destination and home card of the same day. Rejected: deleting them, which would break shared links and the experiments, and a hidden switch, which is one more state to test. CACHE v159.

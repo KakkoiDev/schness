@@ -16,12 +16,9 @@ async function onlyPuzzle(page, wanted, variant = 'canonical') {
   const file = variant === 'canonical' ? 'puzzles.json' : `${variant}-puzzles.json`;
   const corpus = JSON.parse(await readFile(new URL(`../data/${file}`, import.meta.url), 'utf8'));
   const puzzle = corpus.puzzles.find(wanted);
-  await page.addInitScript((id) => {
-    localStorage.clear();
-    if (id === 'canonical') localStorage.setItem('schness-puzzle-settings', JSON.stringify({ variant: id }));
-  }, variant);
+  await page.addInitScript(() => localStorage.clear());
   await page.route(`**/data/${file}`, (route) => route.fulfill({ json: { ...corpus, puzzles: [puzzle] } }));
-  await page.goto('/puzzles.html');
+  await page.goto(`/puzzles.html?variant=${variant}`);
   await expect(page.locator('#puzzle-name')).toHaveText(`Puzzle ${puzzle.id}`, { timeout: 15_000 });
   const move = async (from, to) => {
     await page.locator(`#puzzle-board [data-square="${from}"]`).click();

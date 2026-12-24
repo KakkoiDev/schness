@@ -13,7 +13,7 @@ import { applyActionMessage, makeActionMessage, outcomeSummary } from './game-me
 import { chosenActions, forgetMatch, loadMatch, matchRecord, parseMatchRecord, playOn, reconcileActions, replayActions, saveMatch, startGame } from './match.js';
 import { createGameId, gameRoute, gameUrl, matchSeed } from './navigation.js';
 import { variantHref } from './variant-catalog.js';
-import { VARIANT_LABELS, description, variantRules } from './variants.js';
+import { DEFAULT_VARIANT, VARIANT_LABELS, description, variantRules } from './variants.js';
 import { createChatMessage, parseChatMessage } from './chat.js';
 import {
   MEDIA_REASONS, connectionSummary, nextDegradation, onAirLabel, onAirTitle,
@@ -400,10 +400,12 @@ function playBotInstead() {
 
 /** Both players read what they are about to play: on the waiting card, then beside the board. */
 function showVariantRules() {
-  document.querySelector('#room-name').textContent = VARIANT_LABELS[variant];
+  // The game everyone plays needs no name.
+  const name = variant === DEFAULT_VARIANT ? null : VARIANT_LABELS[variant];
+  document.querySelector('#room-name').textContent = name ?? '';
   for (const element of document.querySelectorAll('[data-variant-rules]')) {
     element.hidden = false;
-    element.querySelector('[data-variant-name]').textContent = VARIANT_LABELS[variant];
+    element.querySelector('[data-variant-name]').textContent = name ?? 'How to play';
   }
   for (const text of document.querySelectorAll('[data-variant-text]')) text.textContent = description(variantRules(variant));
 }

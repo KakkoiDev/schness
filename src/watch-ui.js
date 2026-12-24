@@ -20,6 +20,7 @@ import { moveCell, moveRows, renderPips, renderTurnLine, scrollToCurrent, setTex
 import { BOT_LOADING, pipMarks, turnWords } from './turn-line.js';
 import { resultLabel, sideName } from './watch.js';
 import { variantOptions, variantResults } from './variant-picker.js';
+import { openLab } from './variant-catalog.js';
 
 initTheme();
 initI18n();
@@ -69,6 +70,7 @@ let analyzedPosition = null;
 
 const imported = loadImportedPosition();
 if (imported) { timeline = [imported.position]; chosenVariant = variantChoice = imported.variant; }
+if (variantChoice !== DEFAULT_VARIANT) openLab();
 
 const carry = createCarry({
   board,

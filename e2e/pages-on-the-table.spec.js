@@ -37,7 +37,7 @@ test('the library leads with three Double time games and opens them', async ({ p
   await picks.first().click();
   await expect(page.locator('#replay-title')).toHaveText('Game #32');
   await page.locator('#replay-close').click();
-  await page.locator('#library-variant').selectOption('canonical');
+  await page.goto('/library.html?variant=canonical');
   await expect(page.locator('#picks')).toBeHidden();
 });
 

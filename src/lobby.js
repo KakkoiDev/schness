@@ -4,7 +4,7 @@ import { initTheme } from './theme.js';
 import { initLobbyBoard } from './lobby-board.js';
 import { initI18n } from './i18n.js';
 import { variantOptions, variantResults } from './variant-picker.js';
-import { variantHref } from './variant-catalog.js';
+import { labVariant, openLab, variantHref } from './variant-catalog.js';
 import { DEFAULT_VARIANT, description, variantRules } from './variants.js';
 
 initTheme();
@@ -22,8 +22,9 @@ let installPrompt = null;
 const onlineSetup = document.querySelector('#online-setup');
 const onlineVariant = document.querySelector('#online-variant');
 onlineVariant.append(...variantOptions());
-const invited = new URLSearchParams(location.search).get('variant');
+const invited = labVariant(location.search);
 onlineVariant.value = variantRules(invited) ? invited : DEFAULT_VARIANT;
+if (invited) openLab();
 onlineVariant.addEventListener('change', showOnlineVariant);
 showOnlineVariant();
 function showOnlineVariant() {

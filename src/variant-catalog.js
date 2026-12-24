@@ -1,3 +1,5 @@
+import { DEFAULT_VARIANT, variantRules } from './variants.js';
+
 // How players browse the rulesets in `variants.js`: families, in the order they are offered.
 export const VARIANT_FAMILIES = Object.freeze([
   { id: 'games', title: 'Games', blurb: 'The same pieces and board, a different game.',
@@ -28,4 +30,14 @@ export function variantHref(id) {
 /** Opens the invitation dialog with this variant chosen. */
 export function inviteHref(id) {
   return `./index.html?variant=${id}#online`;
+}
+
+/** The variant a link asks for, if it is not the game everyone plays. Only such a link shows a page's `data-lab` parts. */
+export function labVariant(search) {
+  const id = new URLSearchParams(search).get('variant');
+  return id !== DEFAULT_VARIANT && (id === 'random' || variantRules(id)) ? id : null;
+}
+
+export function openLab() {
+  for (const part of document.querySelectorAll('[data-lab]')) part.hidden = false;
 }

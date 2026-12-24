@@ -8,6 +8,18 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — One game for players, a lab for us
+
+**Question.** The owner wants a mainstream experience: hide every variant, keep them for testing.
+
+**Decision.** No page names, offers or links to a variant. The lab stays at `variants.html`, and a link that names a
+variant brings its page's variant controls back. "Double time" is now an internal name.
+
+**Rejected.** Deleting them: shared links would break and experiments would lose their boards. A saved "tester"
+switch: it hides which rules a page is playing, where a link shows it.
+
+**Next.** Whatever wins in the lab replaces the one game. It does not become a second one.
+
 ## 2026-12-24 — Is the faster Double time fair?
 
 **Question.** The owner likes the short game that checking drops give. Random openings called it even. Is it even

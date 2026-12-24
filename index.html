@@ -167,7 +167,7 @@ body .btn[data-variant="ghost"]{border-color: transparent;background: none}
   <main>
     <header class="gh">
       <a class="brand" href="./" aria-label="Schness home"><svg class="brand-glyph" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="var(--ink)" d="M14 0H6A4 4 0 0 0 2 4V6A4 4 0 0 0 6 10H8V6H6V4H14Z"/><path fill="var(--accent)" d="M2 16H10A4 4 0 0 0 14 12V10A4 4 0 0 0 10 6H8V10H10V12H2Z"/></svg><span class="brand-word">Schness</span></a>
-      <nav class="site-nav" aria-label="Schness"><a href="./index.html#online" data-online-link>Play online</a><a href="./watch.html">Bot arena</a><a href="./variants.html">Variants</a><a href="./puzzles.html">Puzzles</a><a href="./library.html">Library</a></nav>
+      <nav class="site-nav" aria-label="Schness"><a href="./index.html#online" data-online-link>Play online</a><a href="./watch.html">Bot arena</a><a href="./puzzles.html">Puzzles</a><a href="./library.html">Library</a></nav>
       <div class="header-actions">
         <button class="text-button rules-button btn" type="button" data-open-rules data-variant="ghost">Rules</button>
         <button class="text-button theme-button btn" type="button" data-theme-toggle aria-label="Switch to dark mode" data-variant="ghost">Dark</button>
@@ -209,7 +209,6 @@ body .btn[data-variant="ghost"]{border-color: transparent;background: none}
         <div id="facts" class="facts"></div>
         <div class="choices">
           <button id="play-online" class="btn" type="button" data-variant="ghost"><strong>Play a friend</strong><small>Send a link. No sign-up.</small></button>
-          <a id="choose-variant" href="./variants.html"><strong>Choose a variant</strong><small>Same board, different rules.</small></a>
         </div>
         <p class="links"><button class="textlink btn" type="button" data-open-rules data-variant="ghost">Learn the rules</button><a id="solve-puzzles" class="textlink" href="./puzzles.html">Puzzles</a><a id="browse-games" class="textlink" href="./library.html">Recorded games</a><a id="bot-arena" class="textlink" href="./watch.html">Open in the arena</a></p>
       </div>
@@ -218,9 +217,9 @@ body .btn[data-variant="ghost"]{border-color: transparent;background: none}
     <dialog id="online-setup" class="online-setup" aria-labelledby="online-setup-title">
       <form id="online-setup-form">
         <div class="replay-head"><div><p class="eyebrow">Online match</p><h2 id="online-setup-title">Set up your match</h2></div><button id="online-setup-close" class="dialog-close btn" type="button" aria-label="Close online setup" data-variant="ghost">✕</button></div>
-        <label class="variant-choice" for="online-variant"><span>Game variant</span><select id="online-variant" name="variant" class="select"></select></label>
+        <label class="variant-choice" for="online-variant" data-lab hidden><span>Game variant</span><select id="online-variant" name="variant" class="select"></select></label>
         <p id="online-variant-rules" class="variant-description" role="status"></p>
-        <div id="online-variant-results"></div>
+        <div id="online-variant-results" data-lab hidden></div>
         <fieldset class="clock-choice">
           <legend>Time per player</legend>
           <div class="segmented">

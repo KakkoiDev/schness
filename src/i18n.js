@@ -284,7 +284,7 @@ const JA = new Map(Object.entries({
   'Two actions a turn': '1手番に2回行動', 'Play a friend': '友達と対局',
   'Send a link. No sign-up.': 'リンクを送るだけ。登録不要。', 'Same board, different rules.': '同じ盤で、違うルール。',
   'Recorded games': '棋譜', 'Open in the arena': 'アリーナで開く',
-  'Pick a game': 'ルールを選ぶ', 'Everyone starts with Double time. Play the bot, or invite a friend.': 'はじめての方は二手指しから。ボットと対局するか、友達を招待できます。',
+  'Variant lab': '変則ルール実験室', 'Variant lab · Schness': '変則ルール実験室 · Schness', 'Rules we are testing. No other page links here.': 'テスト中のルールです。ほかのページからのリンクはありません。', 'Classic games': 'クラシックの棋譜', 'Classic puzzles': 'クラシックの詰めパズル',
   'More rules to try': 'その他のルール', 'How we know who is favoured': '有利・不利の調べ方', 'Before': '前', 'After': '後',
   'Offline': 'オフライン',
   'Not connected': '未接続',

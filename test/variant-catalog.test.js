@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { TAGLINES, VARIANT_FAMILIES, variantHref } from '../src/variant-catalog.js';
+import { TAGLINES, VARIANT_FAMILIES, labVariant, variantHref } from '../src/variant-catalog.js';
 import { HOUSE_VARIANTS, VARIANT_IDS, VARIANT_LABELS, description, variantRules } from '../src/variants.js';
 import { translateText } from '../src/i18n.js';
 
@@ -33,11 +33,24 @@ test('a rule description is written for a player', () => {
   }
 });
 
-test('all six pages carry the same destinations, Variants included', async () => {
+test('only a link that names another variant opens the lab', () => {
+  for (const search of ['', '?variant=double-time', '?variant=nonsense', '?variant=double-time&seed=4', '?position=library']) assert.equal(labVariant(search), null, search);
+  for (const id of ['canonical', 'turncoat', 'random']) assert.equal(labVariant(`?variant=${id}`), id);
+});
+
+test('no page but the lab links to the lab, or shows a variant menu before a script opens it', async () => {
+  for (const page of PAGES.filter((name) => name !== 'variants.html')) {
+    const html = await read(page);
+    for (const [link] of html.matchAll(/<a [^>]*variants\.html[^>]*>/g)) assert.match(link, /data-lab hidden/, page);
+    for (const [, label] of html.matchAll(/(<label[^>]*>)(?:(?!<\/label>)[\s\S])*?<select id="[a-z]+-variant"/g)) assert.match(label, /data-lab hidden/, page);
+  }
+});
+
+test('all six pages carry the same destinations', async () => {
   for (const page of PAGES) {
     const nav = (await read(page)).match(/<nav class="site-nav"[\s\S]*?<\/nav>/)[0];
     assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(([, href]) => href),
-      ['./index.html#online', './watch.html', './variants.html', './puzzles.html', './library.html'], page);
+      ['./index.html#online', './watch.html', './puzzles.html', './library.html'], page);
   }
 });
 
