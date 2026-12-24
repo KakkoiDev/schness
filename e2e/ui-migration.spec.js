@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { closeRules, openLesson, stepping } from './rules-dialog.js';
+import { closeRules } from './rules-dialog.js';
 
 for (const language of ['en', 'ja']) {
   for (const theme of ['light', 'dark']) {
@@ -38,7 +38,7 @@ test('arena selects have inset arrows and reserves clear the board', async ({ pa
   const style = await select.evaluate(el => ({ padding: parseFloat(getComputedStyle(el).paddingRight), position: getComputedStyle(el).backgroundPosition }));
   expect(style.padding).toBeGreaterThanOrEqual(40);
   expect(style.position).toContain('16px');
-  const spacing = await page.locator('.gt').evaluate(el => {
+  const spacing = await page.locator('main .gt').evaluate(el => {
     const seats = el.querySelectorAll('.strip .bank');
     const board = el.querySelector('.board-frame').getBoundingClientRect();
     return { top: board.top - seats[0].getBoundingClientRect().bottom, bottom: seats[1].getBoundingClientRect().top - board.bottom };
@@ -76,18 +76,9 @@ test('Rules is available everywhere with an interactive board inside the modal',
     await expect(page.locator('#rules-dialog')).toBeVisible();
     await expect(page.locator('#rules-dialog #demo-board')).toBeVisible();
     await expect(page.locator('#rules-dialog .coordinate-option')).toHaveCount(0);
-    // It opens on rule 1's lesson now — the geometry, with both kings on the
-    // board and the square names showing — so there is nothing to place yet.
-    await expect(page.locator('#rules-dialog #demo-board .piece')).toHaveCount(2);
-    await expect(page.locator('#rules-demo')).toHaveAttribute('data-coordinates', 'true');
-    for (const [lesson, heading] of [['board', 'The board is 4 × 4'], ['kings', 'Kings go down first'],
-      ['deploy', 'Two actions every turn'], ['capture', 'You keep what you capture']]) {
-      await expect(page.locator('.rules-list li').filter({ has: page.locator(`[data-lesson="${lesson}"]`) })).toContainText(heading);
-    }
-    await openLesson(page, 'kings');
-    await expect(page.locator('#rules-dialog #demo-board .square.placement')).toHaveCount(4);
+    await expect(page.locator('#demo-board .square.placement')).toHaveCount(4);
     await page.locator('#demo-board .square.placement').first().click();
-    await expect(page.locator('#demo-board .piece-black')).toHaveCount(1, { timeout: 10000 });
+    await expect(page.locator('#demo-instruction')).toHaveText('Good.');
     await closeRules(page);
     await expect(page.locator('#rules-dialog')).not.toBeVisible();
   }
@@ -204,45 +195,6 @@ test('every page heading names the page, not the site', async ({ page }) => {
   }
 });
 
-test('the rules dialog opens at the top with the board it teaches whole', async ({ page }) => {
-  for (const path of PAGES) {
-    await page.goto(path);
-    await page.locator('header [data-open-rules]').click();
-    await expect(page.locator('#rules-dialog')).toBeVisible();
-    // The first thing a new visitor saw was rule 2's heading clipped at the
-    // top and the demo board cut off at the bottom: the dialog handed itself
-    // over scrolled to the middle of itself.
-    const fit = await page.evaluate(() => {
-      const body = document.querySelector('#rules-dialog .dialog-body');
-      const board = document.querySelector('#demo-board').getBoundingClientRect();
-      const view = body.getBoundingClientRect();
-      return { scrollTop: body.scrollTop, top: board.top - view.top, bottom: view.bottom - board.bottom };
-    });
-    expect(fit.scrollTop, `${path} opens scrolled`).toBe(0);
-    if (page.viewportSize().width > 760) {
-      // Two columns: the rules read on the left while the board they teach is
-      // whole on the right. On a phone there is one column and no width for
-      // both, so the rules come first and the board is a scroll away.
-      expect(fit.top, `${path} demo board clipped at the top`).toBeGreaterThanOrEqual(-1);
-      expect(fit.bottom, `${path} demo board cut off at the bottom`).toBeGreaterThanOrEqual(-1);
-    } else {
-      await expect(page.locator('#rules-dialog .rules-list > li').first()).toBeInViewport();
-    }
-    await expect(page.locator('#rules-dialog .rules-list > li')).toHaveCount(4);
-    await expect(page.locator('#rules-dialog .rule-demo-trigger')).toHaveCount(4);
-    if (await stepping(page)) {
-      // One rule per screen, and the foot carries Back / Next instead of the
-      // note — there is no room for both, and the controls win.
-      await expect(page.locator('#rules-dialog .rules-list > li:not([hidden])')).toHaveCount(1);
-      await expect(page.locator('#rules-step-count')).toHaveText('Rule 1 of 4');
-    } else {
-      await expect(page.locator('#rules-dialog .dialog-foot')).toContainText('reopen this from');
-    }
-    await closeRules(page);
-    await expect(page.locator('#rules-dialog')).toBeHidden();
-  }
-});
-
 test('there are four button roles and nothing draws its own rectangle', async ({ page }) => {
   for (const path of PAGES) {
     await page.goto(path);
@@ -281,7 +233,7 @@ test('there are four button roles and nothing draws its own rectangle', async ({
 
 test('disabled is drawn, not dimmed', async ({ page }) => {
   await page.goto('/watch.html');
-  for (const control of ['#watch-previous', '#watch-next', '#watch-copy']) {
+  for (const control of ['[data-step="previous"]:visible', '[data-step="next"]:visible', '#watch-copy']) {
     const style = await page.locator(control).evaluate((element) => ({
       opacity: getComputedStyle(element).opacity,
       background: getComputedStyle(element).backgroundColor,

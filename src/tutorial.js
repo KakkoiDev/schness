@@ -1,36 +1,58 @@
 import {
-  BLACK, WHITE, applyAction, createInitialPosition, createPosition, getResult, legalActions, occupantOf,
+  BLACK, WHITE, createInitialPosition, createPosition, getResult, occupantOf,
 } from './rules.js';
 import { actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations } from './interaction.js';
 import { createCarry } from './carry.js';
 import { DEFAULT_VARIANT, variantRules } from './variants.js';
 import { createBoard, renderBoard, renderReserve } from './board-ui.js';
+import { animateAction } from './motion.js';
+import { playOn } from './match.js';
+import { renderPips, setText } from './table-ui.js';
 
-const LESSONS = {
-  // Rule 1 states a fact, so its affordance is the fact: two kings on the
-  // named squares, and a move that shows which way each side travels.
-  board: { title: 'The board is 4 × 4', instruction: 'Files a–d, ranks 1–4. Move your king and watch it travel up the board; Black’s comes down.', coordinates: true },
-  kings: { title: 'Place the kings', instruction: 'Put your king on any highlighted home-row square. Black will place theirs, then the game continues.' },
-  deploy: { title: 'Two actions every turn', instruction: 'Act twice: move your king, deploy a reserve piece, or one of each. A deployment may not check Black.' },
-  capture: { title: 'You keep what you capture', instruction: 'Capture the black knight with your rook. It joins your reserve, so your second action can deploy it.' },
-};
+const KINGS = [[14, WHITE, 'king'], [1, BLACK, 'king']], ROOK = [8, WHITE, 'rook'];
 
-export function initTutorial({ autoStart = false } = {}) {
-  const root = document.querySelector('#rules-demo');
-  if (!root) return;
-  const $ = (selector) => root.querySelector(selector);
-  const worker = new Worker('./src/bot-worker.js', { type: 'module' });
-  let lesson = 'board';
-  let position = lessonPosition(lesson);
-  let selection = null;
-  let thinking = false;
-  let request = 0;
+/** One sentence each. The board takes only the action the step teaches, `count` times. */
+export const LESSONS = Object.freeze([
+  { title: 'Place your king', words: 'Tap any marked square on your bottom row.', allows: ({ type }) => type === 'place-king', count: 1 },
+  { title: 'Drop a piece', words: 'Tap your rook below the board, then a marked square.', pieces: KINGS, allows: ({ type, piece }) => type === 'drop' && piece === 'rook', count: 1 },
+  { title: 'Move a piece', words: 'Tap your rook on the board, then where it should go.', pieces: [...KINGS, ROOK], allows: ({ type, from }) => type === 'move' && from === 8, count: 1 },
+  { title: 'Take two actions', words: 'Act twice. The orange marks count down.', pieces: [...KINGS, ROOK], allows: () => true, count: 2 },
+  { title: 'Capture and keep', words: 'Take the black bishop. Watch it land in your reserve.', pieces: [[12, WHITE, 'king'], [1, BLACK, 'king'], ROOK, [11, BLACK, 'bishop']], allows: ({ type, to }) => type === 'move' && to === 11, count: 1 },
+]);
 
+export function lessonPosition({ pieces }) {
+  const rules = variantRules(DEFAULT_VARIANT), opening = createInitialPosition(rules);
+  if (!pieces) return opening;
+  const board = Array(16).fill(null);
+  for (const [square, owner, piece] of pieces) board[square] = occupantOf(owner, piece);
+  const reserve = (owner) => ['rook', 'bishop', 'knight'].filter((name) => !pieces.some(([, side, piece]) => side === owner && piece === name));
+  return createPosition({
+    board, banks: { [WHITE]: reserve(WHITE), [BLACK]: reserve(BLACK) }, turn: WHITE, phase: 'play', rules,
+    research: { ...opening.research, more: 1 },
+  });
+}
+
+/** Giving check, or mate, ends the turn before the second action. */
+export function lessonState({ count }, { position, history }) {
+  if (history.length === count) return 'done';
+  return getResult(position) || position.turn !== WHITE ? 'cut' : 'open';
+}
+
+export function initTutorial() {
+  const dialog = document.querySelector('#rules-dialog');
+  if (!dialog) return;
+  const $ = (selector) => dialog.querySelector(selector);
+  const board = $('#demo-board'), bank = $('#demo-white-reserve'), back = $('.rules-back'), next = $('.rules-next');
+  const segments = [...dialog.querySelectorAll('.steps i')];
+  let step = 0, game, selection = null;
+
+  const lesson = () => LESSONS[step];
+  const canAct = () => Boolean(game) && lessonState(lesson(), game) === 'open';
   const carry = createCarry({
-    board: $('#demo-board'),
+    board,
     // Inside the dialog: only its own children show above it.
-    host: root.closest('dialog') || document.body,
-    state: () => ({ position, selection, canAct: canAct() }),
+    host: dialog,
+    state: () => ({ position: game?.position, selection, canAct: canAct() }),
     lift: (chosen) => { selection = chosen; render(); },
     drop: (square) => {
       if (square === null) selection = null;
@@ -38,123 +60,68 @@ export function initTutorial({ autoStart = false } = {}) {
       if (square !== null) chooseSquare(square);
     },
   });
-  buildBoard();
-  document.querySelectorAll('.rule-demo-trigger').forEach((button) => button.addEventListener('click', () => open(button.dataset.lesson)));
-  $('#demo-close').addEventListener('click', () => { root.hidden = true; cancel(); });
-  $('#demo-restart').addEventListener('click', () => open(lesson, false));
-  worker.addEventListener('message', ({ data }) => {
-    if (data.request !== request) return;
-    if (data.action) position = applyAction(position, data.action);
-    if (position.turn === BLACK && !getResult(position)) return askMachine();
-    thinking = false;
-    setFeedback(getResult(position) ? 'solved' : 'ready', getResult(position) ? resultText() : 'The machine moved. Your turn.');
-    render();
-  });
-  document.querySelector('#rules-dialog')?.addEventListener('close', cancel);
-  document.querySelector('#rules-dialog')?.addEventListener('rules-open', () => open(lesson, false));
-  if (autoStart && !tutorialSeen()) setTimeout(() => open('kings'), 0);
+  createBoard(board, { onSquare: chooseSquare, onPointerDown: (event, square) => carry.pickUp(event, boardSelection(square)) });
+  back.addEventListener('click', () => show(step - 1));
+  next.addEventListener('click', () => { if (step === LESSONS.length - 1) dialog.close(); else show(step + 1); });
+  $('#demo-restart').addEventListener('click', () => show(step));
+  dialog.addEventListener('close', () => carry.cancel());
+  dialog.addEventListener('rules-open', () => show(0));
 
-  function open(next, scroll = true) {
-    cancel();
-    lesson = next;
-    position = lessonPosition(lesson);
-    selection = null;
-    const dialog = root.closest('dialog');
-    if (dialog && !dialog.open) dialog.showModal();
-    root.hidden = false;
-    rememberTutorial();
-    $('#demo-title').textContent = LESSONS[lesson].title;
-    $('#demo-instruction').textContent = LESSONS[lesson].instruction;
-    // Square names belong to the lesson that is about the squares, and to the
-    // demo board only — the site-wide coordinate preference stays where move
-    // lists are, which is where following notation actually happens.
-    root.dataset.coordinates = String(Boolean(LESSONS[lesson].coordinates));
-    setFeedback('ready', lesson === 'kings' ? 'Place your king on the highlighted row.' : 'Your turn — tap or drag a piece.');
-    render();
-    // The dialog used to be handed to a new visitor scrolled to the middle of
-    // itself: rule 2's heading clipped at the top and the demo board cut off
-    // at the bottom. Opening a lesson keeps the reading at the top.
-    if (scroll) root.closest('.dialog-body').scrollTo({ top: 0 });
-  }
-
-  function cancel() {
-    request += 1;
-    thinking = false;
+  function show(index) {
     carry.cancel();
-  }
-
-  function buildBoard() {
-    createBoard($('#demo-board'), {
-      onSquare: chooseSquare,
-      onPointerDown: (event, square) => carry.pickUp(event, boardSelection(square)),
-    });
+    step = index;
+    const position = lessonPosition(lesson());
+    game = { position, history: [], timeline: [position] };
+    selection = null;
+    render();
+    $('#demo-title').focus({ preventScroll: true });
   }
 
   function chooseSquare(square) {
     if (!canAct()) return;
+    const { position } = game;
     const action = position.phase === 'play' ? actionAt(position, selection, square) : setupActionAt(position, square);
-    if (action) return play(action);
-    const occupant = position.board[square];
-    selection = occupant?.owner === WHITE ? boardSelection(square) : null;
+    if (action && lesson().allows(action)) return play(action);
+    selection = position.board[square]?.owner === WHITE ? boardSelection(square) : null;
     render();
   }
 
   function chooseReserve(piece) {
-    if (!canAct() || position.phase !== 'play') return;
+    if (!canAct()) return;
     selection = selection?.type === 'bank' && selection.piece === piece ? null : bankSelection(piece);
     render();
   }
 
   function play(action) {
-    position = applyAction(position, action);
+    const { position: before } = game, carried = carry.holding;
+    game = playOn(game, action);
     selection = null;
     render();
-    if (getResult(position)) return setFeedback('solved', resultText());
-    if (position.turn === WHITE) {
-      return setFeedback('correct', lesson === 'capture' && action.type === 'move' && action.to === 5
-        ? 'Captured — the knight is yours. Deploy it, or make another move.' : 'One more action this turn.');
-    }
-    thinking = true;
-    setFeedback('correct', 'Legal move. The machine is replying…');
-    askMachine();
+    animateAction(board, { action, before, after: game.position, carried, banks: { [WHITE]: bank } });
   }
-
-  function askMachine() {
-    request += 1;
-    render();
-    worker.postMessage({ position, depth: 2, repetitionAversion: true, request });
-  }
-
-  function canAct() { return !thinking && position.turn === WHITE && !getResult(position); }
 
   function render() {
-    const { targets, placements } = tutorialHighlights(position, selection);
-    renderBoard($('#demo-board'), position, {
-      selected: selection?.type === 'board' ? selection.square : null, targets,
-      placements: canAct() ? placements : new Set(),
-      dragging: carry.dragged?.square, disabled: !canAct(),
+    const { position, history } = game, { title, words, count } = lesson(), state = lessonState(lesson(), game), live = state === 'open';
+    const targets = live && position.phase === 'play' ? actionsForSelection(position, selection).filter(lesson().allows) : [];
+    renderBoard(board, position, {
+      selected: selection?.type === 'board' ? selection.square : null,
+      targets: new Set(targets.map(({ to }) => to)), placements: live ? tutorialHighlights(position).placements : new Set(),
+      last: history.at(-1)?.action, dragging: carry.dragged?.square, disabled: !live,
     });
-    renderReserve($('#demo-white-reserve'), position.banks[WHITE], WHITE, {
-      interactive: true, selected: selection?.type === 'bank' ? selection.piece : null,
-      dragging: carry.dragged?.piece,
-      disabled: !canAct() || position.phase !== 'play', onSelect: chooseReserve, onPointerDown: (event, piece) => carry.pickUp(event, bankSelection(piece)),
+    renderReserve(bank, position.banks[WHITE], WHITE, {
+      interactive: true, selected: selection?.type === 'bank' ? selection.piece : null, dragging: carry.dragged?.piece,
+      disabled: !live || position.phase !== 'play', onSelect: chooseReserve, onPointerDown: (event, piece) => carry.pickUp(event, bankSelection(piece)),
     });
-    renderReserve($('#demo-black-reserve'), position.banks[BLACK], BLACK);
-    $('#demo-white-label').textContent = `Your reserve · ${position.banks[WHITE].length}`;
-    $('#demo-black-label').textContent = `Black reserve · ${position.banks[BLACK].length}`;
+    const used = Array(history.length).fill('used');
+    renderPips($('#demo-pips'), count === 1 ? null : state === 'cut' ? [...used, 'lost'] : [...used, ...Array(count - history.length).fill('left')]);
+    setText($('#demo-title'), title);
+    setText($('#demo-instruction'), state === 'done' ? 'Good.' : state === 'cut' ? 'Check. Giving check ends your turn.' : words);
+    dialog.querySelector('.steps').setAttribute('aria-label', `Step ${step + 1} of ${LESSONS.length}`);
+    segments.forEach((segment, index) => segment.toggleAttribute('data-done', index <= step));
+    $('#demo-restart').hidden = !history.length;
+    back.hidden = step === 0;
+    setText(next, step === LESSONS.length - 1 ? 'Start playing' : 'Next');
     carry.refresh();
-  }
-
-  function setFeedback(state, message) {
-    const box = $('#demo-feedback');
-    box.dataset.state = state;
-    box.querySelector('span').textContent = state === 'solved' || state === 'correct' ? '✓' : '●';
-    box.querySelector('p').textContent = message;
-  }
-
-  function resultText() {
-    const result = getResult(position);
-    return result?.type === 'win' ? `${result.winner === WHITE ? 'You win' : 'Black wins'} by checkmate.` : 'The demo ended in a draw.';
   }
 }
 
@@ -164,31 +131,4 @@ export function tutorialHighlights(position, selection = null) {
     ? new Set((selection ? actionsForSelection(position, selection) : []).map((action) => action.to))
     : new Set(placements);
   return { targets, placements };
-}
-
-function tutorialSeen() {
-  try { return localStorage.getItem('schness-tutorial-seen') === '1'; } catch { return false; }
-}
-
-function rememberTutorial() {
-  try { localStorage.setItem('schness-tutorial-seen', '1'); } catch { /* Private storage must not block learning. */ }
-}
-
-export function lessonPosition(lesson) {
-  const rules = variantRules(DEFAULT_VARIANT);
-  if (lesson === 'kings') return createInitialPosition(rules);
-  const board = Array(16).fill(null);
-  // In the corner, the capture on b3 gives no check, so the turn goes on.
-  board[lesson === 'capture' ? 3 : 1] = occupantOf(BLACK, 'king');
-  board[13] = occupantOf(WHITE, 'king');
-  if (lesson === 'capture') {
-    board[5] = occupantOf(BLACK, 'knight');
-    board[9] = occupantOf(WHITE, 'rook');
-  }
-  // Two kings and nothing else: the first lesson is about the geometry, and a
-  // reserve to deploy from would be three rules early.
-  const banks = lesson === 'board' ? { [WHITE]: [], [BLACK]: [] }
-    : lesson === 'capture' ? { [WHITE]: ['bishop', 'knight'], [BLACK]: ['rook', 'bishop'] }
-      : { [WHITE]: ['rook', 'bishop', 'knight'], [BLACK]: ['rook', 'bishop', 'knight'] };
-  return createPosition({ board, banks, turn: WHITE, phase: 'play', rules, research: { ...createInitialPosition(rules).research, more: 1 } });
 }

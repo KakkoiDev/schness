@@ -43,11 +43,9 @@ test('the rules a player reads match the rules the engine plays', async () => {
   }
 });
 
-test('both pages tell the same story about captures', async () => {
-  const [lobby, invite] = await Promise.all(
-    PAGES.map((page) => readFile(resolve(root, page), 'utf8')),
-  );
-  const rule = (html) => html.match(/<li><strong>You keep what you capture<\/strong><span>(.*?)<\/span>[\s\S]*?<\/li>/s)?.[1];
-  assert.ok(rule(lobby), 'the lobby lost its capture rule');
-  assert.equal(rule(lobby), rule(invite), 'the two pages describe captures differently');
+test('every page carries the same rules', async () => {
+  const pages = await Promise.all(['index', 'game', 'watch', 'variants', 'puzzles', 'library'].map((page) => readFile(resolve(root, `${page}.html`), 'utf8')));
+  const rules = pages.map((html) => html.match(/<dialog id="rules-dialog"[\s\S]*?<\/dialog>/)[0]);
+  assert.match(rules[0], /A piece you capture joins your reserve\./);
+  assert.equal(new Set(rules).size, 1);
 });

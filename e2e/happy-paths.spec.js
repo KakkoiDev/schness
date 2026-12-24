@@ -23,7 +23,7 @@ test('lobby settings, language, theme, rules and online invitation', async ({ pa
   await page.locator('[data-language-toggle]').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.getByRole('button', { name: 'Rules', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: /Schness in four rules/ })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Place your king' })).toBeVisible();
   await closeRules(page);
   await page.getByRole('button', { name: /Play a friend/ }).click();
   await expect(page.getByRole('dialog', { name: 'Set up your match' })).toBeVisible();
@@ -99,20 +99,57 @@ test('training warns the defender of forced mate before they move', async ({ pag
   expect(Math.abs(before.width - after.width)).toBeLessThan(1);
 });
 
-test('interactive tutorial uses the shared board and answers a king placement', async ({ page }) => {
+test('the rules are five steps, each played on the board', async ({ page }) => {
   await page.goto('/');
-  await openLesson(page, 'kings');
-  const board = page.locator('#demo-board[data-schness-board="true"]');
-  await expect(board).toBeVisible();
-  await expect(board.locator('.square.placement.target')).toHaveCount(4);
-  await board.locator('.square.placement').first().click();
-  await expect(board.locator('.piece-black')).toHaveCount(1, { timeout: 10_000 });
-  await expect(page.locator('#demo-white-reserve .bank-piece, #demo-white-reserve .bank-slot')).toHaveCount(3);
+  // Nothing opens the rules for you.
+  await expect(page.locator('#rules-dialog')).toBeHidden();
+  await page.locator('header [data-open-rules]').click();
+  const title = page.locator('#demo-title'), line = page.locator('#demo-instruction'), next = page.locator('.rules-next');
+  const tap = (square) => page.locator(`#demo-board [data-square="${square}"]`).click(), reserve = page.locator('#demo-white-reserve');
+  await expect(title).toHaveText('Place your king');
+  await expect(page.locator('.rules-back')).toBeHidden();
+  await expect(page.locator('#demo-board .square.placement')).toHaveCount(4);
+  await tap(14);
+  await expect(line).toHaveText('Good.');
+  await next.click();
+
+  await expect(title).toHaveText('Drop a piece');
+  // Only the rook is taught here: another piece marks no square.
+  await reserve.locator('[data-piece="knight"]').click();
+  await expect(page.locator('#demo-board .square.target')).toHaveCount(0);
+  await reserve.locator('[data-piece="rook"]').click();
+  await page.locator('#demo-board .square.target').first().click();
+  await expect(line).toHaveText('Good.');
+  await next.click();
+
+  await tap(8);
+  await tap(4);
+  await expect(line).toHaveText('Good.');
+  await next.click();
+
+  await tap(8);
+  await tap(0);
+  await expect(line).toHaveText('Check. Giving check ends your turn.');
+  await page.locator('#demo-restart').click();
+  await tap(8);
+  await tap(4);
+  await expect(page.locator('#demo-pips')).toHaveAttribute('aria-label', 'One action left');
+  await tap(4);
+  await tap(5);
+  await expect(line).toHaveText('Good.');
+  await next.click();
+
+  await tap(8);
+  await tap(11);
+  await expect(reserve.locator('[data-piece="bishop"] .bank-count')).toHaveText('2');
+  await expect(next).toHaveText('Start playing');
+  await next.click();
+  await expect(page.locator('#rules-dialog')).toBeHidden();
 });
 
 test('drag pickup hides its source and an illegal drop restores it', async ({ page }) => {
   await page.goto('/');
-  await openLesson(page, 'deploy');
+  await openLesson(page, 3);
   const source = page.locator('#demo-board .square').filter({ has: page.locator('.piece-white') }).first();
   const box = await source.boundingBox();
   const x = box.x + box.width / 2;
@@ -175,8 +212,8 @@ test('online matches do not expose training assistance', async ({ page }) => {
 test('recorded game analysis is opt-in and tracks replay', async ({ page }) => {
   await page.goto('/library.html');
   await page.locator('.library-game').first().click();
-  await page.locator('#replay-next').click();
-  await page.locator('#replay-next').click();
+  await page.locator('#replay-dialog [data-step="next"]:visible').click();
+  await page.locator('#replay-dialog [data-step="next"]:visible').click();
   await page.locator('#replay-advantage').check();
   await expect(page.locator('#replay-bar')).toBeVisible();
   await expect(page.locator('#replay-score')).not.toHaveText('Analyzing…', { timeout: 20_000 });
@@ -278,7 +315,7 @@ test('Bot Arena plays, reviews, edits and never scrolls the page for history', a
   await page.waitForTimeout(1200);
   expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
   await page.locator('#watch-actions').getByRole('button', { name: 'Pause' }).click();
-  await page.locator('#watch-previous').click();
+  await page.locator('[data-step="previous"]:visible').click();
   await expect(page.locator('#watch-status')).toHaveText(/^Turn \d+ of \d+$/);
   await expect(page.locator('#watch-detail')).toHaveText('Looking back.');
   await page.locator('#watch-edit').click();
@@ -301,9 +338,9 @@ test('game library filters and replays the full shared position with both reserv
   await expect(board).toBeVisible();
   await expect(page.locator('#replay-white-reserve > *')).toHaveCount(3);
   await expect(page.locator('#replay-black-reserve > *')).toHaveCount(3);
-  await page.locator('#replay-next').click();
-  await page.locator('#replay-next').click();
-  await expect(page.locator('#replay-status')).toContainText('Ply 2');
+  await page.locator('#replay-dialog [data-step="next"]:visible').click();
+  await page.locator('#replay-dialog [data-step="next"]:visible').click();
+  await expect(page.locator('#replay-status')).toHaveText(/^Turn \d+ of \d+$/);
   await expect(page.locator('#replay-play-here')).toBeEnabled();
   await page.locator('#replay-play-here').click();
   await expect(page).toHaveURL(/watch\.html\?position=library/);
@@ -314,8 +351,8 @@ test('game library filters and replays the full shared position with both reserv
 test('a Double time library game continues in the arena under its own rules', async ({ page }) => {
   await page.goto('/library.html');
   await page.locator('.library-game').first().click();
-  for (let step = 0; step < 4; step += 1) await page.locator('#replay-next').click();
-  await expect(page.locator('#replay-status')).toContainText('Ply 4');
+  for (let step = 0; step < 4; step += 1) await page.locator('#replay-dialog [data-step="next"]:visible').click();
+  await expect(page.locator('#replay-status')).toHaveText(/^Turn \d+ of \d+$/);
   const pieces = await page.locator('#replay-board .piece').count();
   await page.locator('#replay-play-here').click();
   await expect(page.locator('#game-variant')).toHaveValue('double-time');
@@ -328,7 +365,8 @@ test('a finished archived mate says CHECKMATE on the king square, never just CHE
   await page.locator('#filter-result').selectOption('w');
   await page.locator('.library-game').first().click();
   await page.locator('#replay-moves button').last().click();
-  await expect(page.locator('#replay-status')).toContainText('White won');
+  await expect(page.locator('#replay-status')).toHaveText('Final position');
+  await expect(page.locator('#replay-detail')).toContainText('White won');
   const king = page.locator('#replay-board .square.in-checkmate');
   await expect(king).toHaveCount(1);
   await expect(king).toHaveAttribute('aria-label', /black king.*in checkmate/);
@@ -378,6 +416,8 @@ test('arena has an explicit White or Black human seat and preserves bot strength
 
 test('move history coordinates toggle labels on the board', async ({ page }) => {
   await page.goto('/watch.html');
+  if (!await page.locator('#watch-training').isVisible()) await page.locator('#dock-more').click();
+  await page.locator('#watch-training summary').click();
   await expect(page.locator('.coordinate-toggle').first()).not.toBeChecked();
   await expect(page.locator('#watch-board .square-coordinate').first()).toBeHidden();
   await page.locator('.coordinate-toggle').first().check();
@@ -488,12 +528,12 @@ test('the arena asks one seat question, and shows a strength only where a bot si
 
 test('the arena splits replay from setup and keeps a transcript you can read', async ({ page }) => {
   await page.goto('/watch.html');
-  const steps = ['#watch-first', '#watch-previous', '#watch-next', '#watch-last'], live = page.locator('#watch-actions').getByRole('button', { name: 'Live' });
+  const steps = ['[data-step="first"]:visible', '[data-step="previous"]:visible', '[data-step="next"]:visible', '[data-step="last"]:visible'], live = page.locator('#watch-actions').getByRole('button', { name: 'Live' });
   for (const control of steps) await expect(page.locator(control)).toBeDisabled();
   await page.locator('#human-side').selectOption('watch');
   await expect(page.locator('#watch-moves .move-cell').first()).toBeVisible({ timeout: 20_000 });
   await expect(live).toHaveCount(0);
-  await page.locator('#watch-first').click();
+  await page.locator('[data-step="first"]:visible').click();
   await expect(live).toBeVisible();
   await live.click();
   await expect(live).toHaveCount(0);
@@ -592,41 +632,16 @@ test('every dialog is centred, or a deliberate sheet — measured, not eyeballed
   }
 });
 
-test('the rules are a stepper on a phone: one rule, a working Next, no scrolling', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'mobile', 'The stepper is the phone layout');
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/index.html');
-  // Nothing opens the rules for you — the stepper lays itself out at load, and
-  // driving a lesson calls showModal(), so that must not happen here.
-  await expect(page.locator('#rules-dialog')).not.toHaveAttribute('open', /.*/);
-
-  await page.locator('header [data-open-rules]').click();
-  const dialog = page.locator('#rules-dialog');
-  await expect(dialog).toHaveClass(/is-stepping/);
-
-  for (const step of [1, 2, 3, 4]) {
-    await expect(page.locator('.rules-list > li:not([hidden])')).toHaveCount(1);
-    await expect(page.locator('#rules-step-count')).toHaveText(`Rule ${step} of 4`);
-    await expect(page.locator('.rules-progress li[data-state="current"]')).toHaveCount(1);
-    if (step === 1) await expect(page.locator('.rules-back')).toBeDisabled();
-    else await expect(page.locator('.rules-back')).toBeEnabled();
-
-    // Read what to do, then see the board you are to do it on.
-    const ordered = await page.evaluate(() => {
-      const instruction = document.querySelector('#demo-instruction').getBoundingClientRect();
-      return instruction.bottom <= document.querySelector('#demo-board').getBoundingClientRect().top;
-    });
-    expect(ordered).toBe(true);
-
-    // The whole step fits at 390x844. This is what the desktop layout reflowed
-    // onto a phone could not do, and scrolling was the only way to change rule.
-    const overflow = await page.locator('.dialog-body').evaluate((body) => body.scrollHeight - body.clientHeight);
-    expect(overflow, `step ${step} fits`).toBeLessThanOrEqual(1);
-
-    const next = page.locator('.rules-next');
-    await expect(next).toHaveText(step === 4 ? 'Start playing' : 'Next rule');
-    await next.click();
+test('every step of the rules fits the window', async ({ page }) => {
+  for (const [width, height] of page.viewportSize().width <= 760 ? [[390, 844], [360, 640], [844, 390]] : [[1280, 720]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/index.html');
+    await page.locator('header [data-open-rules]').click();
+    for (let step = 1; step <= 5; step += 1) {
+      await expect(page.locator('#rules-dialog .steps [data-done]')).toHaveCount(step);
+      const spare = await page.locator('#rules-dialog').evaluate((dialog) => dialog.clientHeight - dialog.scrollHeight);
+      expect(spare, `step ${step} at ${width}x${height}`).toBeGreaterThanOrEqual(0);
+      if (step < 5) await page.locator('.rules-next').click();
+    }
   }
-  // Next on the last rule is the exit, which is why it says so.
-  await expect(dialog).not.toHaveAttribute('open', /.*/);
 });

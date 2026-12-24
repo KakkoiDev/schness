@@ -440,48 +440,25 @@ early, both misstate it. A player who comes back to a saved match sees their own
 **Disabled is drawn, not dimmed.** `opacity: .45` on a coloured button produces a different colour on
 every background it happens to sit on.
 
-### The rules dialog opens at the top, with the board it is teaching whole
+### The rules are five steps on one board
 
-The first thing a new visitor saw was the dialog handed over scrolled to the middle of itself: rule
-2's heading clipped at the top edge and the demo board cut off at the bottom. The rules themselves
-were good; the first impression was half a sentence.
+`LESSONS` in `src/tutorial.js` holds five positions of Double time, each asking for one thing: place
+the king, deploy, move, play both actions, capture and keep. The dialog is the same markup on all six
+pages, so a change to one is a change to six; a test compares them.
 
-- Opening a lesson scrolls the body to `0`, not to the demo's offset.
-- The demo board is sized by the height the dialog actually has —
-  `min(100%, 22rem, calc(100svh - 25rem))` — and **measured** in Chromium at 1440×900, 1280×720,
-  1440×1200 and 390×844: the board's top and bottom both sit inside the scrolling body on open. A
-  rule that looks like it fits is not proof that it does.
-- Four rules, four "try it" affordances. Rule 1 states a fact, so its lesson is the fact: both kings
-  on named squares, and a move that shows which way each side travels. Square names appear for that
-  lesson and on the demo board only — the site-wide coordinate preference stays beside move lists,
-  which is where following notation actually happens.
-- The footer says where the dialog lives, so closing it is not a one-way door: "You can reopen this
-  from **Rules** in the header at any time", then Skip and Start playing.
-- **On a phone it is a different layout, not this one reflowed.** Stacking the desktop dialog gave
-  four rules in a column, a demo board eating half the viewport, the instruction *below* the board
-  it described, and no control anywhere to change rule — scrolling was the only way through. It is
-  a stepper now: one rule per screen, a four-segment progress bar and "Rule 3 of 4", the instruction
-  above the board, Back / Next pinned to the foot, and "Start playing" as the last step's Next,
-  because on rule four there is no next rule. The step is announced through `role="status"` on the
-  count and focus moves to the rule's heading.
-- **The whole step fits at 390×844 without scrolling**, which is the constraint that sized
-  everything else: the board is capped at `clamp(11rem, calc(100svh - 39rem), 20rem)` — 220px there —
-  the resting feedback strip is hidden because it only repeats the instruction above the board, and
-  the panel loses its chrome. The `clamp()` floor is deliberate: an expression with no lower bound is
-  exactly how the puzzles board reached 128px. Below the floor the step scrolls, which is the right
-  trade. All four steps measured; guarded by an e2e test.
-- **The stepper drives the existing "Try it" triggers rather than reaching into the tutorial**, so
-  one thing still knows how to open a lesson. It must not press one before the dialog is open:
-  opening a lesson calls `showModal()`, and the stepper laying itself out at load would otherwise
-  open the rules for you — the invariant this file states two sections down.
-- The demo stage's width may not be a percentage. It sits in a `1fr` column, and
-  `width: min(100%, …)` against a track sized from its own content resolves to `0`: the board
-  collapsed to 12px on a desktop the moment the instruction moved into that column.
+- **The engine decides.** `lessonState` reads the game the player made, so a step is done when the
+  rules say so, and a move that spoils the step says why and offers **Try again**. There is no bot in
+  a lesson.
+- **Board, reserve, instruction and buttons fit the window together** at 1280x720, 390x844, 360x640
+  and 844x390. `e2e/happy-paths.spec.js` checks every step.
+- "Every rule" folds under the instruction, for whoever wants the list and not the lesson.
+- Focus moves to the step's heading, and the instruction is a live region.
+- Laying out the first step must not call `showModal()`: see "Nothing opens the rules for you".
 
 ### Japanese parity is checked by sweeping the page, not by naming strings
 
-Three separate parity bugs have shipped: `CHECK`/`CHECKMATE` living in CSS `content`, the rules
-stepper's own chrome ("Rule 1 of 4", "Back", "Next rule"), and a library count whose pattern
+Three separate parity bugs have shipped: `CHECK`/`CHECKMATE` living in CSS `content`, the old
+rules stepper's own chrome ("Rule 1 of 4", "Back", "Next rule"), and a library count whose pattern
 `/^(\d+) unique games?$/` could never match its own output, because the number is written with
 `toLocaleString()` and carries a thousands separator past 999.
 
@@ -1465,5 +1442,6 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: The front page speaks of one game, Double time, and does not name Classic. Classic is a card on the Variants page, and still a choice in every variant menu, the puzzles and the library. Reason: a newcomer had two rule sets to compare before learning either.
 - 2026-12-24: The match page is the designer's game table (`table.css`, `turn-line.js`): turn line, strip, board, strip, always whole in the window, with a rail or a dock. The turn line replaced the result overlay, the reconnect and joined cards, the connection strip and the review card, and it asks for draws, undos and resignation. A phone therefore sees a draw offer. The puzzle page uses the same table. The arena, home and replay boards still have their old layouts.
 - 2026-12-24: Every bot starts at level 3, or at the last level chosen, kept in this browser under `schness-difficulty`. Deep is the hardest opponent and was the first one a newcomer met. Classic is a card among the other games, named like them, with no family or badge of its own.
-- 2026-12-24: Home is on the game table with three pictures of the rules; each game on the Variants page shows a turn before and after; the library opens with three picks; one switch covers all four sounds and each can be heard before it is turned on. Replay, the arena and the rules lessons still have their old layout.
+- 2026-12-24: Home is on the game table with three pictures of the rules; each game on the Variants page shows a turn before and after; the library opens with three picks; one switch covers all four sounds and each can be heard before it is turned on.
 - 2026-12-24: The arena and its editor are on the game table. The position dialog is gone: the board you edit is the board you play on. The turn line replaced the arena's eyebrow, status, Pause, Live and Branch controls.
+- 2026-12-24: Replay and the rules lessons are on the game table, so every board on the site is. Replay names turns, not plies, and lists a turn's actions together. A dock's step buttons replace the rail's wherever there is a dock. The rules left by the old arena, replay, position and rules layouts are out of `styles.css` and `ui.css` (70 KB to 49 KB); every element's computed style was the same before and after on six pages, three window sizes and both themes. CACHE v152.

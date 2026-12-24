@@ -13,10 +13,8 @@ const BOARDS = [
   { name: 'home', path: '/', board: '#lobby-board', reserve: '#lobby-white-reserve' },
   { name: 'arena', path: '/watch.html', board: '#watch-board', reserve: '#white-reserve' },
   { name: 'match', path: GAME, board: '#board', reserve: '#human-bank' },
-  { name: 'rules', path: '/', board: '#demo-board', reserve: '#demo-white-reserve', open: async (page) => {
-    await page.locator('header [data-open-rules]').click();
-    await openLesson(page, 'kings');
-  } },
+  // Its first step places the king; its fourth lets any piece go anywhere it may.
+  { name: 'rules', path: '/', board: '#demo-board', reserve: '#demo-white-reserve', open: (page) => openLesson(page, 1), placed: (page) => openLesson(page, 4) },
 ];
 
 // One step in the page: a render between two calls replaces the reserve buttons.
@@ -27,7 +25,7 @@ const centre = (locator) => locator.evaluate((element) => {
 });
 const ghost = (page) => page.locator('.drag-ghost');
 
-for (const { name, path, board, reserve, open } of BOARDS) {
+for (const { name, path, board, reserve, open, placed } of BOARDS) {
   test(`${name}: the king, a chosen piece and a dragged piece all sit under the mouse`, async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'Needs a mouse');
     await page.goto(path);
@@ -45,6 +43,7 @@ for (const { name, path, board, reserve, open } of BOARDS) {
     await page.mouse.move(2, 2);
     await expect(ghost(page)).toHaveCount(0);
     await placement.click();
+    await placed?.(page);
     const pieces = page.locator(`${reserve} button`);
     await expect(pieces.first()).toBeEnabled({ timeout: 15_000 });
     await expect(ghost(page)).toHaveCount(0);
@@ -115,11 +114,12 @@ test('a tap leaves no piece hanging over the board', async ({ page }, testInfo) 
   await expect(ghost(page)).toHaveCount(0);
 });
 
-for (const { name, path, board, reserve, open } of BOARDS) {
+for (const { name, path, board, reserve, open, placed } of BOARDS) {
   test(`${name}: pressing a piece shows its moves before it is moved or let go`, async ({ page }, testInfo) => {
     await page.goto(path);
     await open?.(page);
     await page.locator(`${board} .square.placement`).first().click();
+    await placed?.(page);
     const pieces = page.locator(`${reserve} button`);
     await expect(pieces.first()).toBeEnabled({ timeout: 15_000 });
     const targets = page.locator(`${board} .square.target`);

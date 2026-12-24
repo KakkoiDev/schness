@@ -58,8 +58,7 @@ test('AI viewing stays in the browser and tournaments publish one artifact plus 
     readFile(resolve(root, 'README.md'), 'utf8'),
   ]);
   assert.match(lobby, /id="bot-arena"/);
-  assert.match(watch, /id="watch-previous"/);
-  assert.match(watch, /id="watch-next"/);
+  for (const step of ['first', 'previous', 'next', 'last']) assert.match(watch, new RegExp(`data-step="${step}"`));
   assert.match(viewer, /label: 'Pause', run: pauseBots/);
   assert.match(viewer, /label: 'Branch', run: branchHere/);
   assert.match(watch, /id="watch-edit"/);
@@ -108,15 +107,9 @@ test('rules are playable and recorded positions can branch into the full arena',
     readFile(resolve(root, 'src/library-ui.js'), 'utf8'),
     readFile(resolve(root, 'src/watch-ui.js'), 'utf8'),
   ]);
-  // Four rules, four affordances: rule 1 states a fact, so its lesson is the
-  // geometry — two kings on named squares and a move that shows the direction.
-  assert.equal((lobby.match(/class="rule-demo-trigger btn"/g) ?? []).length, 4);
-  assert.match(lobby, /id="rules-demo"[^>]+hidden/);
-  assert.match(tutorial, /new Worker\('\.\/src\/bot-worker\.js'/);
   assert.match(tutorial, /carry\.pickUp\(event, boardSelection/);
   assert.match(tutorial, /carry\.pickUp\(event, bankSelection/);
   assert.doesNotMatch(lobby, /id="replay-tutorial"/);
-  assert.match(tutorial, /schness-tutorial-seen/);
   assert.match(library, /id="replay-black-reserve"/);
   assert.match(library, /id="replay-white-reserve"/);
   assert.match(library, /id="replay-play-here"/);
@@ -275,7 +268,7 @@ test('a wait that has gone on too long says what it cannot rule out', async () =
   assert.match(html, /id="waiting-bot"[^>]*>Play the bot while you wait/);
   assert.match(html, /id="search-status" role="status"/);
 });
-test('the board is a real grid, and the rules can be scrolled from a keyboard', async () => {
+test('the board is a real grid', async () => {
   const main = await readFile(resolve(root, 'src/main.js'), 'utf8');
   const boardUi = await readFile(resolve(root, 'src/board-ui.js'), 'utf8');
   const css = await readFile(resolve(root, 'styles.css'), 'utf8');
@@ -293,13 +286,6 @@ test('the board is a real grid, and the rules can be scrolled from a keyboard', 
   assert.match(css, /\.board-row:nth-child\(odd\) \.square:nth-child\(even\)/);
   assert.match(css, /\.board-row:nth-child\(even\) \.square:nth-child\(odd\)/);
   assert.doesNotMatch(css, /\.square:nth-child\(8n\+2\)/);
-
-  // A scrolling region no keyboard can reach holds the rules hostage to a
-  // mouse. Both copies of the dialog, since the pages carry one each.
-  for (const page of ['game.html', 'index.html']) {
-    const html = await readFile(resolve(root, page), 'utf8');
-    assert.match(html, /<div class="dialog-body" tabindex="0" role="group" aria-label="[^"]+">/, page);
-  }
 });
 
 test('state tokens are defined in both themes and no decorative gradient remains', async () => {
@@ -424,17 +410,11 @@ test('the board is bounded by the height of the window, not only its width', asy
 });
 
 test('the phone layout hides chrome from the screen, not from screen readers', async () => {
-  const css = await readFile(resolve(root, 'styles.css'), 'utf8');
   const table = await readFile(resolve(root, 'table.css'), 'utf8');
-  const phone = css.slice(css.lastIndexOf('@media(max-width:899px)'));
-  // display:none would drop these from the accessibility tree as well, and the
-  // banks are named by their reserve label through aria-labelledby.
-  const clipped = phone.match(/\.reserve-label \{([^}]*)\}/)?.[1] ?? '';
-  assert.match(clipped, /clip: rect\(0 0 0 0\)/);
-  // The turn line shows what the live region reads out.
+  // The turn line shows what the live region reads out; display:none would silence the region too.
   const announced = table.match(/\.announcement \{([^}]*)\}/)?.[1] ?? '';
   assert.match(announced, /clip:rect\(0 0 0 0\)/);
-  assert.doesNotMatch(clipped + announced, /display:\s*none/);
+  assert.doesNotMatch(announced, /display:\s*none/);
 });
 
 test('the rules dialog only ever opens from a button', async () => {
@@ -443,15 +423,11 @@ test('the rules dialog only ever opens from a button', async () => {
     // A match that opens behind a modal is not the instant start we promise.
     assert.doesNotMatch(source, /^\s*rulesDialog\.showModal\(\)/m, `${file} auto-opens the rules`);
   }
-  // Naming two files was not the rule. The auto-open had moved into
-  // rules-modal.js as `autoStart: lobby-page`, so the lobby opened the dialog
-  // on a first visit for a long time while this test passed — and with a real
-  // board on the lobby it covered a game that had already started.
+  // The lobby once opened them on a first visit through rules-modal.js, over a game already started.
   const modal = await readFile(resolve(root, 'src/rules-modal.js'), 'utf8');
-  assert.match(modal, /initTutorial\(\{ autoStart: false \}\)/);
   assert.match(modal, /data-open-rules/, 'rules-modal lost the Rules button binding');
-  const tutorial = await readFile(resolve(root, 'src/tutorial.js'), 'utf8');
-  assert.match(tutorial, /autoStart = false/, 'the default must not open a dialog either');
+  assert.equal(modal.match(/showModal/g).length, 1);
+  assert.doesNotMatch(await readFile(resolve(root, 'src/tutorial.js'), 'utf8'), /showModal/);
 });
 
 test('lobby and game are separate documents with rules and home navigation', async () => {
@@ -459,15 +435,10 @@ test('lobby and game are separate documents with rules and home navigation', asy
   const game = await readFile(resolve(root, 'game.html'), 'utf8');
   const css = await readFile(resolve(root, 'styles.css'), 'utf8');
   assert.match(html, /<dialog[^>]+id="rules-dialog"/);
-  // The rules dialog is four numbered rules, a worked board and the gotchas.
-  assert.match(html, /Schness in four rules/);
-  assert.equal([...html.matchAll(/<li><strong>/g)].length, 4);
-  assert.doesNotMatch(html, /Two things that trip people up/);
-  assert.match(html, /A deployed piece may not give check/);
-  assert.match(html, /class="rules-confirm btn"[^>]*>Start playing</);
-  // The dialog says where it lives, so closing it is not a one-way door.
-  assert.match(html, /You can reopen this from <strong>Rules<\/strong> in the header/);
-  assert.match(html, /class="rules-skip btn"/);
+  // Five steps on a real board, and every rule in words for whoever wants them.
+  assert.equal([...html.matchAll(/<div class="steps"[^>]*>(<i><\/i>){5}<\/div>/g)].length, 1);
+  assert.match(html, /A drop may not give check/);
+  assert.match(html, /repeats a position a third time loses/);
   // Nothing opens the rules for you, so there is no "don't show this" to offer.
   assert.doesNotMatch(html, /id="rules-optout"/);
   // A 38x4 bar that looked like drag-to-dismiss and had no pointer handler
@@ -476,13 +447,11 @@ test('lobby and game are separate documents with rules and home navigation', asy
   assert.doesNotMatch(html, /dialog-grab/);
   // The board is the bot game, so what stands beside it offers a friend and the rest.
   assert.doesNotMatch(html, /class="rules-strip"/);
-  assert.equal([...html.matchAll(/data-lesson=/g)].length, 4);
   assert.match(html, /data-open-rules/);
   assert.match(html, /id="bot-arena" class="textlink"/);
   assert.match(html, /id="play-online" class="btn"/);
   assert.match(css, /\.rules-dialog\[open\]\s*{\s*display:\s*flex/);
   assert.match(css, /\.dialog-body\s*{[\s\S]*?grid-template-columns:\s*180px minmax\(0, 1fr\)/);
-  assert.match(css, /\.dialog-foot\s*{[\s\S]*?background:\s*var\(--sunk\)/);
   // The strip left the markup; its ninety lines of styling stayed behind for
   // three commits. A deleted component is deleted in both places or in neither.
   assert.doesNotMatch(css, /\.rules-strip/);

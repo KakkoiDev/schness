@@ -65,12 +65,8 @@ test('every visible page header carries the same two-colour mark', async () => {
   }
 });
 
-test('Japanese tutorial actions stay horizontal in the mobile rule grid', async () => {
+test('Japanese buttons break between words, never anywhere', async () => {
   const css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
-  // The strip is gone; the rule actions live in the Rules dialog now, and the
-  // thing that must hold is the same: a Japanese label stays a horizontal row.
-  const ui = await readFile(new URL('../ui.css', import.meta.url), 'utf8');
-  assert.match(ui, /\.rules-dialog \.rules-list \.rule-demo-trigger \{[^}]*justify-self:start/);
   assert.match(css, /:root\[lang="ja"\] button,[^{]*\{[^}]*line-break:strict/);
   assert.doesNotMatch(css, /lang="ja"[^}]*overflow-wrap:anywhere/);
 });

@@ -8,6 +8,19 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — Five steps instead of four rules
+
+**Question.** Should the rules stay a text with a board beside it, or become something you do?
+
+**Alternatives.** (1) Keep four rules with "Try it" buttons: the words come first and the board is
+optional. (2) A full practice game against the bot: home is already that. (3) Five positions, one
+action each, taught in Double time. Chose 3, from the designer's handoff; the full list stays one click
+away under "Every rule".
+
+**Evidence.** Every step fits four window sizes without scrolling. Nobody new to the game has tried it.
+
+**Next.** Watch a newcomer do the five steps, then ask how many actions a turn has.
+
 ## 2026-12-24 — The arena is a table too
 
 **Question.** Should the arena keep its own layout and a dialog for editing positions?
