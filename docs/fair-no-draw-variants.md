@@ -78,4 +78,41 @@ drops (White's share moved from 32% to 58% with depth). See `DEVLOG.md`, 2026-12
 
 ## Results
 
-None yet.
+2026-12-24, about 97,000 games between equal bots. Raw lines, with how every game ended: `research/fair-variants-v1/`.
+
+**1. The double turn is what makes a game even.** 58 of the rulesets screened were near even with few draws. Replayed
+with new seeds at depth 5, all 36 that stayed within 7 points give both players two actions a turn. None of the nine others
+did, whatever happened to captured pieces.
+
+**2. No draws is the easy half.** With 7 and 8 and a double turn, unfinished games almost vanish.
+
+**3. Several rulesets meet the mark after random openings.** White's share of decided games:
+
+| Rules, all with double turns | Depth 4 (1,000) | Depth 5 (300) | Depth 6 (400) | Median actions |
+|---|---|---|---|---|
+| *King's crossing*: captures return, a king on the enemy home row wins | 49.8% | 53.3% | 50.5% | 39 |
+| The same, two different pieces a turn | 50.6% | 49.0% | 51.2% | 41 |
+| *Four in line*, two different pieces a turn | 50.4% | 52.7% | 48.2% | 39 |
+| Double time today | 54.3% | not run | 52.8% | 35 |
+
+**4. None of them meets it when the bots choose their own openings,** and neither does Double time:
+
+| Rules | Depth 4 (600) | Depth 5 (400) | Depth 6 (300-400) |
+|---|---|---|---|
+| King's crossing | 47.8% | 39.5% | not run |
+| King's crossing, two different pieces | 52.3% | 59.5% | not run |
+| Four in line, two different pieces | 53.8% | 54.2%, then 58.7% of 1,000 | 52.5% |
+| Double time today | 46.2% | 57.7% | 52.0% |
+
+The bots play the same few openings over and over, so one good or bad line moves the total, and the side it favours
+changes with depth. Random openings average that away. Real players are somewhere between the two.
+
+**What this means.** The rules are close to even; single openings are not. Changing the rules further will not fix that.
+Choosing sides (idea 1) will: whoever opens has to open evenly.
+
+**Not kept.** *Black wins draws* with single actions: most of Black's wins were repetitions, so it renames draws. Shoving
+with a crossing king: 55.8% for White at depth 6. Capture bank with four in line: 37% to 77% depending on depth.
+
+**Not tested yet.** Ideas 1, 4, 5, 9, 11, 12 and 16. Whether any of these is fun.
+
+**Next.** Make *King's crossing* playable, since it has the simplest new goal, and let the second player choose sides.
