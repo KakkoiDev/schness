@@ -8,6 +8,23 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — A capture that can be seen, one bot level, a new mark
+
+**Question.** A captured piece was said to fly to whoever keeps it, and the owner did not see it. Why?
+
+**Evidence.** Measured frame by frame: the flight ran for 0.3 seconds and was 70% transparent before it
+was halfway. The arena, the home board and the puzzles had no motion at all.
+
+**Alternatives.** (1) Only slow the match page's flight: the other three boards stay still. (2) Name the
+capture in words only: the turn line already does, and it was not enough. (3) One motion module for every
+board, with a solid piece, 0.7 seconds, landing in its own slot. Chose 3.
+
+**Decision.** `motion.js` serves every playable board. Every bot starts at level 3 and every page shares
+the last level chosen; the match page used to open at Deep, the hardest. Classic is a game among the
+others. The mark is "Two hooks", chosen from the designer's eight.
+
+**Next.** Whether 0.7 seconds is too slow for a fast online game. No person has been watched playing with it.
+
 ## 2026-12-24 — The match page becomes one table
 
 **Question.** The audit found the player's own reserve below the window in an online match, on a laptop

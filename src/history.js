@@ -84,13 +84,6 @@ export function gameRecord({ variant, result, history }) {
   return [`Schness · ${variant}`, result, '', ...pairMoves(history).map(moveText), ''].join('\n');
 }
 
-/** Whose reserve took in the piece the last action captured, or null when it left the game. */
-export function capturedInto(history, timeline) {
-  const [before, after] = timeline.slice(-2), captured = before.board[history.at(-1).action.to]?.piece;
-  const held = (position, side) => position.banks[side].filter((piece) => piece === captured).length;
-  return captured ? [WHITE, BLACK].find((side) => held(after, side) > held(before, side)) ?? null : null;
-}
-
 /** The last piece the player who just acted took this turn and kept, where captures do not go back to their owner. */
 export function keptCapture(history, timeline) {
   const mover = history.at(-1)?.mover;

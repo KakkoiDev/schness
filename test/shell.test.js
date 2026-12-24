@@ -318,32 +318,15 @@ test('state tokens are defined in both themes and no decorative gradient remains
   assert.equal([...css.matchAll(/radial-gradient/g)].length, 0);
 });
 
-test('board motion animates a copy, never the piece itself', async () => {
-  const main = await readFile(resolve(root, 'src/main.js'), 'utf8');
-  const ghost = main.slice(main.indexOf('function releaseGhost'));
-  const body = ghost.slice(0, ghost.indexOf('\n}\n'));
-  // Animating a piece element does not survive: renders come thick and fast
-  // (the bot starting to think triggers one) and the next one throws that
-  // element away mid-flight, so the move snaps instead of moving.
-  assert.match(body, /frame\.append\(ghost\)/, 'the copy must live outside the squares');
-  assert.doesNotMatch(main, /\b(to|from|square)\.append\(ghost\)/, 'nothing may be animated inside a square');
-  // Motion is opt-out everywhere else in this app; it is here too.
-  const gate = main.slice(main.indexOf('function animateLastAction'));
-  assert.match(gate.slice(0, gate.indexOf('\n}\n')), /reducedMotion\.matches/);
-  // And the hiding sits on the square, which a render leaves alone.
-  assert.match(main, /to\.classList\.add\('is-sliding'\)/);
-});
-
-test('a captured piece flies to the reserve that takes it in', async () => {
-  const main = await readFile(resolve(root, 'src/main.js'), 'utf8');
-  const fly = main.slice(main.indexOf('function returnCapturedPiece'));
-  const body = fly.slice(0, fly.indexOf('\n}\n'));
-  // Whose reserve that is depends on the ruleset, so the position decides;
-  // `capturedInto` is tested in test/history.test.js.
-  assert.match(body, /const taker = capturedInto\(history, timeline\);/);
-  assert.match(body, /taker === humanColor \? humanBank : opponentBank/);
-  // A deployment takes nothing off the board, so nothing flies.
-  assert.match(body, /last\.from === null/);
+test('board motion animates a copy on every board, never the piece itself', async () => {
+  const motion = await readFile(resolve(root, 'src/motion.js'), 'utf8');
+  // A redraw throws a board's pieces away mid-flight, so nothing moves inside a square.
+  // What the player sees is measured in e2e/motion.spec.js.
+  assert.match(motion, /document\.body\.append\(ghost\)/);
+  assert.match(motion, /prefers-reduced-motion: reduce/);
+  for (const file of ['main', 'watch-ui', 'lobby-board', 'puzzle-ui']) {
+    assert.match(await readFile(resolve(root, `src/${file}.js`), 'utf8'), /animateAction\(board, \{/, file);
+  }
 });
 
 test('the sheet gates its motion, including the transforms added later', async () => {

@@ -16,6 +16,7 @@ export function createCarry({ board, host = document.body, state, lift, drop }) 
   let press = null;
   let ghost = null;
   let shown = null;
+  let dropping = false;
 
   document.addEventListener('pointermove', move, { passive: false });
   document.addEventListener('pointerup', release);
@@ -66,7 +67,9 @@ export function createCarry({ board, host = document.body, state, lift, drop }) 
     event.preventDefault();
     const square = squareAt(event.clientX, event.clientY);
     const { position } = state();
+    dropping = true;
     drop(square === null || position.board[square]?.owner === position.turn ? null : square);
+    dropping = false;
   }
 
   function squareAt(x, y) {
@@ -108,6 +111,8 @@ export function createCarry({ board, host = document.body, state, lift, drop }) 
     pickUp,
     refresh,
     cancel() { press = null; refresh(); },
+    /** Whether the player has a piece in hand, or is putting one down right now. */
+    get holding() { return dropping || Boolean(shown); },
     /** The selection being dragged, whose own square or slot shows empty. */
     get dragged() { return press?.active ? press.selection : null; },
   };

@@ -78,7 +78,7 @@ export function description(rules) {
 }
 
 export const VARIANT_LABELS = Object.freeze({
-  canonical: 'Classic Schness',
+  canonical: 'Classic',
   'double-time': 'Double time', turncoat: 'Turncoat', 'four-in-line': 'Four in line', 'over-the-edge': 'Over the edge',
   'permanent-loss-quiet': 'Permanent captures · quiet drops', 'permanent-loss-checking': 'Permanent captures · checking drops',
   ...Object.fromEntries([3,4,5,6].flatMap(n => [false,true].map(check => [`capture-bank-${n}-${check ? 'checking' : 'quiet'}`, `Capture bank ${n} · ${check ? 'checking' : 'quiet'} drops`]))),
