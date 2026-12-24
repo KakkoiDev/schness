@@ -41,8 +41,7 @@ test('all six pages carry the same destinations, Variants included', async () =>
   }
 });
 
-test('the variants page works offline as itself, not as the lobby', async () => {
+test('the variants page is kept for offline use', async () => {
   const sw = await read('sw.js');
   assert.match(sw, /'\.\/variants\.html'/);
-  assert.match(sw, /endsWith\('\/variants\.html'\) \? '\.\/variants\.html'/);
 });

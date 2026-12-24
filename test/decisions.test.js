@@ -29,7 +29,7 @@ test('the decision record still points at the things it claims to guard', async 
     assert.ok(tests.includes(named.slice('test/'.length)), `${named} is cited but does not exist`);
   }
   // The invariants it names have to still be real files and real settings.
-  assert.match(await read('sw.js'), /const CACHE = 'schness-v\d+'/);
+  assert.match(await read('sw.js'), /const CACHE = 'schness-v\d+-\w+'/);
   assert.match(await read('src/net.js'), /export const RELAYS = \[/);
 });
 

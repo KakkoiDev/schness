@@ -14,7 +14,6 @@ document.querySelector('#variant-families').append(...families.map((family) =>
 
 initTheme();
 initI18n();
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
 
 function element(tag, className, ...content) {
   const node = document.createElement(tag);
