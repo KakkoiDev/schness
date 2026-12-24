@@ -4,17 +4,20 @@ import { loadWasmBot } from './wasm-bot.js';
 
 // Same moves either way. Until it loads, or if it never does, JavaScript answers.
 let wasmBot = null;
-loadWasmBot().then((bot) => { wasmBot = bot; }, () => {});
+const quickLoaded = loadWasmBot().then((bot) => { wasmBot = bot; }, () => {});
 /** Exactly the options live play sends; anything else is research. */
 const PLAY_FIELDS = new Set(['position', 'depth', 'repetitionAversion', 'request']);
 
-/** Loaded on the first request for it. It keeps what it learned while the rules stay the same. */
+/** Loaded at once, and again on request if that failed. It keeps what it learned while the rules stay the same. */
 let deep = null, deepRules = '';
+const loadDeep = () => deep ??= fetch(new URL('../assets/deep.wasm', import.meta.url)).then((response) => response.arrayBuffer()).then(deepEngine);
+const loaded = Promise.all([quickLoaded, loadDeep().catch(() => { deep = null; })]);
+// A page that names its worker 'says-ready' is told once. Without an engine JavaScript answers: that is ready too.
+if (self.name === 'says-ready') loaded.then(() => self.postMessage({ ready: true }));
 async function thinkDeep({ position, past, deepMillis, deepDepth }) {
   const rules = engineRules(position.rules);
   if (!rules) return null;
-  deep ??= fetch(new URL('../assets/deep.wasm', import.meta.url)).then((response) => response.arrayBuffer()).then(deepEngine);
-  const engine = await deep;
+  const engine = await loadDeep();
   // A level forgets earlier searches: they would let it see past its depth, and change its moves.
   if (deepDepth || deepRules !== JSON.stringify(rules)) engine.newGame(rules);
   deepRules = JSON.stringify(rules);

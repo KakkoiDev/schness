@@ -1,11 +1,11 @@
-import { BLACK, WHITE, getResult } from './rules.js';
+import { BANK_PIECES, BLACK, WHITE, getResult } from './rules.js';
 import { botRequest } from './arena.js';
 import { chosenActions, playOn, startGame } from './match.js';
 import { DEFAULT_VARIANT, variantRules } from './variants.js';
 import { refusedDrops, actionAt, bankSelection, boardSelection, setupActionAt } from './interaction.js';
 import { createCarry } from './carry.js';
 import { createPace } from './pace.js';
-import { createBoard, renderBoard, renderReserve } from './board-ui.js';
+import { createBoard, pieceElement, renderBoard, renderReserve } from './board-ui.js';
 import { animateAction } from './motion.js';
 import { botDifficulty } from './settings.js';
 import { tutorialHighlights } from './tutorial.js';
@@ -40,6 +40,11 @@ export function initLobbyBoard() {
   let thinking = false;
   let request = 0;
   let failed = false;
+  let loading = true;
+  // The page came with its reserves drawn. They stay until these images can take over in the same frame.
+  let drawable = false;
+  const images = [WHITE, BLACK].flatMap((owner) => BANK_PIECES.map((piece) => pieceElement(owner, piece)));
+  Promise.allSettled(images.map((image) => image.decode())).then(() => { drawable = true; render(); });
   let refused = false;
 
   createBoard(board, {
@@ -79,7 +84,7 @@ export function initLobbyBoard() {
   render();
 
   function createWorker() {
-    const next = new Worker('./src/bot-worker.js', { type: 'module' });
+    const next = new Worker('./src/bot-worker.js', { type: 'module', name: 'says-ready' });
     next.addEventListener('message', pace.hold(({ data }) => {
       if (data.request !== request) return;
       if (data.error) return fail();
@@ -87,7 +92,7 @@ export function initLobbyBoard() {
       if (position.turn === BLACK && !getResult(position)) return askBot();
       thinking = false;
       render();
-    }));
+    }, () => { loading = false; renderWords(); }));
     next.addEventListener('error', fail);
     return next;
   }
@@ -164,6 +169,17 @@ export function initLobbyBoard() {
       dragging: carry.dragged?.square,
       disabled: !canAct(),
     });
+    if (drawable || position.phase === 'play') renderReserves();
+    const marks = pipMarks({ position, history, timeline });
+    renderPips($('#lobby-white-pips'), marks[WHITE]);
+    renderPips($('#lobby-black-pips'), marks[BLACK]);
+    renderWords();
+    again.hidden = !failed && !getResult(position);
+    setText(again, failed ? 'Try again' : 'Play again');
+    carry.refresh();
+  }
+
+  function renderReserves() {
     renderReserve($('#lobby-white-reserve'), position.banks[WHITE], WHITE, {
       interactive: true,
       selected: selection?.type === 'bank' ? selection.piece : null,
@@ -173,23 +189,21 @@ export function initLobbyBoard() {
       onPointerDown: (event, piece) => carry.pickUp(event, bankSelection(piece)),
     });
     renderReserve($('#lobby-black-reserve'), position.banks[BLACK], BLACK);
-    const marks = pipMarks({ position, history, timeline });
-    renderPips($('#lobby-white-pips'), marks[WHITE]);
-    renderPips($('#lobby-black-pips'), marks[BLACK]);
-    setText($('#lobby-level'), botDifficulty().replace(/^./, (letter) => letter.toUpperCase()));
+  }
+
+  /** Not the board: the engine may finish loading under a finger. */
+  function renderWords() {
+    setText($('#lobby-level'), failed ? 'Stopped' : loading ? 'Loading…' : botDifficulty().replace(/^./, (letter) => letter.toUpperCase()));
     const { tone, title, more } = turnLine();
     $('#lobby-turn').dataset.tone = tone;
     setText($('#lobby-title'), title);
     setText($('#lobby-detail'), more);
-    again.hidden = !failed && !getResult(position);
-    setText(again, failed ? 'Try again' : 'Play again');
-    carry.refresh();
   }
 
   function turnLine() {
     if (failed) return { tone: 'ask', title: 'The bot stopped', more: 'Your game is safe. Nothing was lost.' };
     const ended = outcomeSummary({ position, timeline, history, humanColor: WHITE });
     if (ended) return { tone: 'end', title: ended.title, more: ended.detail };
-    return turnWords({ position, history, timeline }, { me: WHITE, selection, refused, bot: true });
+    return turnWords({ position, history, timeline }, { me: WHITE, selection, refused, bot: true, loading });
   }
 }

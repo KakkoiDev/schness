@@ -8,6 +8,124 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — Is the faster Double time fair?
+
+**Question.** The owner likes the short game that checking drops give. Random openings called it even. Is it even
+when players choose where their kings go?
+
+**Method.** `scripts/measure-king-starts.js`: all 16 king placements, 60 games each, one action in ten random. White
+then takes the square whose worst answer costs least, and Black takes that answer.
+
+| Level | Now: all starts | Now: best choices | Drops may check: all starts | Best choices |
+|---|---|---|---|---|
+| 5 | 48.3% | 46.7% | 40.3% | 33.3% |
+| 6 | 48.7% | 47.5% | 46.8% | 35.8% |
+| 7 | 46.9% | 43.3% | 43.8% | 32.5% |
+
+White's share. Counts in `research/double-time-drop-checks/king-starts-levels-5-7.json`.
+
+**Finding.** No: Black, who places second and is first to have two actions, wins about two games in three. Single
+placements run from 17% to 83%, against 30% to 63% now. This corrects the entry below, which called the rule fair.
+
+**Rejected.** Two actions on White's first turn: 76% and 78% over all starts at levels 4 and 5, so White wins instead.
+
+**Limits.** One cell is 60 games, and mirrored placements, which should agree, differ by up to 41 points: games from
+one start resemble each other. Trust the gap between the rules, not a cell.
+
+**Next.** One player places both kings and the other picks a side. The spread between placements is what makes that
+work: whoever places wants an even start. Not built or measured.
+
+## 2026-12-24 — The first board, instantly
+
+**Question.** The owner still found the wait for the board far too long. What is left?
+
+**Evidence.** Chromium, compressed responses, CPU four times slower. Time until the board and all pieces show:
+
+| Link | Live site (v153) | Board in the page (v156) | And its styles (v157) |
+|---|---|---|---|
+| 1.6 Mbps, 300 ms | 4.1 s | 1.5 s | 0.5 s |
+| 9 Mbps, 70 ms | 1.1 s | 0.4 s | 0.3 s |
+
+The page's first byte takes 0.3 s and 0.07 s of that. Playable: 3.5, 3.4 and 3.1 to 3.3 s on the slow link.
+
+**Decision.** The page carries what the board needs, taken from the style sheets by a script and checked by a test.
+
+**Next.** Playing sooner means fewer or smaller scripts. Home loads 36.
+
+## 2026-12-24 — What if a drop could give check in Double time?
+
+**Question.** Check ends the turn anyway. What happens if the check may come from a dropped piece? The same idea
+was rejected on 2026-12-23 because White's share moved between 32% and 58% with search depth.
+
+**Method.** `scripts/measure-drop-checks.js`: one level against itself, four random opening actions, both rules on the
+same seeds. 1,000 games each at levels 3 to 6 and 600 at level 7. Counts in `research/double-time-drop-checks/`.
+
+| Level | White wins, now | White wins, drops may check | Median actions, now | Drops may check | Mates by a drop |
+|---|---|---|---|---|---|
+| 3 | 46.0% | 52.3% | 37 | 21 | 59% |
+| 4 | 47.1% | 52.9% | 37 | 20 | 62% |
+| 5 | 49.4% | 51.9% | 37 | 20 | 66% |
+| 6 | 47.4% | 52.2% | 44 | 21 | 65% |
+| 7 | 47.2% | 49.7% | 43 | 21 | 61% |
+
+Draws: 2 of 4,600 now, none of 4,600 with checking drops. A tenth of those games end within 10 actions, both kings
+included; now it is 20 to 25. About half of all drops give check. Checks per game stay between 5 and 10.
+
+When the bots choose their own openings (`lab`, 5% random actions, 300 games a depth, seed 11), White's share is:
+
+| Rule | Depth 3 | 4 | 5 | 6 | Median actions |
+|---|---|---|---|---|---|
+| Now (`1 8 2`) | 55.5% | 45.7% | 58.9% | 47.0% | 37 to 42 |
+| Drops may check (`1 9 2`) | 50.5% | 30.3% | 39.5% | 51.3% | 17 to 23 |
+| May check, not mate (`1 9 2:16384`) | 60.4% | 43.3% | 46.2% | 51.7% | 23 to 34 |
+
+**Finding.** From random positions the rule is as even as the present one (but see the entry above). From the bots' own openings it is not
+steady, which is the swing seen before: the game is so short that one opening decides it. It halves the game,
+and most games end with a piece from the reserve, which its victim cannot see coming on the board.
+
+**Alternatives.** Allowing the check but not the mate gives lengths between the two and a steadier balance.
+
+**Decision.** Double time keeps quiet drops. Neither variant is on the site; that is the owner's choice.
+
+**Limits.** Bots only. Nobody has judged which is more fun, and a short sharp game may be.
+
+**Next.** If people should try it, add it as its own card beside Double time, not in place of it.
+
+## 2026-12-24 — A first visit with an empty board
+
+**Question.** The owner's first load showed an empty board. Is it the scripts, or the Rust engine?
+
+**Evidence.** Chromium at 1.6 Mbps, 300 ms per round trip and a CPU four times slower: the page showed at
+1.6 s, the squares at 4.8 s, the pieces at 5.5 s. The bot then answered in 0.8 s, which is its own pause. So
+it is the scripts: each was found only after reading the one that imports it.
+
+**Alternatives.** (1) A bundler: fewest requests, but a build step. (2) A spinner: honest, still empty.
+(3) The board as markup, with every script listed in the page. Chose 3, and the engine now loads at once
+and says so until it is there.
+
+**Result.** Same link: squares at 1.6 s, pieces at 1.7 s, playable at 4.5 s (from 5.5).
+
+**Next.** Measure on the live site, which serves over HTTP/2; this server does not.
+
+## 2026-12-24 — A result cut in half on a phone
+
+**Question.** The owner lost on home and the black box showed half of "You lose by checkmate". Why, when
+every size was measured?
+
+**Evidence.** The sizes measured were whole screens. With the browser's bars, a 412px phone has about 660px
+of height; the board narrows to fit, the box narrowed with it, and three lines or more did not fit 56px.
+The tests also measured the box, never the words in it.
+
+**Alternatives.** (1) A taller line: takes the height from the board. (2) Smaller words: still wraps.
+(3) Below 900px, a filled box as wide as the window. Chose 3. A short desktop window has a rail in the way,
+so there the words are smaller and the detail is one line.
+
+**Later the same day.** The arena's Edit button was cut the same way. A sweep of every page at four short
+sizes, in both languages, found the editor's names, the variant lists and the library's filters too.
+One width, `--wide`, now serves everything beside the board that holds words or buttons.
+
+**Next.** Measure new layouts at a phone's height with the browser's bars showing.
+
 ## 2026-12-24 — An empty board after a deploy
 
 **Question.** The owner opened schness.com after v152 and home had no squares. A new visitor saw nothing wrong.

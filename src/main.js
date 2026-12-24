@@ -152,6 +152,7 @@ let latestMessage = '';
 let lastAction = null;
 let opponentLabel = 'Bot';
 let botFailed = false;
+let botLoading = true;
 let history = [];
 let timeline = [position];
 let reviewPly = null;
@@ -939,8 +940,8 @@ function stopNetwork() {
 }
 
 function createWorker() {
-  const next = new Worker('./src/bot-worker.js', { type: 'module' });
-  next.addEventListener('message', pace.hold(onBotMessage));
+  const next = new Worker('./src/bot-worker.js', { type: 'module', name: 'says-ready' });
+  next.addEventListener('message', pace.hold(onBotMessage, onBotReady));
   next.addEventListener('error', () => {
     thinking = false;
     botFailed = true;
@@ -1478,6 +1479,15 @@ function requestBotMove() {
   worker.postMessage({ ...botSearch(botDifficulty(), timeline), request });
 }
 
+/** Only the words change: the engine may finish loading under a finger. */
+function onBotReady() {
+  if (!botLoading) return;
+  botLoading = false;
+  if (mode !== 'bot') return;
+  renderStrips();
+  renderTurnLine(turnParts, turnLine());
+}
+
 function onBotMessage({ data }) {
   if (!thinking || data.request !== botRequest) return;
   if (data.error) {
@@ -1564,7 +1574,7 @@ function turnLine() {
       actions: [{ label: mode === 'online' ? 'Rematch' : 'Play again', primary: true, run: startNewGame }],
     };
   }
-  const words = turnWords({ position, history, timeline }, { me: humanColor, selection, refused, bot: mode === 'bot' });
+  const words = turnWords({ position, history, timeline }, { me: humanColor, selection, refused, bot: mode === 'bot', loading: botLoading });
   if (words.tone === 'alert' || selection) return words;
   const waiting = drawOffered ? 'Draw offered. Waiting for an answer.'
     : takebackPending ? 'Undo asked. Waiting for an answer.' : '';
@@ -1613,7 +1623,7 @@ function question() {
 function renderStrips() {
   const enemy = opponent(humanColor), link = linkState(), level = botDifficulty();
   setText(opponentName, opponentLabel);
-  setText(opponentStatus, mode === 'online' ? link : botFailed ? 'Stopped' : level[0].toUpperCase() + level.slice(1));
+  setText(opponentStatus, mode === 'online' ? link : botFailed ? 'Stopped' : botLoading ? 'Loading…' : level[0].toUpperCase() + level.slice(1));
   if (mode === 'online') opponentStatus.dataset.link = link === 'Connected' ? 'ok' : 'lost';
   setText(humanStatus, colorName(humanColor));
   opponentBank.setAttribute('aria-label', `${colorName(enemy)} reserve`);

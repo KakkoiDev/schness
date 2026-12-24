@@ -30,10 +30,14 @@ export function pipLabel(marks) {
   return marks.includes('used') ? 'One action left' : '2 actions';
 }
 
+/** The first visit can be ahead of the bot's engine. */
+export const BOT_LOADING = Object.freeze({ title: 'The bot is loading', more: 'It moves as soon as it is ready.' });
+
 /** What an unfinished game says above the board. Results come from `outcomeSummary`. */
-export function turnWords(game, { me, selection = null, refused = false, bot = false }) {
+export function turnWords(game, { me, selection = null, refused = false, bot = false, loading = false }) {
   const { position, history, timeline } = game;
   const say = (title, more = '', tone = 'calm') => ({ tone, title, more });
+  if (position.turn !== me && bot && loading) return say(BOT_LOADING.title, BOT_LOADING.more);
   if (position.turn !== me) return bot ? say('Bot is thinking') : say('Their turn', 'Waiting for their move.');
   if (position.phase.startsWith('place-')) return say('Place your king', 'Pick a square on your bottom row.');
   if (refused) return say('Not there: a drop may not give check', 'Your piece is still in your hand.', 'alert');

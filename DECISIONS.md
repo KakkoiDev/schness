@@ -267,7 +267,8 @@ fast, and the next one throws the element away mid-flight.
 GitHub Pages cannot set headers, so it is a `<meta http-equiv>` on `index.html` and `game.html`, and
 the two must agree. `default-src 'self'` with `connect-src 'self' wss:` for the relays (a scheme, not
 hostnames — the relay list is append-only), `worker-src 'self'` for the bot, `media-src` for peer
-streams, no `unsafe-inline` anywhere. The app never needed inline anything: there is no `innerHTML`,
+streams, no `unsafe-inline` anywhere. The one inline thing is home's first-paint style, allowed by its hash on that
+page only. There is no `innerHTML`,
 no inline `<script>`, no inline handler, and `test/security.test.js` fails the moment one appears.
 
 Verified in Chromium: a bot game plays under it with the service worker active and the module worker
@@ -749,13 +750,33 @@ a bot game and for an online game with clocks.
 nothing to hide, so below 900px it follows the table (`data-flow`) instead of becoming a sheet, and the
 dock holds Hint, Answer and Skip. Only a page with a `.gh-room` hides the site links on a phone.
 
+### Home's header and board arrive with the page
+
+`index.html` alone draws them: the opening board, both reserves with their pieces as inline SVG, "Loading the
+game", and the style rules they need in one `<style>`, 12 KB in all when compressed. The style sheets and
+`update.js` are linked **below the board**, because a link or script above it would hold it back.
+**After changing how the header or board looks, run `node scripts/write-first-paint.js`** (needs Chromium). It
+copies the rules from the real sheets and writes their hash into the page's `style-src`; do not edit them by
+hand. `e2e/first-visit.spec.js` loads the page with nothing else and compares it with the finished one.
+`lobby-board.js` leaves the drawn reserves alone until its own images are decoded, or the pieces blink.
+
+Every page lists all its
+scripts as `modulepreload` links, so they are fetched together and not one import level at a time. **After
+changing an import, run `node scripts/write-preloads.js`**; `test/preloads.test.js` fails until you do.
+
+`bot-worker.js` loads both engines at once. To a worker named `says-ready` it posts `{ ready: true }` when they
+are in, or have failed and JavaScript will answer; that redraws the words only, never the board under a finger. Until then the bot's level reads "Loading…", and on its turn the line says it is loading.
+
 ### Everything speaks in the turn line
 
 One place says what to do, what happened and what is being asked, and holds the answer: whose turn it
 is, check, a refused drop, a draw or undo offer, resigning, a lost connection, a stopped bot, the
 result. `turn-line.js` has the words for a game in progress, `outcomeSummary` the words for a finished
 one, `question()` in `main.js` what must be settled first. **Nothing covers the board or pushes it.**
-The line has a fixed height, so its words cannot move the board. Before this the result covered the
+The line has a fixed height, so its words cannot move the board. Below 900px the board
+narrows with a short window, and only the board and the plain strips may narrow with it: the filled box
+(`ask`, `end`), a turn line with buttons, the dock, a `data-flow` rail and the editor's palettes are `--wide`, the window's width.
+`e2e/game-table.spec.js` measures the box, `e2e/pages-on-the-table.spec.js` the buttons, lists and names. Before this the result covered the
 mated king, and a draw offer arrived only inside a closed chat, where a phone showed nothing.
 
 It is a live region, which is how an ending is read out; focus does not move. `setText` writes only what
@@ -1456,3 +1477,8 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: The arena and its editor are on the game table. The position dialog is gone: the board you edit is the board you play on. The turn line replaced the arena's eyebrow, status, Pause, Live and Branch controls.
 - 2026-12-24: Replay and the rules lessons are on the game table, so every board on the site is. Replay names turns, not plies, and lists a turn's actions together. A dock's step buttons replace the rail's wherever there is a dock. The rules left by the old arena, replay, position and rules layouts are out of `styles.css` and `ui.css` (70 KB to 49 KB); every element's computed style was the same before and after on six pages, three window sizes and both themes. CACHE v152.
 - 2026-12-24: A deploy no longer breaks the page for returning players. Pages and scripts come from one cache, installed past the browser's own copies, and `update.js` moves an idle or broken page to it. Rejected: network-first scripts, which cost a request per module on every visit. CACHE v153.
+- 2026-12-24: A result on a phone is no longer cut at the top and bottom. The browser's own bars leave about 660px of height, the board narrows to fit, and the filled turn line narrowed with it. It now keeps the window's width. The dock, the settings and the editor's palettes do the same. Rejected: a taller line, which takes the height from the board. CACHE v155.
+- 2026-12-24: The opening board is in the page itself, and scripts are preloaded. A first visit on a slow phone link had shown an empty board for over three seconds, waiting for a chain of imports and not for the engine. Rejected: a bundler, which would be the first build step. CACHE v156.
+- 2026-12-24: Double time keeps quiet drops. Letting a drop give check is even from random openings (White 50 to 53% over 4,600 games) but gives Black about two games in three once kings are placed well (`scripts/measure-king-starts.js`), halves the game to about 20 actions, ends six games in ten with a dropped piece, and swings between 30% and 51% for White when bots choose their openings. `scripts/measure-drop-checks.js` repeats it.
+- 2026-12-24: Home's board and pieces show with the HTML itself. Putting them in the page (v156) still left them waiting for 300 KB of style sheets. Rejected: inlining every sheet, which would triple the page, and `unsafe-inline`. CACHE v157.
+- 2026-12-24: The turn line's words never overflow in a wide font: a detail with no room wraps out of sight. CI's font found this; the sandbox's did not. The test now measures each size in a wide font too. CACHE v158.

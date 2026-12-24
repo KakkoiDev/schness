@@ -14,7 +14,7 @@ async function holdBot(page) {
       constructor(url, options) { super(url, options); this.isBot = String(url).includes('bot-worker'); }
       addEventListener(type, handler, options) {
         if (this.isBot && type === 'message') {
-          return super.addEventListener(type, (event) => window.heldReplies.push(() => handler(event)), options);
+          return super.addEventListener(type, (event) => (event.data.ready ? handler(event) : window.heldReplies.push(() => handler(event))), options);
         }
         return super.addEventListener(type, handler, options);
       }

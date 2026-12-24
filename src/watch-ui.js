@@ -17,7 +17,7 @@ import { initI18n, translateText } from './i18n.js';
 import { attachAnalysis } from './analysis-ui.js';
 import { outcomeSummary } from './game-message.js';
 import { moveCell, moveRows, renderPips, renderTurnLine, scrollToCurrent, setText } from './table-ui.js';
-import { pipMarks, turnWords } from './turn-line.js';
+import { BOT_LOADING, pipMarks, turnWords } from './turn-line.js';
 import { resultLabel, sideName } from './watch.js';
 import { variantOptions, variantResults } from './variant-picker.js';
 
@@ -30,6 +30,7 @@ const turnParts = { card: $('#watch-turn'), title: $('#watch-status'), detail: $
 const moves = $('#watch-moves');
 const pace = createPace();
 let worker = null;
+let botLoading = true;
 let chosenVariant = DEFAULT_VARIANT;
 let variantChoice = DEFAULT_VARIANT;
 let variantSeed = 0;
@@ -85,6 +86,8 @@ createBoard(board, {
 });
 bindControls();
 render();
+// The engine loads while the first king is placed, not after.
+botWorker();
 
 function loadImportedPosition() {
   if (new URLSearchParams(location.search).get('position') !== 'library') return null;
@@ -175,13 +178,21 @@ function dropWorker() {
 
 function botWorker() {
   if (worker) return worker;
-  worker = new Worker('./src/bot-worker.js', { type: 'module' });
-  worker.addEventListener('message', pace.hold(receiveBotMove));
+  worker = new Worker('./src/bot-worker.js', { type: 'module', name: 'says-ready' });
+  worker.addEventListener('message', pace.hold(receiveBotMove, botReady));
   worker.addEventListener('error', (event) => {
     dropWorker();
     receiveBotMove({ data: { error: event.message || 'the bot could not start', request } });
   });
   return worker;
+}
+
+/** Only the words change: the engine may finish loading under a finger. */
+function botReady() {
+  if (!botLoading) return;
+  botLoading = false;
+  renderStrips();
+  if (!editing) renderTurnLine(turnParts, turnLine());
 }
 
 function receiveBotMove({ data }) {
@@ -392,6 +403,7 @@ function turnLine() {
   }
   if (bot === 'human') return turnWords({ position, history, timeline }, { me: position.turn, selection, refused: refused && Boolean(selection) });
   if (aisPaused) return { tone: 'calm', title: 'Paused', more: `${side} is next.`, actions: [{ label: 'Resume', primary: true, run: resume }] };
+  if (botLoading) return { tone: 'calm', ...BOT_LOADING, actions: [{ label: 'Pause', run: pauseBots }] };
   return { tone: 'calm', title: `${side} is thinking`, more: capitalised(bot), actions: [{ label: 'Pause', run: pauseBots }] };
 }
 
@@ -401,7 +413,7 @@ function renderStrips() {
   for (const side of [WHITE, BLACK]) {
     const bot = controller(side), yours = !editing && bot === 'human';
     setText($(`#${side}-name`), yours ? 'You' : sideName(side));
-    setText($(`#${side}-sub`), editing ? (editing.turn === side ? 'To move' : 'Waits') : yours ? sideName(side) : capitalised(bot));
+    setText($(`#${side}-sub`), editing ? (editing.turn === side ? 'To move' : 'Waits') : yours ? sideName(side) : botLoading ? 'Loading…' : capitalised(bot));
     renderPips($(`#${side}-pips`), marks[side]);
   }
 }

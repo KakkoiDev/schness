@@ -30,6 +30,7 @@ test('the turn line names the one thing to do next', () => {
 });
 
 test('waiting says who is awaited', () => {
+  assert.equal(turnWords(double(3), { me: 'white', bot: true, loading: true }).title, 'The bot is loading');
   assert.deepEqual(turnWords(double(3), { me: 'white', bot: true }), { tone: 'calm', title: 'Bot is thinking', more: '' });
   assert.deepEqual(turnWords(double(3), { me: 'white' }), { tone: 'calm', title: 'Their turn', more: 'Waiting for their move.' });
 });
