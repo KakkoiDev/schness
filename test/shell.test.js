@@ -68,7 +68,7 @@ test('AI viewing stays in the browser and tournaments publish one artifact plus 
   // Tournaments stay an Actions-only batch process: the lobby must not offer
   // running one as a mode. A footer link to the published artifacts is not
   // that — it is where the library's 1,099 games came from.
-  const modes = lobby.slice(lobby.indexOf('mode-buttons'), lobby.indexOf('</section>', lobby.indexOf('mode-buttons')));
+  const modes = lobby.slice(lobby.indexOf('class="rail"'), lobby.indexOf('<dialog id="online-setup"'));
   assert.doesNotMatch(modes, /tournament/i);
   assert.equal([...workflow.matchAll(/actions\/upload-artifact@/g)].length, 1);
   assert.match(workflow, /gh release (?:create|upload)/);
@@ -334,9 +334,7 @@ test('the sheet gates its motion, including the transforms added later', async (
   assert.match(css, /\.square\.is-sliding \.piece \{[^}]*visibility: hidden/);
   const reduce = block(css, '@media (prefers-reduced-motion: reduce)');
   assert.ok(reduce, 'nothing honours a reduced-motion preference');
-  // Two transforms predated the no-preference block and slipped past it.
-  assert.match(reduce, /\.mode:not\(:disabled\):hover \{[^}]*transform: none/);
-  // Naming the two that slipped is a list, not a rule. Reduced motion means
+  // Naming what slipped past is a list, not a rule. Reduced motion means
   // nothing in this block may translate, scale or rotate — including the next
   // one somebody adds.
   for (const [, value] of reduce.matchAll(/(?<![-a-z])transform:\s*([^;}]+)/g)) {
@@ -476,12 +474,12 @@ test('lobby and game are separate documents with rules and home navigation', asy
   // bound to it anywhere in src/. The sheets are full height with a close
   // button, so there was nothing to wire up — the promise was the bug.
   assert.doesNotMatch(html, /dialog-grab/);
-  // The three rules are the lobby's pitch, and the bot is the primary action.
+  // The board is the bot game, so what stands beside it offers a friend and the rest.
   assert.doesNotMatch(html, /class="rules-strip"/);
   assert.equal([...html.matchAll(/data-lesson=/g)].length, 4);
   assert.match(html, /data-open-rules/);
-  assert.match(html, /id="bot-arena" class="mode mode-primary btn"/);
-  assert.match(html, /id="play-online" class="mode btn"/);
+  assert.match(html, /id="bot-arena" class="textlink"/);
+  assert.match(html, /id="play-online" class="btn"/);
   assert.match(css, /\.rules-dialog\[open\]\s*{\s*display:\s*flex/);
   assert.match(css, /\.dialog-body\s*{[\s\S]*?grid-template-columns:\s*180px minmax\(0, 1fr\)/);
   assert.match(css, /\.dialog-foot\s*{[\s\S]*?background:\s*var\(--sunk\)/);
@@ -538,7 +536,7 @@ test('lobby and game are separate documents with rules and home navigation', asy
   assert.match(game, /src="\.\/src\/main\.js(?:\?v=\d+)?"/);
   assert.doesNotMatch(game, /id="alternate-mode"/);
   assert.match(html, /src="\.\/src\/lobby\.js(?:\?v=\d+)?"/);
-  assert.match(html, /<body class="lobby-page">/);
+  assert.match(html, /<body class="gp">/);
   assert.doesNotMatch(html, /mini-board|Small board|Deep trouble/);
   assert.doesNotMatch(html, /data-open-settings|text-chat-setting|voice-chat-setting/);
   assert.doesNotMatch(game, /data-open-settings|text-chat-setting|voice-chat-setting/);

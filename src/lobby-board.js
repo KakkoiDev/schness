@@ -1,14 +1,17 @@
 import { BLACK, WHITE, getResult } from './rules.js';
 import { botRequest } from './arena.js';
-import { captureNotice } from './history.js';
 import { chosenActions, playOn, startGame } from './match.js';
 import { DEFAULT_VARIANT, variantRules } from './variants.js';
-import { refusedDrops, DROP_REFUSAL, actionAt, bankSelection, boardSelection, setupActionAt } from './interaction.js';
+import { refusedDrops, actionAt, bankSelection, boardSelection, setupActionAt } from './interaction.js';
 import { createCarry } from './carry.js';
 import { createBoard, renderBoard, renderReserve } from './board-ui.js';
 import { animateAction } from './motion.js';
 import { botDifficulty } from './settings.js';
 import { tutorialHighlights } from './tutorial.js';
+import { outcomeSummary } from './game-message.js';
+import { pipMarks, turnWords } from './turn-line.js';
+import { renderPips, setText } from './table-ui.js';
+import { factPictures } from './pictures.js';
 
 /**
  * The lobby is a board, not a picture of one. A 4×4 game has no setup worth a
@@ -24,11 +27,10 @@ import { tutorialHighlights } from './tutorial.js';
  * position further" a true sentence rather than a slogan.
  */
 export function initLobbyBoard() {
-  const root = document.querySelector('#lobby-play');
-  if (!root) return;
+  const root = document.querySelector('#lobby-table');
   const $ = (selector) => root.querySelector(selector);
   const board = $('#lobby-board');
-  const status = $('#lobby-status');
+  const again = $('#lobby-restart');
   let worker = createWorker();
 
   let { position, history, timeline } = startGame(variantRules(DEFAULT_VARIANT));
@@ -36,6 +38,7 @@ export function initLobbyBoard() {
   let thinking = false;
   let request = 0;
   let failed = false;
+  let refused = false;
 
   createBoard(board, {
     onSquare: chooseSquare,
@@ -44,25 +47,31 @@ export function initLobbyBoard() {
   const carry = createCarry({
     board,
     state: () => ({ position, selection, canAct: canAct() }),
-    lift: (chosen) => { selection = chosen; render(); },
+    lift: (chosen) => { selection = chosen; refused = false; render(); },
     drop: (square) => {
       if (square === null) selection = null;
       render();
       if (square !== null) chooseSquare(square);
     },
   });
-  $('#lobby-restart').addEventListener('click', () => {
-    request += 1;
-    if (thinking || failed) {
-      worker.terminate();
+  again.addEventListener('click', () => {
+    if (failed) {
+      failed = false;
       worker = createWorker();
+      if (position.turn === BLACK) { thinking = true; askBot(); } else render();
+      return;
     }
-    thinking = false;
-    failed = false;
     ({ position, history, timeline } = startGame(variantRules(DEFAULT_VARIANT)));
     selection = null;
     render();
   });
+  document.querySelector('#facts').append(...factPictures().map(([words, shown]) => {
+    const fact = document.createElement('div'), name = document.createElement('strong');
+    fact.className = 'fact';
+    name.textContent = words;
+    fact.append(shown, name);
+    return fact;
+  }));
   // Carrying the board over is the whole point of the wording on that card.
   document.querySelector('#bot-arena')?.addEventListener('click', handOver);
   render();
@@ -105,11 +114,8 @@ export function initLobbyBoard() {
       ? actionAt(position, selection, square)
       : setupActionAt(position, square);
     if (action) return play(action);
-    if (refusedDrops(position, selection).has(square)) {
-      render();
-      status.textContent = DROP_REFUSAL;
-      return;
-    }
+    refused = refusedDrops(position, selection).has(square);
+    if (refused) return render();
     const occupant = position.board[square];
     selection = occupant?.owner === WHITE ? boardSelection(square) : null;
     render();
@@ -117,6 +123,7 @@ export function initLobbyBoard() {
 
   function chooseReserve(piece) {
     if (!canAct() || position.phase !== 'play') return;
+    refused = false;
     selection = selection?.type === 'bank' && selection.piece === piece ? null : bankSelection(piece);
     render();
   }
@@ -132,6 +139,7 @@ export function initLobbyBoard() {
     const before = position, carried = carry.holding;
     ({ position, history, timeline } = playOn({ position, history, timeline }, action, 0));
     selection = null;
+    refused = false;
     render();
     animateAction(board, { action, before, after: position, carried, banks: { [WHITE]: $('#lobby-white-reserve'), [BLACK]: $('#lobby-black-reserve') } });
   }
@@ -162,20 +170,23 @@ export function initLobbyBoard() {
       onPointerDown: (event, piece) => carry.pickUp(event, bankSelection(piece)),
     });
     renderReserve($('#lobby-black-reserve'), position.banks[BLACK], BLACK);
-    status.textContent = statusText();
+    const marks = pipMarks({ position, history, timeline });
+    renderPips($('#lobby-white-pips'), marks[WHITE]);
+    renderPips($('#lobby-black-pips'), marks[BLACK]);
+    setText($('#lobby-level'), botDifficulty().replace(/^./, (letter) => letter.toUpperCase()));
+    const { tone, title, more } = turnLine();
+    $('#lobby-turn').dataset.tone = tone;
+    setText($('#lobby-title'), title);
+    setText($('#lobby-detail'), more);
+    again.hidden = !failed && !getResult(position);
+    setText(again, failed ? 'Try again' : 'Play again');
     carry.refresh();
   }
 
-  function statusText() {
-    if (failed) return 'The bot hit an error. Start again to retry.';
-    const result = getResult(position);
-    if (result?.type === 'win') return result.reason === 'repetition'
-      ? `${result.winner === WHITE ? 'Black' : 'White'} repeated a position three times and loses.`
-      : result.winner === WHITE ? 'You win by checkmate.' : 'Black wins by checkmate.';
-    if (result) return 'A draw. Start again, or take it to the arena.';
-    if (thinking) return 'Black is thinking…';
-    if (position.phase !== 'play') return 'Place your king on rank 1 and the game runs.';
-    return captureNotice(history, timeline) || (position.research.more ? 'Your turn: two actions.'
-      : history.at(-1).mover === WHITE ? 'One more action this turn.' : 'Your first turn has one action.');
+  function turnLine() {
+    if (failed) return { tone: 'ask', title: 'The bot stopped', more: 'Your game is safe. Nothing was lost.' };
+    const ended = outcomeSummary({ position, timeline, history, humanColor: WHITE });
+    if (ended) return { tone: 'end', title: ended.title, more: ended.detail };
+    return turnWords({ position, history, timeline }, { me: WHITE, selection, refused, bot: true });
   }
 }

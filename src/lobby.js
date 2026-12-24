@@ -109,5 +109,5 @@ function openShortcut() {
 function updateOnlineAvailability() {
   onlineButton.disabled = !navigator.onLine;
   onlineButton.querySelector('small').textContent = navigator.onLine
-    ? 'Get a link to send a friend' : 'Unavailable while offline';
+    ? 'Send a link. No sign-up.' : 'Unavailable while offline';
 }

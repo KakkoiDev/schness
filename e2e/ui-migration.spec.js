@@ -189,8 +189,8 @@ test('every page heading names the page, not the site', async ({ page }) => {
   const titles = {
     '/': 'Play Schness',
     '/watch.html': 'Bot arena',
-    '/variants.html': 'Choose your variant',
-    '/library.html': 'Game library',
+    '/variants.html': 'Pick a game',
+    '/library.html': 'Watch a game',
     '/puzzles.html': /^Puzzle \d+$/,
     '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot': 'Your match',
   };

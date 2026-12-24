@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="./vendor/basecoat/basecoat-nova.cdn.min.css">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./ui.css">
+  <link rel="stylesheet" href="./table.css">
 </head>
 <body class="library-page">
   <main class="game">
@@ -26,14 +27,10 @@
       </div>
     </header>
     <div class="library-heading">
-      <div><p class="eyebrow">AI archive</p><h1>Game library</h1><p id="library-summary">Loading games…</p></div>
+      <div><h1>Watch a game</h1><p>Three good ones to start with.</p></div>
     </div>
-    <section class="library-stats" aria-label="Library statistics">
-      <div><strong id="stat-unique">—</strong><span>unique games</span></div>
-      <div><strong id="stat-records">—</strong><span>original records</span></div>
-      <div><strong id="stat-decisions">—</strong><span>decisive</span></div>
-      <div><strong id="stat-length">—</strong><span>average plies</span></div>
-    </section>
+    <section id="picks" class="library-picks" aria-label="Three good ones to start with."></section>
+    <h2>All games</h2>
     <form class="library-filters" aria-label="Filter games">
       <label>Game variant <select id="library-variant" class="select"><option value="double-time">Double time</option><option value="canonical">Classic</option></select></label>
       <label>White <select id="filter-white" class="select"><option value="">Any AI</option></select></label>
@@ -45,6 +42,14 @@
     <p id="filter-count" class="filter-count" aria-live="polite"></p>
     <div id="game-list" class="game-library-list"></div>
     <button id="load-more" class="library-more btn" type="button" hidden data-variant="secondary">Show more</button>
+    <h2>About this collection</h2>
+    <p id="library-summary" class="results-note">Loading games…</p>
+    <section class="library-stats" aria-label="Library statistics">
+      <div><strong id="stat-unique">—</strong><span>unique games</span></div>
+      <div><strong id="stat-records">—</strong><span>original records</span></div>
+      <div><strong id="stat-decisions">—</strong><span>decisive</span></div>
+      <div><strong id="stat-length">—</strong><span>average plies</span></div>
+    </section>
   </main>
 
   <dialog id="replay-dialog" class="replay-dialog is-full" aria-labelledby="replay-title">

@@ -65,7 +65,7 @@ test('opening an invite offline says so and connects when the network returns', 
 test('a failed bot worker is reported on the home board and in the arena', async ({ page }) => {
   await page.route('**/src/bot-worker.js', (route) => route.abort());
   await page.goto('/');
-  await expect(page.locator('#lobby-status')).toHaveText('The bot hit an error. Start again to retry.');
+  await expect(page.locator('#lobby-title')).toHaveText('The bot stopped');
   await page.goto('/watch.html');
   await page.locator('#watch-board .square.placement').first().click();
   await expect(page.locator('#watch-status')).toHaveText(/AI error/, { timeout: 10_000 });

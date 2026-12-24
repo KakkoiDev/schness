@@ -31,7 +31,7 @@ import {
 import {
   SYNC_TOLERANCE, addIncrement, adoptReport, clockReport, createClock, formatClock, isLow, isTimed, spend,
 } from './clock.js';
-import { createSoundBoard } from './sound.js';
+import { SOUND_CUES, createSoundBoard } from './sound.js';
 import { initTheme } from './theme.js';
 import { initI18n } from './i18n.js';
 import { attachAnalysis } from './analysis-ui.js';
@@ -233,14 +233,14 @@ dockMore.addEventListener('click', () => openSheet('moves'));
 sheetClose.addEventListener('click', closeSheet);
 document.querySelectorAll('[data-open-sound]').forEach((button) =>
   button.addEventListener('click', () => soundDialog.showModal()));
-soundDialog.querySelectorAll('[data-cue]').forEach((input) => {
-  input.checked = sound[input.dataset.cue] === true;
-  input.addEventListener('change', () => {
-    sound = setSoundSettings({ ...sound, [input.dataset.cue]: input.checked });
-    // Play the cue back so the switch is self-explanatory, and it is a gesture.
-    if (input.checked && input.dataset.cue !== 'haptics') soundBoard.play(input.dataset.cue);
-  });
-});
+const soundAll = soundDialog.querySelector('#sound-all');
+soundAll.addEventListener('change', () =>
+  changeSound(Object.fromEntries(SOUND_CUES.map((cue) => [cue, soundAll.checked]))));
+soundDialog.querySelectorAll('[data-cue]').forEach((input) =>
+  input.addEventListener('change', () => changeSound({ [input.dataset.cue]: input.checked })));
+soundDialog.querySelectorAll('[data-listen]').forEach((button) =>
+  button.addEventListener('click', () => soundBoard.listen(button.dataset.listen)));
+changeSound({});
 copyGame.addEventListener('click', copyGameText);
 // The board owns the arrow keys, so reviewing is bound to the panel itself.
 matchRail.addEventListener('keydown', (event) => {
@@ -1534,6 +1534,13 @@ function render() {
   renderClocks();
   updateCommunicationUi();
   carry.refresh();
+}
+
+/** The switch is on while any sound is. */
+function changeSound(change) {
+  sound = setSoundSettings({ ...sound, ...change });
+  soundAll.checked = SOUND_CUES.some((cue) => sound[cue]);
+  for (const input of soundDialog.querySelectorAll('[data-cue]')) input.checked = sound[input.dataset.cue];
 }
 
 /** One line over the board says what to do, what happened or what is asked, and holds the answer. */

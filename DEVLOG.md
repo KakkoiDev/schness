@@ -8,6 +8,23 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — Home joins the table, and games are shown before they are described
+
+**Question.** The design has more pages left than one reviewable change can hold. Which come first?
+
+**Alternatives.** (1) The arena and its editor: the largest change, for people who already know the game.
+(2) All pages in one change. (3) What a newcomer meets first: home, the variants, the library and sound.
+Chose 3.
+
+**Decision.** Home drops its headings and cards for the table, three pictures and two choices. Double
+time leads the Variants page. Win rates stay on every card: the design puts words such as "Favours White"
+there, and the measured numbers say more. The library keeps its filters, which the design cuts to two.
+
+**Evidence.** `e2e/pages-on-the-table.spec.js` checks that home fits the window, that a failed bot can be
+retried, the picks and the sound switch. `test/pictures.test.js` plays every example by its own rules.
+
+**Next.** The arena, replay and the rules lessons. Nobody new has been watched on the new home page.
+
 ## 2026-12-24 — A capture that can be seen, one bot level, a new mark
 
 **Question.** A captured piece was said to fly to whoever keeps it, and the owner did not see it. Why?

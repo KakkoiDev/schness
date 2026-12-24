@@ -9,11 +9,14 @@ export const SOUND_CUES = Object.freeze(['move', 'capture', 'deploy', 'check']);
 export function createSoundBoard(getSettings, AudioContextClass = globalThis.AudioContext) {
   let context = null;
 
-  return { play, vibrate };
+  return { play, listen, vibrate };
 
   function play(cue) {
-    const settings = getSettings();
-    if (!settings?.[cue] || !SOUND_CUES.includes(cue)) return false;
+    return getSettings()?.[cue] === true && SOUND_CUES.includes(cue) && listen(cue);
+  }
+
+  /** Plays a cue whether or not it is switched on. */
+  function listen(cue) {
     const audio = ensureContext();
     if (!audio) return false;
     const voice = VOICES[cue];
