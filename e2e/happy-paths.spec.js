@@ -332,6 +332,7 @@ test('game library filters and replays the full shared position with both reserv
   await expect(page.locator('#library-variant')).toHaveValue('double-time');
   await expect(page.locator('#filter-count')).toHaveText(`${uniqueGames.toLocaleString('en')} unique games`);
   await expect(page.locator('#filter-version')).toBeHidden();
+  await page.locator('#more-filters > summary').click();
   await page.locator('#library-variant').selectOption('canonical');
   await expect(page.locator('#filter-count')).toHaveText('1,099 unique games');
   await page.locator('#filter-version').selectOption('Sharp v2');

@@ -1,6 +1,6 @@
 /* The game table: turn line, their strip, the board, your strip. One unit,
    always whole, with a rail beside it or a dock below it. Loads after
-   styles.css and ui.css. Home, the match, the arena and the puzzles use it; the variants page and library use its pictures. */
+   styles.css and ui.css. Home, the match, the arena and the puzzles use it; variants and the library share its page frame and pictures. */
 
 /* ---- The page frame ------------------------------------------------------ */
 .gp { --head:64px; --page:72rem; --gutter:24px; font-size:var(--text-md); line-height:1.45; }
@@ -301,13 +301,41 @@
 .gp .site-foot { box-sizing:border-box; width:min(100% - 2*var(--gutter), var(--page)); margin:40px auto 24px; }
 @media (min-width:900px) and (max-height:760px) { .facts { max-width:26rem; } .gp .choices > * { min-height:60px; } }
 
+/* ---- Pages without a table: variants and the library ---------------------- */
+.page { box-sizing:border-box; width:min(100%, var(--page) + 2*var(--gutter)); margin:0 auto; padding:var(--space-5) var(--gutter) var(--space-7); }
+.page h1 { font-size:var(--text-2xl); font-weight:640; line-height:1.1; letter-spacing:-.03em; }
+.page h2 { margin:var(--space-6) 0 var(--space-3); font-size:var(--text-lg); font-weight:640; line-height:1.25; }
+.page h3 { margin:0; font-size:var(--text-md); font-weight:640; }
+.page .lede { margin-top:var(--space-2); color:var(--muted); }
+.page .select { min-width:0; width:100%; border-color:var(--edge); font-size:var(--text-sm); }
+.fold > summary { display:flex; align-items:center; width:fit-content; min-height:44px; font-size:var(--text-sm); text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
+.page > .fold { margin-top:var(--space-6); }
+
 /* ---- Variants: the default game leads, across the page -------------------- */
+.variant-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr)); gap:var(--space-6) var(--space-5); }
+.variant-card { display:flex; flex-direction:column; gap:var(--space-1); min-width:0; text-align:left; }
+.variant-card p { color:var(--muted); font-size:var(--text-sm); line-height:1.5; }
+.variant-card .variant-tagline { color:var(--ink); font-size:var(--text-md); }
+.variant-card .variant-verdict { font-size:var(--text-sm); }
+.page .variant-results small { font-size:var(--text-xs); }
 .variant-card .swap { margin-bottom:var(--space-2); }
+#new-games h3 { font-size:var(--text-lg); }
+.variant-families { display:grid; }
+.variant-family { border-top:1px solid var(--line); }
+.variant-family > summary { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:0 var(--space-3); min-height:44px; padding:var(--space-3) 0; cursor:pointer; }
+.variant-family > summary small { grid-row:2; color:var(--muted); font-size:var(--text-sm); font-weight:400; }
+.variant-count { grid-column:2; grid-row:1 / 3; color:var(--muted); font-variant-numeric:tabular-nums; }
+.variant-count::after { content:" +"; }
+.variant-family[open] .variant-count::after { content:" \2212"; }
+.variant-family .variant-grid { padding:var(--space-3) 0 var(--space-5); }
+.variant-card.btn { align-items:flex-start; margin-bottom:var(--space-3); height:auto; padding:var(--space-3) var(--space-4); white-space:normal; }
+.variant-card.btn small { color:var(--muted); font-size:var(--text-sm); font-weight:400; }
 @media (min-width:900px) {
-  #new-games { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  #new-games .variant-card:first-child { display:grid; grid-column:1 / -1; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:auto auto 1fr auto auto; column-gap:var(--space-6); }
+  #new-games { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  #new-games .variant-card:first-child { display:grid; grid-column:1 / -1; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); grid-template-rows:repeat(4,auto) 1fr; column-gap:var(--space-7); }
   #new-games .variant-card:first-child > * { grid-column:2; }
   #new-games .variant-card:first-child > .swap { grid-column:1; grid-row:1 / -1; }
+  #new-games .variant-card:first-child h3 { font-size:var(--text-xl); }
 }
 .results-note { max-width:44rem; margin:0; color:var(--muted); line-height:1.6; }
 
@@ -327,10 +355,39 @@
   #replay-dialog .replay-head > div { display:flex; align-items:baseline; gap:12px; }
 }
 
+/* ---- Library: the list ---------------------------------------------------- */
+.library-filters { display:grid; grid-template-columns:repeat(2,minmax(0,14rem)); gap:var(--space-3); }
+.library-filters label { display:grid; gap:var(--space-1); font-size:var(--text-sm); }
+.library-filters .fold { grid-column:1 / -1; }
+.library-filters .fold > div { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr)); gap:var(--space-3); }
+.gp .filter-count { margin:var(--space-3) 0; color:var(--muted); font-size:var(--text-sm); }
+.game-library-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-3); }
+.gp .library-game { display:grid; grid-template-columns:auto minmax(0,1fr); justify-content:stretch; align-items:start; gap:var(--space-3); min-width:0; height:auto; padding:var(--space-3); border-color:transparent; border-radius:var(--radius-card); background:var(--surface); color:var(--ink); font-weight:400; text-align:left; white-space:normal; }
+.gp .library-game:hover { border-color:var(--edge); transform:none; }
+.library-game-lines { display:grid; gap:2px; min-width:0; }
+.library-game-head { display:flex; align-items:baseline; justify-content:space-between; gap:var(--space-2); min-width:0; }
+.library-game-id { flex:none; color:var(--muted); font-size:var(--text-xs); }
+/* The result is a colour before it is a sentence. */
+.library-result { display:flex; align-items:center; gap:6px; min-width:0; overflow:hidden; font-size:var(--text-sm); text-overflow:ellipsis; white-space:nowrap; }
+.library-result::before { content:""; flex:none; width:12px; height:12px; border:1px solid var(--ink); border-radius:var(--radius-control); background:var(--result-swatch,var(--muted)); }
+.library-game[data-result="white-won"] { --result-swatch:var(--board-light); }
+.library-game[data-result="black-won"] { --result-swatch:var(--ink); }
+.library-game[data-result="draw"] { --result-swatch:var(--board-dark); }
+/* Wrapped, not clipped: "Sharp v2 vs Learni..." is not a matchup. */
+.library-matchup { font-size:var(--text-sm); line-height:1.4; overflow-wrap:anywhere; }
+.library-game small { color:var(--muted); font-size:var(--text-xs); }
+.library-more { display:block; min-width:10rem; margin:var(--space-4) auto; }
+.library-stats { display:flex; flex-wrap:wrap; gap:var(--space-3) var(--space-6); margin-top:var(--space-3); }
+.library-stats div { display:grid; }
+.library-stats strong { font-size:var(--text-lg); }
+.library-stats span { color:var(--muted); font-size:var(--text-sm); }
+@media (max-width:900px) { .game-library-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:640px) { .game-library-list { grid-template-columns:minmax(0,1fr); } .library-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
 /* ---- Library: three games to start with ----------------------------------- */
-.yours { margin-bottom:var(--space-6); }
+.yours { margin:var(--space-5) 0 var(--space-6); }
 .yours-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-.yours-head h2 { margin:0 auto 0 0; }
+.page .yours-head h2 { margin:0 auto 0 0; }
 .yours > .quiet { margin:4px 0 12px; color:var(--muted); font-size:var(--text-sm); }
 .library-picks { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-4); max-width:46rem; margin-bottom:var(--space-6); }
 .library-picks[hidden] { display:none; }

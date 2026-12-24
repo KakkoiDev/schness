@@ -288,6 +288,8 @@ const JA = new Map(Object.entries({
   'Send a link. No sign-up.': 'リンクを送るだけ。登録不要。', 'Same board, different rules.': '同じ盤で、違うルール。',
   'Recorded games': '棋譜', 'Open in the arena': 'アリーナで開く',
   'Pick a game': 'ルールを選ぶ', 'Everyone starts with Double time. Play the bot, or invite a friend.': 'はじめての方は二手指しから。ボットと対局するか、友達を招待できます。',
+  'Even sides': '互角', 'Favours White': '白が有利', 'Favours Black': '黒が有利', 'Mostly draws': '引き分けが多い', 'Results in numbers': '結果の数字',
+  'Winner': '勝者', 'Order': '並び順', 'More filters': 'ほかの条件',
   'More rules to try': 'その他のルール', 'How we know who is favoured': '有利・不利の調べ方', 'Before': '前', 'After': '後',
   'Offline': 'オフライン',
   'Not connected': '未接続',

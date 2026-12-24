@@ -8,6 +8,18 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — Variants and the library join the frame
+
+**Question.** The designer's second handoff leaves two pages behind the rest: their logo sat at x=240 and x=160 instead of 144, they used 11 to 64px text, and a phone showed five filters before a game.
+
+**Decision.** Both use the shared header, the 72rem frame and the six text sizes. A variant card is a picture, one line, a verdict in words and two buttons; the rules and the percentages are folded. The library shows two menus, Winner and Order, and folds the other four.
+
+**Kept against the handoff.** The percentages stay, one press away, because the owner asked for win and draw rates. The 36 smaller rulesets have no one-line pitch, so their rules text stays in view. The four extra filters are folded, not removed.
+
+**The words are a rule, not a judgement.** Half the games drawn is "Mostly draws"; sides within ten points are "Even sides"; otherwise the better side is named. Ten points is a choice: with 400 games the sampling error on the difference can reach that size.
+
+**Next.** The online page and dialogs come from the designer's patch, which is not in the repository yet.
+
 ## 2026-12-24 — Your games
 
 **Question.** The owner wants games saved while they are played, with a person or a bot, and a way to upload them.

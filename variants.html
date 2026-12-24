@@ -16,21 +16,20 @@
   <link rel="stylesheet" href="./ui.css">
   <link rel="stylesheet" href="./table.css">
 </head>
-<body class="variants-page">
-  <main class="game">
-    <header>
+<body class="gp variants-page">
+  <main>
+    <header class="gh">
       <a class="brand" href="./" aria-label="Schness home"><svg class="brand-glyph" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="var(--ink)" d="M14 0H6A4 4 0 0 0 2 4V6A4 4 0 0 0 6 10H8V6H6V4H14Z"/><path fill="var(--accent)" d="M2 16H10A4 4 0 0 0 14 12V10A4 4 0 0 0 10 6H8V10H10V12H2Z"/></svg><span class="brand-word">Schness</span></a>
       <nav class="site-nav" aria-label="Schness"><a href="./index.html#online" data-online-link>Play online</a><a href="./watch.html">Bot arena</a><a href="./variants.html" aria-current="page">Variants</a><a href="./puzzles.html">Puzzles</a><a href="./library.html">Library</a></nav>
       <div class="header-actions">
-        <button class="text-button rules-button btn" type="button" data-open-rules data-variant="ghost">Rules</button>
-        <button class="text-button theme-button btn" type="button" data-theme-toggle aria-label="Switch to dark mode" data-variant="ghost">Dark</button>
+        <button class="btn" type="button" data-open-rules data-variant="ghost">Rules</button>
+        <button class="btn" type="button" data-theme-toggle aria-label="Switch to dark mode" data-variant="ghost">Dark</button>
         <span class="header-rule" aria-hidden="true"></span>
       </div>
     </header>
-    <div class="variants-heading">
-      <h1>Pick a game</h1>
-      <p>Everyone starts with Double time. Play the bot, or invite a friend.</p>
-    </div>
+    <div class="page">
+    <h1>Pick a game</h1>
+    <p class="lede">Everyone starts with Double time. Play the bot, or invite a friend.</p>
     <section aria-labelledby="new-games-title">
       <h2 id="new-games-title">Games</h2>
       <div id="new-games" class="variant-grid"></div>
@@ -41,10 +40,11 @@
         <a id="random-variant" class="variant-card btn" href="./watch.html?variant=random" data-variant="secondary"><strong>Random variant</strong><small>Let the arena pick one, new games included.</small></a>
       </div>
     </section>
-    <section aria-labelledby="results-title">
-      <h2 id="results-title">How we know who is favoured</h2>
+    <details class="fold">
+      <summary>How we know who is favoured</summary>
       <p id="results-note" class="results-note"></p>
-    </section>
+    </details>
+    </div>
   </main>
     <dialog id="rules-dialog" class="rules-dialog gp is-full" aria-labelledby="demo-title">
     <form method="dialog" class="lesson-close"><button class="dialog-close btn" type="submit" aria-label="Close rules" data-variant="ghost">✕</button></form>

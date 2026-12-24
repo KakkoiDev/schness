@@ -1,6 +1,6 @@
 import { VARIANT_LABELS, description, variantRules } from './variants.js';
 import { TAGLINES, VARIANT_FAMILIES, inviteHref, variantHref } from './variant-catalog.js';
-import { RESULTS_NOTE } from './variant-results.js';
+import { RESULTS_NOTE, resultVerdict } from './variant-results.js';
 import { variantResults } from './variant-picker.js';
 import { EXAMPLES, examplePictures } from './pictures.js';
 import { initTheme } from './theme.js';
@@ -29,8 +29,12 @@ function card(id) {
   const node = element('article', 'variant-card');
   if (EXAMPLES[id]) node.append(examplePictures(id, name));
   node.append(element('h3', '', name));
-  if (TAGLINES[id]) node.append(element('span', 'variant-tagline', TAGLINES[id]));
-  node.append(element('p', '', description(variantRules(id))), variantResults(id), element('div', 'variant-actions', bot, friend));
+  const rules = element('p', '', description(variantRules(id)));
+  const pitch = TAGLINES[id] ? element('p', 'variant-tagline', TAGLINES[id]) : rules;
+  const more = element('details', 'fold', element('summary', '', TAGLINES[id] ? 'Every rule' : 'Results in numbers'));
+  if (TAGLINES[id]) more.append(rules);
+  more.append(variantResults(id));
+  node.append(pitch, element('strong', 'variant-verdict', resultVerdict(id)), element('div', 'variant-actions', bot, friend), more);
   return node;
 }
 

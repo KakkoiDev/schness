@@ -37,6 +37,7 @@ test('the library leads with three Double time games and opens them', async ({ p
   await picks.first().click();
   await expect(page.locator('#replay-title')).toHaveText('Game #1402');
   await page.locator('#replay-close').click();
+  await page.locator('#more-filters > summary').click();
   await page.locator('#library-variant').selectOption('canonical');
   await expect(page.locator('#picks')).toBeHidden();
 });

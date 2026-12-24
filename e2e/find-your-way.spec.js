@@ -41,7 +41,7 @@ test('the variants page links to every ruleset the arena can play', async ({ pag
   });
   expect(offered).toEqual(playable);
   const family = page.locator('details.variant-family').first();
-  await family.locator('summary').click();
+  await family.locator('> summary').click();
   await expect(family.getByRole('link').first()).toBeVisible();
 });
 

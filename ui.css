@@ -110,22 +110,17 @@ body .header-actions .btn { padding: .5rem .625rem; font-size: .8rem; white-spac
 body .dialog-close.btn { width: 44px; height: 44px; padding: 0; flex: 0 0 44px; }
 
 /* Panels share surfaces and spacing without changing each mode's layout. */
- .library-stats, .library-filters, .network-card {
+.network-card {
   border-color: var(--line);
   border-radius: var(--radius-card);
   background-color: var(--surface);
   box-shadow: none;
 }
-.game :is(.library-filters, .network-card),
+.game .network-card,
 dialog :is(.dialog-body, .dialog-head) { padding: 1.25rem; }
-.library-stats { padding: 1rem; }
 .watch-status, .online-setup-note { line-height: 1.5; }
 #watch-training summary, #training-panel summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 640; }
 .watch-moves .btn { min-height: 44px; padding: .4rem .6rem; font-size: .8rem; }
-.library-game.btn { display: grid; grid-template-columns: auto minmax(0,1fr); justify-content: stretch; height: auto; text-align: left; padding: 1rem; }
-.library-game.btn:hover { transform: none; }
-.library-game.btn small { font-weight: 400; }
-.library-filters label { gap: .375rem; }
 
 /* Keep native dialog keyboard/focus behavior; migrate its visual surface only. */
 dialog { border-color: var(--line); border-radius: var(--radius-dialog); background: var(--paper); color: var(--ink); }
@@ -135,10 +130,8 @@ dialog h2 { line-height: 1.25; }
 
 @media (max-width: 480px) {
   body .header-actions .btn { font-size: .72rem; padding-inline: .5rem; }
-  .game :is(.library-filters, .network-card),
+  .game .network-card,
   dialog :is(.dialog-body, .dialog-head) { padding: 1rem; }
-  .library-stats { padding: 1rem; }
-  .library-filters select.select { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   body .btn { transition: none; }
@@ -213,10 +206,6 @@ body .rules-dialog .dialog-body { grid-template-columns:minmax(14rem,.8fr) minma
 .coordinate-option { display:flex; align-items:center; gap:.5rem; min-height:44px; font-size:.8rem; color:var(--muted); }
 .coordinate-option .coordinate-toggle { margin:0; }
 
-.variant-card { display:flex; flex-direction:column; gap:.25rem; padding:1rem 1.125rem; border:1px solid var(--line); border-radius:var(--radius-card); background:var(--surface); text-align:left; }
-.variant-card h3 { margin:0; font-size:1rem; font-weight:640; }
-.variant-card p { margin:0; color:var(--muted); font-size:.875rem; line-height:1.5; }
-.variant-card .variant-results { margin-top:auto; padding-top:.5rem; }
 .variant-actions { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-top:.5rem; }
 .variant-actions .btn { min-width:0; padding-inline:.5rem; }
 .variant-results { display:grid; gap:.25rem; margin-top:.5rem; }
@@ -237,6 +226,3 @@ body .rules-dialog .dialog-body { grid-template-columns:minmax(14rem,.8fr) minma
 #watch-training summary { justify-content:space-between; }
 #watch-training summary::after { content:"+"; color:var(--muted); }
 #watch-training[open] summary::after { content:"\2212"; }
-.variant-card.btn > strong { font-size:1rem; }
-.variant-card.btn small { color:var(--muted); font-size:.875rem; font-weight:400; line-height:1.5; }
-.variant-card .variant-tagline { color:var(--accent-text); }
