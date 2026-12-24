@@ -1965,7 +1965,8 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .watch-page .game { width:min(100%,70rem) }
 .watch-page header { margin-bottom:1.25rem }
 .watch-title { grid-column:1/-1;margin:0;font-size:1.5rem;letter-spacing:-.02em }
-.watch-layout { display:grid;grid-template-columns:minmax(0,clamp(19rem,calc(100svh - 23.5rem),37rem)) minmax(15rem,19rem);gap:var(--space-3) clamp(1.25rem,4vw,3rem);grid-template-rows:auto auto auto 1fr;align-items:start;justify-content:center }
+/* --arena-around-board is the measured height of everything above and below the board. */
+.watch-layout { --arena-around-board:23.5rem;--arena-board-min:19rem;--arena-board:max(var(--arena-board-min),calc(100svh - var(--arena-around-board)));display:grid;grid-template-columns:minmax(0,min(37rem,var(--arena-board))) minmax(15rem,19rem);gap:var(--space-3) clamp(1.25rem,4vw,3rem);grid-template-rows:auto auto auto 1fr;align-items:start;justify-content:center }
 /* The board gives way to the window, so the turn line and both reserves stay on screen with it. */
 .watch-stage { grid-column:1;grid-row:2/5;min-width:0 }
 .arena-setup, .arena-rules, .watch-panel { grid-column:2 }
@@ -2080,9 +2081,9 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   .watch-page header { margin-bottom:.5rem }
   /* The nav above already marks this page, and the row belongs to the board. */
   .watch-title { position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0) }
-  .watch-layout { grid-template-columns:1fr;grid-template-rows:none;gap:.75rem }
+  .watch-layout { --arena-around-board:31.5rem;--arena-board-min:17rem;grid-template-columns:1fr;grid-template-rows:none;gap:.75rem }
   .watch-stage, .arena-setup, .arena-rules, .watch-panel { grid-column:1;grid-row:auto }
-  .watch-page .watch-stage > .board-frame { width:min(100%,max(17rem,calc(100svh - 31.5rem)));margin-inline:auto }
+  .watch-page .watch-stage > .board-frame { width:min(100%,var(--arena-board));margin-inline:auto }
   .arena-setup { gap:.5rem }
   /* The reserves have no player name beside them here, so they keep their own. */
   .watch-player .reserve-label { position:static;width:auto;height:auto;overflow:visible;clip:auto }

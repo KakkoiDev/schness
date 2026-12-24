@@ -537,8 +537,9 @@ title and its supporting line do not carry the same emphasis.
 ### The arena board gives way to the window
 
 The turn line, both reserves and the board are one thing to look at, so they are on screen together.
-The stage height is `100svh` less a measured 23.5rem on a wide window (31.5rem on a phone), with a floor
-of 19rem (17rem). **Adding a row above the board means raising that number**; `e2e/find-your-way.spec.js`
+The stage height is `100svh` less `--arena-around-board`, measured at 23.5rem on a wide window (31.5rem
+on a phone), with a floor of `--arena-board-min`. Both sit on `.watch-layout`. **Adding a row above the
+board means raising `--arena-around-board`**; `e2e/find-your-way.spec.js`
 fails if either reserve leaves the window at 1280×720 or 412×839. Below about 800px of height a phone
 reaches the floor and scrolls: 22px at 390×745 and 127px at 360×640. The turn line always
 holds two lines (`2lh`): a longer message or a wider system font must not move the board. Setup and rules sit in the rail
