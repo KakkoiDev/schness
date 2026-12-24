@@ -171,6 +171,9 @@ test('a puzzle fits the window with its buttons at every size, and answering mov
     const hint = await page.locator('[data-do="hint"]').filter({ visible: true }).boundingBox();
     expect(hint.y + hint.height, `buttons ${width}x${height}`).toBeLessThanOrEqual(height);
   }
+  // Another system's font is wider: the links may scroll, the page may not.
+  await page.locator('.site-nav').evaluate((nav) => { nav.style.letterSpacing = '1px'; });
+  await expectFit(page, 360, 640, 'puzzle in a wide font', parts, { 360: 280 });
   await page.setViewportSize({ width: 390, height: 844 });
   const before = await box(page, '#puzzle-board');
   await page.locator('[data-do="answer"]').filter({ visible: true }).click();

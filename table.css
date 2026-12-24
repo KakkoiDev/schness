@@ -172,7 +172,7 @@
   /* Every other page keeps its links, in a row of their own. */
   .gp:not(:has(.gh-room)) { --head:96px; }
   .gp:not(:has(.gh-room)) .gh { flex-wrap:wrap; align-content:center; gap:0 8px; }
-  .gp:not(:has(.gh-room)) .gh .site-nav { order:3; flex:1 0 100%; justify-content:space-between; }
+  .gp:not(:has(.gh-room)) .gh .site-nav { order:3; flex:1 0 100%; justify-content:space-between; overflow-x:auto; }
   .gp:not(:has(.gh-room)) .gh .site-nav a { padding:0 5px; font-size:var(--text-xs); }
 }
 @media (max-width:759px) { .gp:has(.gh-room) .brand-word { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); } }
@@ -181,6 +181,7 @@
   .gm { --turn:52px; --strip:50px; --tile:44px; --dock:54px; }
   .gp .turn .btn { padding-inline:10px; }
   .gp .gh .btn { padding:0 5px; }
+  .gp:not(:has(.gh-room)) .gh .site-nav a { padding:0 3px; }
 }
 @media (min-width:700px) and (max-width:899px) { .gp .gh { gap:8px; } .gp .gh .site-nav a, .gp .gh .btn { padding:0 6px; font-size:var(--text-xs); } }
 
