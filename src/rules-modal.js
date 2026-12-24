@@ -74,7 +74,7 @@ if (stepper) {
 
 let coordinates = false;
 const coordinateButtons = [];
-for (const host of document.querySelectorAll('.moves-header, #watch-moves, #replay-moves')) {
+for (const host of document.querySelectorAll('#watch-analysis-score, #replay-moves')) {
   const label = document.createElement('label');
   label.className = 'coordinate-option';
   const button = document.createElement('input');

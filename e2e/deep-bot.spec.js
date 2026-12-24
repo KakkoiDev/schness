@@ -24,7 +24,7 @@ for (const variant of ['canonical', 'double-time']) {
     await playDeep(page, variant);
     await page.locator('#watch-board .square.placement').first().click();
     await expect(pieces(page, 'black')).not.toHaveCount(0);
-    await expect(page.locator('#watch-status')).not.toContainText('error');
+    await expect(page.locator('#watch-status')).not.toHaveText('The bot stopped');
   });
 }
 

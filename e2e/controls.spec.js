@@ -135,26 +135,40 @@ test('a sound switch and the theme survive a reload', async ({ page }) => {
   expect(await state()).toEqual(changed);
 });
 
+/** Puts pieces on the arena board while it is being edited. */
+const editor = (page) => ({
+  press: (name) => page.locator('#watch-actions').getByRole('button', { name }).click(),
+  tool: (name) => page.locator(`[data-edit="${name}"]:visible`),
+  put: async (owner, piece, square) => {
+    await page.locator(`#${owner}-reserve [data-piece="${piece}"]`).click();
+    await page.locator(`#watch-board [data-square="${square}"]`).click();
+  },
+});
+
 test('the arena editor refuses an impossible board and plays from a possible one', async ({ page }) => {
   await page.goto('/watch.html?variant=turncoat');
-  await page.locator('#watch-edit').click();
-  const put = async (owner, piece, square) => {
-    await page.locator(`#position-tools [data-owner="${owner}"][data-piece="${piece}"]`).click();
-    await page.locator(`#position-board [data-square="${square}"]`).click();
-  };
-  await page.locator('#position-clear').click();
-  await expect(page.locator('#position-board .piece')).toHaveCount(0);
+  const { press, tool, put } = editor(page), pieces = page.locator('#watch-board .piece');
+  await tool('open').first().click();
+  await tool('clear').click();
+  await expect(pieces).toHaveCount(0);
   await put('white', 'king', 12);
-  await page.locator('#position-apply').click();
-  await expect(page.locator('#position-error')).toContainText('Black needs exactly one king');
-  await expect(page.locator('#position-dialog')).toBeVisible();
+  await expect(page.locator('#watch-detail')).toHaveText('Black needs one king.');
+  await expect(page.locator('#watch-actions').getByRole('button', { name: 'Start' })).toBeDisabled();
   await put('black', 'king', 3);
   await put('white', 'rook', 9);
   await put('white', 'rook', 13);
-  await expect(page.locator('#position-board .piece')).toHaveCount(3);
-  await page.locator('#position-apply').click();
-  await expect(page.locator('#position-dialog')).toBeHidden();
+  await expect(pieces).toHaveCount(3);
+  // The same piece again takes it off, and so does erasing.
+  await put('white', 'rook', 13);
+  await expect(pieces).toHaveCount(2);
+  await put('white', 'rook', 13);
+  await put('white', 'bishop', 8);
+  await tool('erase').click();
+  await page.locator('#watch-board [data-square="8"]').click();
+  await expect(pieces).toHaveCount(3);
+  await press('Start');
   await expect(page.locator('#watch-board [data-square="13"] .piece-white')).toHaveCount(1);
+  await expect(page.locator('#white-reserve .bank-piece')).toHaveCount(2);
   await expect(page.locator('#game-variant')).toHaveValue('canonical');
   expect(page.url()).toContain('variant=canonical');
 });
@@ -162,23 +176,45 @@ test('the arena editor refuses an impossible board and plays from a possible one
 test('the arena editor keeps Double time, where one side can hold both rooks', async ({ page }) => {
   await page.goto('/watch.html');
   await expect(page.locator('#game-variant')).toHaveValue('double-time');
-  await page.locator('#watch-edit').click();
-  const put = async (owner, piece, square) => {
-    await page.locator(`#position-tools [data-owner="${owner}"][data-piece="${piece}"]`).click();
-    await page.locator(`#position-board [data-square="${square}"]`).click();
-  };
-  await page.locator('#position-clear').click();
+  const { press, tool, put } = editor(page);
+  await tool('open').first().click();
+  await tool('clear').click();
   await put('white', 'king', 12);
   await put('black', 'king', 3);
   await put('white', 'rook', 9);
   await put('white', 'rook', 13);
-  await expect(page.locator('#position-board .piece')).toHaveCount(4);
-  await page.locator('#position-apply').click();
-  await expect(page.locator('#position-dialog')).toBeHidden();
+  await expect(page.locator('#watch-board .piece')).toHaveCount(4);
+  await press('Start');
   await expect(page.locator('#watch-board .piece-white')).toHaveCount(3);
   // Black's rook is one of the two on the board, so it is not in reserve as well.
   await expect(page.locator('#black-reserve .bank-piece')).toHaveCount(2);
   await expect(page.locator('#game-variant')).toHaveValue('double-time');
+});
+
+test('discarding an edit brings the game back as it was', async ({ page }) => {
+  await page.goto('/watch.html');
+  await page.locator('#watch-board .square.placement').first().click();
+  await expect(page.locator('#watch-status')).toHaveText('Your turn', { timeout: 20_000 });
+  const { press, tool } = editor(page), before = await boardOf(page, '#watch-board');
+  await tool('open').first().click();
+  await tool('clear').click();
+  await press('Discard');
+  expect(await boardOf(page, '#watch-board')).toEqual(before);
+  await expect(page.locator('#watch-status')).toHaveText('Your turn');
+  await expect(page.locator('#white-reserve .bank-piece')).toHaveCount(3);
+});
+
+test('the arena board turns round for whoever plays Black', async ({ page }) => {
+  await page.goto('/watch.html');
+  const above = () => page.evaluate(() => document.querySelector('#black-reserve').getBoundingClientRect().top < document.querySelector('#white-reserve').getBoundingClientRect().top);
+  const board = page.locator('#watch-board');
+  test.skip(page.viewportSize().height <= 520, 'Reserves stand beside the board');
+  await expect(board).toHaveAttribute('data-orientation', 'white');
+  expect(await above()).toBe(true);
+  await page.locator('#human-side').selectOption('black');
+  await expect(board).toHaveAttribute('data-orientation', 'black');
+  expect(await above()).toBe(false);
+  await expect(page.locator('#black-name')).toHaveText('You');
 });
 
 test('the arena replays to any move and can branch from it', async ({ page }) => {
@@ -187,7 +223,9 @@ test('the arena replays to any move and can branch from it', async ({ page }) =>
   await page.locator('#white-level').selectOption('level 2');
   await page.locator('#black-level').selectOption('level 2');
   await expect.poll(() => page.locator('#watch-moves button').count(), { timeout: 20_000 }).toBeGreaterThan(3);
-  await page.locator('#watch-auto').click();
+  const say = (name) => page.locator('#watch-actions').getByRole('button', { name });
+  await say('Pause').click();
+  await expect(page.locator('#watch-status')).toHaveText('Paused');
   await page.locator('#watch-first').click();
   await expect(page.locator('#watch-board .piece')).toHaveCount(0);
   await page.locator('#watch-next').click();
@@ -196,7 +234,7 @@ test('the arena replays to any move and can branch from it', async ({ page }) =>
   await expect(page.locator('#watch-board .piece')).toHaveCount(2);
   const labels = () => page.locator('#watch-moves button').allTextContents();
   const original = await labels();
-  await page.locator('#watch-branch').click();
+  await say('Branch').click();
   // The later moves are gone. The same bots answer the same position the same way.
   await expect.poll(async () => (await labels()).length).toBeLessThan(original.length);
   await expect.poll(async () => (await labels()).length, { timeout: 20_000 }).toBeGreaterThan(2);

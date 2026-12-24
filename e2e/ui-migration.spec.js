@@ -38,13 +38,13 @@ test('arena selects have inset arrows and reserves clear the board', async ({ pa
   const style = await select.evaluate(el => ({ padding: parseFloat(getComputedStyle(el).paddingRight), position: getComputedStyle(el).backgroundPosition }));
   expect(style.padding).toBeGreaterThanOrEqual(40);
   expect(style.position).toContain('16px');
-  const spacing = await page.locator('.watch-stage').evaluate(el => {
-    const seats = el.querySelectorAll('.watch-player');
+  const spacing = await page.locator('.gt').evaluate(el => {
+    const seats = el.querySelectorAll('.strip .bank');
     const board = el.querySelector('.board-frame').getBoundingClientRect();
     return { top: board.top - seats[0].getBoundingClientRect().bottom, bottom: seats[1].getBoundingClientRect().top - board.bottom };
   });
-  expect(spacing.top).toBeGreaterThanOrEqual(9);
-  expect(spacing.bottom).toBeGreaterThanOrEqual(9);
+  expect(spacing.top).toBeGreaterThanOrEqual(8);
+  expect(spacing.bottom).toBeGreaterThanOrEqual(8);
 });
 
 test('every desktop modal is viewport centered', async ({ page }) => {
@@ -281,7 +281,7 @@ test('there are four button roles and nothing draws its own rectangle', async ({
 
 test('disabled is drawn, not dimmed', async ({ page }) => {
   await page.goto('/watch.html');
-  for (const control of ['#watch-previous', '#watch-live', '#watch-branch']) {
+  for (const control of ['#watch-previous', '#watch-next', '#watch-copy']) {
     const style = await page.locator(control).evaluate((element) => ({
       opacity: getComputedStyle(element).opacity,
       background: getComputedStyle(element).backgroundColor,

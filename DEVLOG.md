@@ -8,6 +8,18 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — The arena is a table too
+
+**Question.** Should the arena keep its own layout and a dialog for editing positions?
+
+**Alternatives.** (1) Restyle the dialog: the player still edits one board and then plays on another.
+(2) Edit on the table, with the reserves as palettes. Chose 2, from the designer's handoff.
+
+**Evidence.** Board and both reserves are whole at 1280×720, 390×844, 360×640 and 844×390, playing and
+editing. No player has tried the editor yet.
+
+**Next.** Watch someone set up a position without being told how.
+
 ## 2026-12-24 — The bot takes a breath
 
 **Question.** The owner could not follow what the bot did. How long should it wait, and who decides?

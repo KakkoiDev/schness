@@ -1,6 +1,6 @@
 /* The game table: turn line, their strip, the board, your strip. One unit,
    always whole, with a rail beside it or a dock below it. Loads after
-   styles.css and ui.css. Home, the match and the puzzles use it; the variants page and library use its pictures. */
+   styles.css and ui.css. Home, the match, the arena and the puzzles use it; the variants page and library use its pictures. */
 
 /* ---- The page frame ------------------------------------------------------ */
 .gp { --head:64px; --page:72rem; --gutter:24px; font-size:var(--text-md); line-height:1.45; }
@@ -230,6 +230,28 @@
 /* Sound: in the header where there is room, in the More sheet where there is not. */
 .gp .sound-here { display:none; }
 @media (max-width:959px), (max-height:520px) { .gp .gh .sound-open { display:none; } .gp .sound-here { display:inline-flex; } }
+
+/* ---- The arena and its editor --------------------------------------------- */
+.setup { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:10px 12px; }
+.field { display:grid; gap:4px; min-width:0; font-size:var(--text-sm); font-weight:640; }
+.gp .rail .field .select { width:100%; text-overflow:ellipsis; }
+.about { display:grid; gap:8px; }
+.edit-rail { display:grid; gap:16px; }
+.notes { display:grid; gap:6px; margin:0; padding-left:1.2em; list-style:disc; }
+.edit-row .select { min-height:44px; border-color:var(--edge); font-size:var(--text-sm); }
+.dock .edit-row { display:flex; flex:1; gap:8px; }
+.dock .transport { flex:1 1 auto; }
+/* While you edit, a reserve is the palette, with the king in it: the board does not move. */
+.gt .bank.palette { gap:5px; }
+.gt .bank-piece.placed { border-style:dashed; background:none; }
+.gt .bank-piece.placed .piece { box-sizing:border-box; padding:3px; border-radius:var(--radius-control); background:var(--board-light); opacity:.55; }
+@media (max-width:374px) { .gt .bank.palette { gap:3px; } }
+@media (max-width:899px), (max-height:520px) {
+  .rail[data-flow] .moves-list { flex:none; max-height:15rem; }
+  .rail[data-flow] .log { flex:none; min-height:0; }
+  /* The dock has them, in sight of the board. */
+  .rail[data-flow] .edit-row { display:none; }
+}
 
 /* ---- Sound ---------------------------------------------------------------- */
 @media (min-width:761px) { .gp #sound-dialog { width:28rem; } }

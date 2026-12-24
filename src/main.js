@@ -24,7 +24,7 @@ import { animateAction } from './motion.js';
 import { createCarry } from './carry.js';
 import { createPace } from './pace.js';
 import { pipMarks, turnWords } from './turn-line.js';
-import { moveRows, plainCell, renderPips, scrollToCurrent, setText } from './table-ui.js';
+import { moveCell, moveRows, plainCell, renderPips, renderTurnLine, scrollToCurrent, setText } from './table-ui.js';
 import {
   botDifficulty, botPause, clockMode, setBotDifficulty, setBotPause,
   setSoundSettings, soundSettings,
@@ -60,10 +60,10 @@ let analyzedPosition = null;
 const humanBank = document.querySelector('#human-bank');
 const opponentBank = document.querySelector('#opponent-bank');
 const opponentName = document.querySelector('#opponent-name');
-const turnCard = document.querySelector('#turn-card');
-const turnTitle = document.querySelector('#turn-title');
-const turnDetail = document.querySelector('#turn-detail');
-const turnActions = document.querySelector('#turn-actions');
+const turnParts = {
+  card: document.querySelector('#turn-card'), title: document.querySelector('#turn-title'),
+  detail: document.querySelector('#turn-detail'), actions: document.querySelector('#turn-actions'), board,
+};
 const table = document.querySelector('#table');
 const humanStatus = document.querySelector('#human-status');
 const opponentStatus = document.querySelector('#opponent-status');
@@ -388,7 +388,7 @@ function stopReconnectCountdown() {
  * game: the player decides, once it is theirs to decide.
  */
 function tickReconnect() {
-  if (Date.now() < reconnectDeadline) return renderTurnLine();
+  if (Date.now() < reconnectDeadline) return renderTurnLine(turnParts, turnLine());
   stopReconnectCountdown();
   render();
 }
@@ -1464,7 +1464,7 @@ function renderClocks() {
     element.toggleAttribute('data-low', low);
     if (owner === humanColor && low !== lowTime) {
       lowTime = low;
-      renderTurnLine();
+      renderTurnLine(turnParts, turnLine());
     }
   }
 }
@@ -1534,7 +1534,7 @@ function render() {
   renderBank(opponentBank, opponent(humanColor), false, shown);
   renderBank(humanBank, humanColor, true, shown);
   renderStrips();
-  renderTurnLine();
+  renderTurnLine(turnParts, turnLine());
   renderMoves();
   renderControls();
   renderClocks();
@@ -1547,33 +1547,6 @@ function changeSound(change) {
   sound = setSoundSettings({ ...sound, ...change });
   soundAll.checked = SOUND_CUES.some((cue) => sound[cue]);
   for (const input of soundDialog.querySelectorAll('[data-cue]')) input.checked = sound[input.dataset.cue];
-}
-
-/** One line over the board says what to do, what happened or what is asked, and holds the answer. */
-function renderTurnLine() {
-  const { tone, title, more, actions = [], quiet = false } = turnLine();
-  turnCard.dataset.tone = tone;
-  // A countdown is read once, not every second.
-  turnDetail.setAttribute('aria-live', quiet ? 'off' : 'polite');
-  setText(turnTitle, title);
-  setText(turnDetail, more);
-  turnDetail.hidden = !more;
-  turnActions.hidden = !actions.length;
-  const wanted = JSON.stringify(actions);
-  if (turnActions.dataset.shown === wanted) return;
-  turnActions.dataset.shown = wanted;
-  const focused = turnActions.contains(document.activeElement);
-  turnActions.replaceChildren(...actions.map(({ label, run, primary, disabled = false }) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'btn';
-    button.dataset.variant = primary ? 'primary' : 'secondary';
-    button.textContent = label;
-    button.disabled = disabled;
-    button.addEventListener('click', run);
-    return button;
-  }));
-  if (focused) board.focus({ preventScroll: true });
 }
 
 function turnLine() {
@@ -1653,7 +1626,7 @@ function renderStrips() {
 
 function renderMoves() {
   const shownPly = reviewPly ?? history.length;
-  movesBody.replaceChildren(...moveRows(history, (entries) => turnCell(entries, shownPly)));
+  movesBody.replaceChildren(...moveRows(history, (entries) => moveCell(entries, shownPly, goToPly)));
   recentMoves.replaceChildren(...moveRows(history, plainCell));
   scrollToCurrent(movesBody);
   recentMoves.scrollTop = recentMoves.scrollHeight;
@@ -1679,25 +1652,6 @@ function renderControls() {
   setText(dockMore, over ? 'Moves' : 'More');
   botLevel.hidden = swapSideButton.hidden = pauseSwitch.parentElement.hidden = online;
   setText(swapSideButton, humanColor === WHITE ? 'Play Black' : 'Play White');
-}
-
-function turnCell(entries, shownPly) {
-  const cell = document.createElement('span');
-  cell.append(...entries.map((entry) => moveButton(entry, shownPly)));
-  return cell;
-}
-
-function moveButton(entry, shownPly) {
-  const button = document.createElement('button');
-  button.className = 'move-cell';
-  button.type = 'button';
-  button.textContent = entry.notation;
-  // The plain-language note rides along rather than crowding the three columns.
-  button.title = entry.note;
-  button.setAttribute('aria-label', `${entry.notation}. ${entry.note}`);
-  if (entry.ply === shownPly) button.setAttribute('aria-current', 'true');
-  button.addEventListener('click', () => goToPly(entry.ply));
-  return button;
 }
 
 /**

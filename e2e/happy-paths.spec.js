@@ -249,7 +249,7 @@ test('a real checked position highlights its king in Bot Arena, not just the sta
   await installColorProbe(page);
   await handOverCheck(page);
   await page.goto('/watch.html?position=library');
-  await expect(page.locator('#watch-status')).toContainText('CHECK');
+  await expect(page.locator('#watch-status')).toHaveText('You are in check');
   const king = page.locator('#watch-board .square[data-square="13"]');
   await expect(king).toHaveClass(/in-check/);
   await expect(king).toHaveAttribute('aria-label', /white king/);
@@ -277,13 +277,13 @@ test('Bot Arena plays, reviews, edits and never scrolls the page for history', a
   const scrollBefore = await page.evaluate(() => window.scrollY);
   await page.waitForTimeout(1200);
   expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
-  await page.locator('#watch-auto').click();
+  await page.locator('#watch-actions').getByRole('button', { name: 'Pause' }).click();
   await page.locator('#watch-previous').click();
-  await expect(page.locator('#watch-status')).toContainText('Reviewing');
-  await expect(page.locator('#watch-eyebrow')).toHaveText('Reviewing');
+  await expect(page.locator('#watch-status')).toHaveText(/^Turn \d+ of \d+$/);
+  await expect(page.locator('#watch-detail')).toHaveText('Looking back.');
   await page.locator('#watch-edit').click();
-  await expect(page.locator('#position-board[data-schness-board="true"]')).toBeVisible();
-  await page.locator('#position-close').click();
+  await expect(page.locator('#watch-status')).toHaveText('Edit the board');
+  await expect(board).toBeVisible();
 });
 
 test('game library filters and replays the full shared position with both reserves', async ({ page }) => {
@@ -488,25 +488,15 @@ test('the arena asks one seat question, and shows a strength only where a bot si
 
 test('the arena splits replay from setup and keeps a transcript you can read', async ({ page }) => {
   await page.goto('/watch.html');
-  // One primary, a transport group, a transcript, then the quiet list. It was
-  // a flat row of seven equal-weight buttons, two of which wrapped.
-  await expect(page.locator('.watch-panel .arena-primary')).toHaveText('New game');
-  await expect(page.locator('.arena-transport .btn')).toHaveCount(5);
-  await expect(page.locator('#watch-live')).toHaveText('Live');
-  await expect(page.locator('#watch-branch')).toHaveText('Branch from here');
-  for (const control of ['#watch-first', '#watch-previous', '#watch-live', '#watch-branch']) {
-    await expect(page.locator(control)).toBeDisabled();
-  }
+  const steps = ['#watch-first', '#watch-previous', '#watch-next', '#watch-last'], live = page.locator('#watch-actions').getByRole('button', { name: 'Live' });
+  for (const control of steps) await expect(page.locator(control)).toBeDisabled();
   await page.locator('#human-side').selectOption('watch');
-  await expect(page.locator('.arena-move').first()).toBeVisible({ timeout: 20_000 });
-  const transcript = page.locator('#watch-moves');
-  await expect(transcript.locator('.arena-move-row').first()).toBeVisible();
-  const font = await transcript.evaluate((element) => getComputedStyle(element).fontVariantNumeric);
-  expect(font).toContain('tabular-nums');
+  await expect(page.locator('#watch-moves .move-cell').first()).toBeVisible({ timeout: 20_000 });
+  await expect(live).toHaveCount(0);
   await page.locator('#watch-first').click();
-  await expect(page.locator('#watch-live')).toBeEnabled();
-  await page.locator('#watch-last').click();
-  await expect(page.locator('#watch-live')).toBeDisabled();
+  await expect(live).toBeVisible();
+  await live.click();
+  await expect(live).toHaveCount(0);
 });
 
 test('library cards lead with a colour and a position, and can be sorted', async ({ page }) => {
@@ -575,7 +565,6 @@ test('every dialog is centred, or a deliberate sheet — measured, not eyeballed
     // displaced rather than deliberate.
     ['/index.html', '#online-setup', 'centred'],
     ['/index.html', '#rules-dialog', 'full'],
-    ['/watch.html', '#position-dialog', 'full'],
     ['/library.html', '#replay-dialog', 'full'],
   ];
   const widths = testInfo.project.name === 'mobile' ? [[390, 844]] : [[768, 1024], [1440, 900]];

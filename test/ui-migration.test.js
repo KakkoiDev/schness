@@ -24,8 +24,8 @@ test('all six pages share the locally bundled Basecoat and integration sheet', a
 test('generated UI controls migrate but board and reserve buttons stay untouched', async () => {
   assert.match(await read('src/i18n.js'), /language-button btn/);
   assert.match(await read('src/library-ui.js'), /library-game btn/);
-  // The arena transcript is a table of cells now, not a run of ghost buttons.
-  assert.match(await read('src/watch-ui.js'), /className = entry\.ply === reviewIndex \? 'arena-move is-current' : 'arena-move'/);
+  // The arena lists its moves as the match does.
+  assert.match(await read('src/watch-ui.js'), /moveCell\(entries, reviewIndex, reviewTo\)/);
   const board = await read('src/board-ui.js');
   assert.doesNotMatch(board, /className = '[^']*\bbtn\b/);
   const css = await read('ui.css');

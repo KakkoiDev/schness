@@ -39,7 +39,6 @@ test('dialogs are clean too, opened the way a person opens them', async ({ page 
   const openers = {
     'rules-dialog': 'header [data-open-rules]',
     'online-setup': '#play-online',
-    'position-dialog': '#watch-edit',
     'sound-dialog': '[data-open-sound]:visible',
   };
   for (const path of PAGES) {
@@ -57,6 +56,13 @@ test('dialogs are clean too, opened the way a person opens them', async ({ page 
       await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
     }
   }
+});
+
+test('the arena is clean while the board is edited', async ({ page }) => {
+  await page.goto('/watch.html');
+  await page.locator('[data-edit="open"]:visible').first().click();
+  await page.addScriptTag({ content: axeSource });
+  expect(await audit(page)).toEqual([]);
 });
 
 test('every tab stop shows the focus ring, and the board draws its own', async ({ page }) => {

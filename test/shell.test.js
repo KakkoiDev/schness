@@ -60,8 +60,8 @@ test('AI viewing stays in the browser and tournaments publish one artifact plus 
   assert.match(lobby, /id="bot-arena"/);
   assert.match(watch, /id="watch-previous"/);
   assert.match(watch, /id="watch-next"/);
-  assert.match(watch, /id="watch-auto"/);
-  assert.match(watch, /id="watch-branch"/);
+  assert.match(viewer, /label: 'Pause', run: pauseBots/);
+  assert.match(viewer, /label: 'Branch', run: branchHere/);
   assert.match(watch, /id="watch-edit"/);
   assert.match(viewer, /botRequest\(controller\(position\.turn\), timeline\)/);
   assert.match(viewer, /buildEditedPosition/);
@@ -150,7 +150,7 @@ test('bot color switching starts the bot and arena history cannot move the page'
   assert.match(game, /id="swap-side"[^>]*>Play Black</);
   assert.match(main, /resetState\('bot', opponent\(humanColor\)\);[\s\S]*?showMatch\(\);[\s\S]*?requestBotMove\(\);/);
   assert.doesNotMatch(arena, /scrollIntoView/);
-  assert.match(arena, /moves\.scrollTop/);
+  assert.match(arena, /scrollToCurrent\(moves\)/);
 });
 
 test('dragging hides the source until a legal commit or cancelled restore', async () => {
@@ -570,7 +570,7 @@ test('lobby and game are separate documents with rules and home navigation', asy
   assert.match(main, /network\.onRoomFull\(showRoomFull\)/);
   // A used or stale link is now the expired-link card, not a line of muted text.
   assert.match(main, /function showCard/);
-  assert.match(main, /function renderTurnLine/);
+  assert.match(main, /renderTurnLine\(turnParts, turnLine\(\)\)/);
   assert.match(main, /function flushOutbox/);
   assert.doesNotMatch(main, /networkNote/);
   assert.match(css, /\.drag-ghost\s*{/);

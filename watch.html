@@ -16,10 +16,11 @@
   <link rel="stylesheet" href="./vendor/basecoat/basecoat-nova.cdn.min.css">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./ui.css">
+  <link rel="stylesheet" href="./table.css">
 </head>
-<body class="watch-page">
-  <main class="game">
-    <header>
+<body class="gp">
+  <main>
+    <header class="gh">
       <a class="brand" href="./" aria-label="Schness home"><svg class="brand-glyph" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="var(--ink)" d="M14 0H6A4 4 0 0 0 2 4V6A4 4 0 0 0 6 10H8V6H6V4H14Z"/><path fill="var(--accent)" d="M2 16H10A4 4 0 0 0 14 12V10A4 4 0 0 0 10 6H8V10H10V12H2Z"/></svg><span class="brand-word">Schness</span></a>
       <nav class="site-nav" aria-label="Schness"><a href="./index.html#online" data-online-link>Play online</a><a href="./watch.html" aria-current="page">Bot arena</a><a href="./variants.html">Variants</a><a href="./puzzles.html">Puzzles</a><a href="./library.html">Library</a></nav>
       <div class="header-actions">
@@ -28,109 +29,143 @@
         <span class="header-rule" aria-hidden="true"></span>
       </div>
     </header>
-    <section class="watch-layout" aria-label="Schness bot arena">
-      <h1 class="watch-title">Bot arena</h1>
-      <!--
-        One seat control. There used to be three: a "Play as" select plus a White
-        seat select plus a Black seat select, all answering the same question.
-        A strength control appears for each side that is actually a bot.
-      -->
-      <form class="arena-setup" aria-label="Seats">
-        <label class="arena-seat">You play
-          <select id="human-side" class="select">
-            <option value="white">White</option>
-            <option value="black">Black</option>
-            <option value="watch">Watch two bots</option>
-          </select>
-        </label>
-        <label id="white-strength" class="arena-strength" hidden>White bot
-          <select id="white-level" class="select">
-            <option value="level 1">Level 1</option>
-            <option value="level 2">Level 2</option>
-            <option value="level 3">Level 3</option>
-            <option value="level 4">Level 4</option>
-            <option value="level 5">Level 5</option>
-            <option value="level 6">Level 6</option>
-            <option value="level 7">Level 7</option>
-            <option value="level 8">Level 8</option>
-            <option value="level 9">Level 9</option>
-            <option value="level 10">Level 10</option>
-            <option value="deep">Deep</option>
-            <option value="human" selected hidden>You</option>
-          </select>
-        </label>
-        <label id="black-strength" class="arena-strength">Black bot
-          <select id="black-level" class="select">
-            <option value="level 1">Level 1</option>
-            <option value="level 2">Level 2</option>
-            <option value="level 3" selected>Level 3</option>
-            <option value="level 4">Level 4</option>
-            <option value="level 5">Level 5</option>
-            <option value="level 6">Level 6</option>
-            <option value="level 7">Level 7</option>
-            <option value="level 8">Level 8</option>
-            <option value="level 9">Level 9</option>
-            <option value="level 10">Level 10</option>
-            <option value="deep">Deep</option>
-            <option value="human" hidden>You</option>
-          </select>
-        </label>
-        <label class="arena-variant">Game variant
-          <select id="game-variant" class="select" aria-describedby="variant-description"><option value="canonical">Classic</option></select>
-        </label>
-      </form>
-      <div class="watch-stage">
-        <!-- Above the board, where the eyes already are. -->
-        <section class="arena-turn" aria-label="Turn status">
-          <p id="watch-eyebrow" class="eyebrow">Your move</p>
-          <p id="watch-status" class="watch-status" aria-live="polite">White to move</p>
+    <section class="gm" aria-label="Schness bot arena">
+      <div class="gt">
+        <section id="watch-turn" class="turn" aria-live="polite" aria-label="Turn">
+          <div class="turn-words">
+            <p id="watch-status" class="turn-title"></p>
+            <p id="watch-detail" class="turn-more"></p>
+          </div>
+          <div id="watch-actions" class="turn-do" hidden></div>
         </section>
-        <div class="watch-player"><span class="reserve-label" id="black-seat-label">Black reserve</span><div id="black-reserve" class="bank" aria-labelledby="black-seat-label"></div></div>
-        <div class="board-frame"><div id="watch-analysis-bar" class="analysis-bar" role="meter" aria-label="Estimated White advantage" aria-valuemin="-100" aria-valuemax="100" hidden><span class="analysis-side analysis-side-black" aria-hidden="true">B</span><div class="analysis-track"><div id="watch-analysis-fill" class="analysis-fill"></div><span class="analysis-midline" aria-hidden="true"></span></div><span class="analysis-side analysis-side-white" aria-hidden="true">W</span></div><div id="watch-board" class="board" role="grid" aria-label="Schness board"></div></div>
-        <div class="watch-player"><span class="reserve-label" id="white-seat-label">White reserve</span><div id="white-reserve" class="bank" aria-labelledby="white-seat-label"></div></div>
-      </div>
-      <div class="arena-rules">
-        <p id="variant-description" class="variant-description" role="status"></p>
-        <div id="variant-results"></div>
-        <a id="all-variants" href="./variants.html">See every variant →</a>
-      </div>
-      <aside class="watch-panel">
-        <button id="watch-restart" type="button" class="btn arena-primary" data-variant="primary">New game</button>
-        <!-- Replay is a transport, not seven equal-weight buttons in a list. -->
-        <div class="arena-transport" role="group" aria-label="Replay">
-          <button id="watch-first" type="button" class="btn" aria-label="Back to the first move" data-variant="secondary">⏮</button>
-          <button id="watch-previous" type="button" class="btn" aria-label="Step back one move" data-variant="secondary">◀</button>
-          <button id="watch-next" type="button" class="btn" aria-label="Step forward one move" data-variant="secondary">▶</button>
-          <button id="watch-last" type="button" class="btn" aria-label="Forward to the last move" data-variant="secondary">⏭</button>
-          <button id="watch-live" type="button" class="btn arena-live" data-variant="secondary">Live</button>
+        <section id="black-strip" class="strip opp" aria-label="Black">
+          <div class="who">
+            <strong id="black-name">Black</strong>
+            <span id="black-pips" class="pips"></span>
+            <small id="black-sub"></small>
+          </div>
+          <div id="black-reserve" class="bank" role="group" aria-label="Black reserve"></div>
+        </section>
+        <div class="board-frame">
+          <div id="watch-analysis-bar" class="analysis-bar" role="meter" aria-label="Estimated White advantage" aria-valuemin="-100" aria-valuemax="100" hidden><span class="analysis-side analysis-side-black" aria-hidden="true">B</span><div class="analysis-track"><div id="watch-analysis-fill" class="analysis-fill"></div><span class="analysis-midline" aria-hidden="true"></span></div><span class="analysis-side analysis-side-white" aria-hidden="true">W</span></div>
+          <div id="watch-board" class="board" role="grid" aria-label="Schness board" tabindex="-1"></div>
         </div>
-        <div id="watch-moves" class="arena-moves" data-empty="No moves yet." role="table" aria-label="Move transcript"></div>
-        <div class="arena-tools">
-          <button id="watch-copy" type="button" class="btn" data-variant="secondary">Copy moves</button>
-          <button id="watch-download" type="button" class="btn" data-variant="secondary">Download</button>
-          <button id="watch-edit" type="button" class="btn" data-variant="secondary">Edit this position</button>
-          <button id="watch-branch" type="button" class="btn" data-variant="secondary">Branch from here</button>
-          <button id="watch-auto" type="button" aria-pressed="false" class="btn" data-variant="secondary">Pause the bots</button>
+        <section id="white-strip" class="strip you" aria-label="White">
+          <div class="who">
+            <strong id="white-name">You</strong>
+            <span id="white-pips" class="pips"></span>
+            <small id="white-sub"></small>
+          </div>
+          <div id="white-reserve" class="bank" role="group" aria-label="White reserve"></div>
+        </section>
+      </div>
+      <div class="dock">
+        <div class="transport" data-when="play" role="group" aria-label="Review moves">
+              <button class="btn" type="button" data-step="first" aria-label="Back to the first move" data-variant="icon">⏮</button>
+              <button class="btn" type="button" data-step="previous" aria-label="Step back one move" data-variant="icon">◀</button>
+              <button class="btn" type="button" data-step="next" aria-label="Step forward one move" data-variant="icon">▶</button>
+              <button class="btn" type="button" data-step="last" aria-label="Forward to the last move" data-variant="icon">⏭</button>
         </div>
-        <label class="check"><input id="bot-pause" type="checkbox"> Pause between bot moves</label>
-        <details class="analysis-panel" id="watch-training">
+        <button class="btn" type="button" data-when="play" data-edit="open" data-variant="secondary">Edit</button>
+        <div class="row edit-row" data-when="edit" hidden>
+          <button class="btn" type="button" data-edit="erase" aria-pressed="false" data-variant="secondary">Erase</button>
+          <button class="btn" type="button" data-edit="clear" data-variant="secondary">Clear</button>
+          <select class="select" data-edit="turn" aria-label="Side to move"><option value="white">White moves</option><option value="black">Black moves</option></select>
+        </div>
+      </div>
+      <aside class="rail" data-flow aria-label="Setup and moves">
+        <h1 class="visually-hidden">Bot arena</h1>
+        <div class="setup" data-when="play" role="group" aria-label="Setup">
+          <label class="field">You play
+            <select id="human-side" class="select">
+              <option value="white">White</option>
+              <option value="black">Black</option>
+              <option value="watch">Watch two bots</option>
+            </select>
+          </label>
+          <label class="field">Game
+            <select id="game-variant" class="select" aria-describedby="variant-description"><option value="double-time">Double time</option></select>
+          </label>
+          <label id="white-strength" class="field" hidden>White bot
+            <select id="white-level" class="select">
+              <option value="level 1">Level 1</option>
+              <option value="level 2">Level 2</option>
+              <option value="level 3">Level 3</option>
+              <option value="level 4">Level 4</option>
+              <option value="level 5">Level 5</option>
+              <option value="level 6">Level 6</option>
+              <option value="level 7">Level 7</option>
+              <option value="level 8">Level 8</option>
+              <option value="level 9">Level 9</option>
+              <option value="level 10">Level 10</option>
+              <option value="deep">Deep</option>
+              <option value="human" selected hidden>You</option>
+            </select>
+          </label>
+          <label id="black-strength" class="field">Black bot
+            <select id="black-level" class="select">
+              <option value="level 1">Level 1</option>
+              <option value="level 2">Level 2</option>
+              <option value="level 3" selected>Level 3</option>
+              <option value="level 4">Level 4</option>
+              <option value="level 5">Level 5</option>
+              <option value="level 6">Level 6</option>
+              <option value="level 7">Level 7</option>
+              <option value="level 8">Level 8</option>
+              <option value="level 9">Level 9</option>
+              <option value="level 10">Level 10</option>
+              <option value="deep">Deep</option>
+              <option value="human" hidden>You</option>
+            </select>
+          </label>
+          <label class="check"><input id="bot-pause" type="checkbox"> Pause between bot moves</label>
+        </div>
+        <section class="log" data-when="play">
+          <div class="row between">
+            <h2 id="watch-moves-title">Moves</h2>
+            <div class="transport" role="group" aria-label="Review moves">
+              <button id="watch-first" class="btn" type="button" data-step="first" aria-label="Back to the first move" data-variant="icon">⏮</button>
+              <button id="watch-previous" class="btn" type="button" data-step="previous" aria-label="Step back one move" data-variant="icon">◀</button>
+              <button id="watch-next" class="btn" type="button" data-step="next" aria-label="Step forward one move" data-variant="icon">▶</button>
+              <button id="watch-last" class="btn" type="button" data-step="last" aria-label="Forward to the last move" data-variant="icon">⏭</button>
+            </div>
+          </div>
+          <ol id="watch-moves" class="moves-list" aria-labelledby="watch-moves-title"></ol>
+        </section>
+        <div class="row" data-when="play">
+          <button id="watch-restart" class="btn" type="button" data-variant="secondary">New game</button>
+          <button id="watch-edit" class="btn" type="button" data-edit="open" data-variant="secondary">Edit position</button>
+          <button id="watch-copy" class="btn" type="button" data-variant="secondary">Copy moves</button>
+          <button id="watch-download" class="btn" type="button" data-variant="secondary">Download</button>
+        </div>
+        <details class="tools" id="watch-training" data-when="play">
           <summary>Training tools</summary>
           <label><input id="watch-training-mate" type="checkbox"> Forced-mate hints (1–4 moves)</label>
           <label><input id="watch-training-advantage" type="checkbox"> White / Black advantage</label>
           <p id="watch-analysis-score" class="analysis-score" aria-live="polite" hidden></p>
           <p id="watch-training-warning" role="status" aria-live="polite" hidden></p>
         </details>
+        <div class="about" data-when="play">
+          <p id="variant-description" class="quiet"></p>
+          <div id="variant-results"></div>
+          <a id="all-variants" class="textlink" href="./variants.html">See every variant</a>
+        </div>
+        <section class="edit-rail" data-when="edit" hidden>
+          <h2>Edit the board</h2>
+          <div class="row edit-row">
+          <button class="btn" type="button" data-edit="erase" aria-pressed="false" data-variant="secondary">Erase</button>
+          <button class="btn" type="button" data-edit="clear" data-variant="secondary">Clear</button>
+          <select class="select" data-edit="turn" aria-label="Side to move"><option value="white">White moves</option><option value="black">Black moves</option></select>
+          </div>
+          <ul class="quiet notes">
+            <li>A filled tile waits in that side’s reserve.</li>
+            <li>A dashed tile is already on the board.</li>
+            <li>Press the same piece again to take it off.</li>
+          </ul>
+        </section>
       </aside>
     </section>
   </main>
-  <dialog id="position-dialog" class="position-dialog is-full" aria-labelledby="position-title">
-    <div class="replay-head"><div><p class="eyebrow">Position editor</p><h2 id="position-title">Set the board</h2></div><button id="position-close" class="dialog-close btn" type="button" aria-label="Close editor" data-variant="ghost">✕</button></div>
-    <p class="position-help">Choose a piece, then a square. Each missing rook, bishop, or knight goes to its owner’s reserve.</p>
-    <div class="position-tools" id="position-tools" aria-label="Pieces"><button type="button" data-piece="erase" class="btn" data-variant="secondary">Erase</button></div>
-    <div id="position-board" class="board position-board" role="grid" aria-label="Position to edit"></div>
-    <div class="position-foot"><label>Side to move <select id="position-turn" class="select"><option value="white">White</option><option value="black">Black</option></select></label><button id="position-clear" type="button" class="btn" data-variant="secondary">Clear board</button><button id="position-apply" type="button" class="btn" data-variant="primary">Start here</button></div>
-    <p id="position-error" class="position-error" aria-live="polite"></p>
-  </dialog>
     <dialog id="rules-dialog" class="rules-dialog is-full" aria-labelledby="rules-title">
     <div class="dialog-head">
       <div>

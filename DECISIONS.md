@@ -409,16 +409,13 @@ Matchups wrap rather than truncating: "Sharp v2 vs Learni…" is not a matchup.
 - **One seat control.** "You play: White / Black / Neither" — and a strength select for each side that
   actually has a bot on it. There used to be three controls answering the same question: a "Play as"
   select plus a White seat select plus a Black seat select.
-- **The turn status sits above the board**, where the eyes already are, in a bordered card with an
-  ember left edge — the one thing on that page asking for attention.
-- **Replay is split from setup.** One primary (New game), a transport group (first / prev / next /
-  last / Live), then a quiet list: edit, branch, pause. It was a flat row of seven equal-weight
-  buttons, two of which wrapped to two lines, with only disabled-dimming to suggest hierarchy.
-  Training tools fold into that quiet list.
-- **The transcript is numbered, paired and tabular**, in `--font-mono` with the current ply marked.
-  It was a flat run of ghost buttons, one per ply.
-- "Live position" is **Live**; "Continue from here" is **Branch from here**. Both hold their Japanese
-  labels on one line at 390px.
+- **It is the same table as a match**: turn line, strip, board, strip, with a rail or a dock. The board
+  turns round when you play Black. The turn line holds the buttons that change the game on screen:
+  Pause, Resume, Try again, New game, and Live and Branch while you look back.
+- **Editing happens on that table**, not in a dialog. The two strips become palettes, the turn line gives
+  the reason a board cannot be played ("Black needs one king.") beside Discard and Start, and Start stays
+  off until there is none. Discard returns to the game as it was.
+- **The transcript is the match's move list**, one row per turn, both actions of a turn together.
 
 ### The connection states say what is happening and offer a way out
 
@@ -552,14 +549,9 @@ drawings: change them by hand if Double time's rules change.
 ### The arena board gives way to the window
 
 The turn line, both reserves and the board are one thing to look at, so they are on screen together.
-The stage height is `100svh` less `--arena-around-board`, measured at 23.5rem on a wide window (31.5rem
-on a phone), with a floor of `--arena-board-min`. Both sit on `.watch-layout`. **Adding a row above the
-board means raising `--arena-around-board`**; `e2e/find-your-way.spec.js`
-fails if either reserve leaves the window at 1280×720 or 412×839. Below about 800px of height a phone
-reaches the floor and scrolls: 22px at 390×745 and 127px at 360×640. The turn line always
-holds two lines (`2lh`): a longer message or a wider system font must not move the board. Setup and rules sit in the rail
-on a wide window. On a phone the setup is above the board and the rules are below it, and the page
-title is clipped because the nav already marks the page.
+`table.css` sizes them as it does for a match; `e2e/find-your-way.spec.js` fails if either reserve leaves
+the window at 1280×720 or 412×839, or if a longer message moves the board. Setup and rules sit in the
+rail, which follows the table on a phone.
 
 ### Destinations are links, and the header is one row in one order
 
@@ -1474,3 +1466,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: The match page is the designer's game table (`table.css`, `turn-line.js`): turn line, strip, board, strip, always whole in the window, with a rail or a dock. The turn line replaced the result overlay, the reconnect and joined cards, the connection strip and the review card, and it asks for draws, undos and resignation. A phone therefore sees a draw offer. The puzzle page uses the same table. The arena, home and replay boards still have their old layouts.
 - 2026-12-24: Every bot starts at level 3, or at the last level chosen, kept in this browser under `schness-difficulty`. Deep is the hardest opponent and was the first one a newcomer met. Classic is a card among the other games, named like them, with no family or badge of its own.
 - 2026-12-24: Home is on the game table with three pictures of the rules; each game on the Variants page shows a turn before and after; the library opens with three picks; one switch covers all four sounds and each can be heard before it is turned on. Replay, the arena and the rules lessons still have their old layout.
+- 2026-12-24: The arena and its editor are on the game table. The position dialog is gone: the board you edit is the board you play on. The turn line replaced the arena's eyebrow, status, Pause, Live and Branch controls.
