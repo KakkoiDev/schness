@@ -8,6 +8,33 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — Is the faster Double time fair?
+
+**Question.** The owner likes the short game that checking drops give. Random openings called it even. Is it even
+when players choose where their kings go?
+
+**Method.** `scripts/measure-king-starts.js`: all 16 king placements, 60 games each, one action in ten random. White
+then takes the square whose worst answer costs least, and Black takes that answer.
+
+| Level | Now: all starts | Now: best choices | Drops may check: all starts | Best choices |
+|---|---|---|---|---|
+| 5 | 48.3% | 46.7% | 40.3% | 33.3% |
+| 6 | 48.7% | 47.5% | 46.8% | 35.8% |
+| 7 | 46.9% | 43.3% | 43.8% | 32.5% |
+
+White's share. Counts in `research/double-time-drop-checks/king-starts-levels-5-7.json`.
+
+**Finding.** No: Black, who places second and is first to have two actions, wins about two games in three. Single
+placements run from 17% to 83%, against 30% to 63% now. This corrects the entry below, which called the rule fair.
+
+**Rejected.** Two actions on White's first turn: 76% and 78% over all starts at levels 4 and 5, so White wins instead.
+
+**Limits.** One cell is 60 games, and mirrored placements, which should agree, differ by up to 41 points: games from
+one start resemble each other. Trust the gap between the rules, not a cell.
+
+**Next.** One player places both kings and the other picks a side. The spread between placements is what makes that
+work: whoever places wants an even start. Not built or measured.
+
 ## 2026-12-24 — The first board, instantly
 
 **Question.** The owner still found the wait for the board far too long. What is left?
@@ -52,7 +79,7 @@ When the bots choose their own openings (`lab`, 5% random actions, 300 games a d
 | Drops may check (`1 9 2`) | 50.5% | 30.3% | 39.5% | 51.3% | 17 to 23 |
 | May check, not mate (`1 9 2:16384`) | 60.4% | 43.3% | 46.2% | 51.7% | 23 to 34 |
 
-**Finding.** From varied positions the rule is as fair as the present one. From the bots' own openings it is not
+**Finding.** From random positions the rule is as even as the present one (but see the entry above). From the bots' own openings it is not
 steady, which is the swing seen before: the game is so short that one opening decides it. It halves the game,
 and most games end with a piece from the reserve, which its victim cannot see coming on the board.
 
