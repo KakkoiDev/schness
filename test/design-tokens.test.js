@@ -133,7 +133,7 @@ test('no rule names a class that no page and no module uses', async () => {
   // `.strengths legend` outlived `.strengths` by a whole commit.
   const [, css] = (await sheets())[0];
   const { readdir } = await import('node:fs/promises');
-  const markup = await Promise.all(['index.html', 'game.html', 'watch.html', 'library.html', 'puzzles.html']
+  const markup = await Promise.all(['index.html', 'game.html', 'watch.html', 'variants.html', 'library.html', 'puzzles.html']
     .map((page) => readFile(resolve(root, page), 'utf8')));
   const modules = await Promise.all((await readdir(resolve(root, 'src')))
     .filter((file) => file.endsWith('.js'))

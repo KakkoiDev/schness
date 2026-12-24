@@ -2352,3 +2352,28 @@ its moves depend on the game so far. Time-limited levels depend on the device. B
 **Decision.** Levels 1 to 10, and Deep. They replace Learning, Steady and Sharp in the two selects.
 
 **Next.** More Double time games from level 8 up, on an idle machine. Measure levels against Fairy-Stockfish.
+
+## 2026-12-24 — Where does a player choose a game?
+
+**Question.** The site has forty rulesets and its owner could not find the newest one, Double time. What makes
+starting a match, choosing a variant and studying obvious?
+
+**Evidence.** Before: Double time was one option in a flat menu of 41 on a page called Bot arena, and home offered
+only Random variant. At 1280×800 the arena board ended at 1118px with Double time's rules above it, so the player's
+own reserve was below the fold; at 390×812 it ended at 1088px. After: Double time is one click from home and two
+from any page showing the nav, and the board with both reserves ends at 785px and 803px.
+CI then failed on Linux, whose wider font wrapped the turn line and pushed the reserve out of the window. Longer
+turn messages did the same in any font, so the line now always holds two.
+
+**Alternatives.** A picker dialog inside the arena, as the unmerged design handoff drew it: still hidden behind the
+arena, and a second control beside the menu. A search field: helps only someone who knows the name. Variants for
+online matches: a matchmaking and protocol change, not navigation. Rejected for now.
+
+**Decision.** A Variants page in the nav, new games first and research presets folded by what they change. Every card
+is a link that starts the game. The arena keeps its native menu, now grouped in the same order. Home puts Start a
+match and Study beside the board.
+
+**Cost.** The arena board is smaller: 424px instead of 592px at 1280×800, and 308px instead of 366px at 390×812.
+
+**Next.** Watch someone new look for Double time without help, on a real phone. Then decide whether the library
+should open on short decisive games instead of recording order, and whether online matches should offer variants.

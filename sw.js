@@ -1,12 +1,13 @@
 // Bumped whenever anything in SHELL changes. The fetch handler below no longer
 // depends on remembering to do it — it revalidates in the background — but a
 // bump is still the only thing that refreshes every client on the same visit.
-const CACHE = 'schness-v139';
+const CACHE = 'schness-v140';
 const SHELL = [
   './',
   './index.html',
   './game.html',
   './watch.html',
+  './variants.html',
   './library.html',
   './puzzles.html',
   './data/games.json',
@@ -33,6 +34,8 @@ const SHELL = [
   './src/tutorial.js',
   './src/rules.js',
   './src/variants.js',
+  './src/variant-catalog.js',
+  './src/variants-ui.js',
   './src/notation.js',
   './src/history.js',
   './src/keyboard.js',
@@ -108,6 +111,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.mode === 'navigate') {
     const fallback = url.pathname.endsWith('/game.html') ? './game.html'
       : url.pathname.endsWith('/watch.html') ? './watch.html'
+        : url.pathname.endsWith('/variants.html') ? './variants.html'
         : url.pathname.endsWith('/library.html') ? './library.html'
           : url.pathname.endsWith('/puzzles.html') ? './puzzles.html' : './index.html';
     event.respondWith(fetch(event.request).catch(() => caches.match(fallback)));

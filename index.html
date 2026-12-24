@@ -34,7 +34,7 @@
   <main class="game">
     <header>
       <a class="brand" href="./" aria-label="Schness home"><svg class="brand-glyph" viewBox="-24 0 148 148" aria-hidden="true" focusable="false"><path fill="var(--ink)" d="M8 52H48V100H96V140a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V60a8 8 0 0 1 8-8Z"/><rect fill="var(--accent)" x="52" y="0" width="48" height="48" rx="6"/></svg><span class="brand-word">Schness</span></a>
-      <nav class="site-nav" aria-label="Schness"><a href="./index.html#online" data-online-link>Play online</a><a href="./watch.html">Bot arena</a><a href="./puzzles.html">Puzzles</a><a href="./library.html">Library</a></nav>
+      <nav class="site-nav" aria-label="Schness"><a href="./index.html#online" data-online-link>Play online</a><a href="./watch.html">Bot arena</a><a href="./variants.html">Variants</a><a href="./puzzles.html">Puzzles</a><a href="./library.html">Library</a></nav>
       <div class="header-actions">
         <button class="text-button rules-button btn" type="button" data-open-rules data-variant="ghost">Rules</button>
         <button class="text-button theme-button btn" type="button" data-theme-toggle aria-label="Switch to dark mode" data-variant="ghost">Dark</button>
@@ -58,12 +58,18 @@
       </section>
 
       <div class="mode-buttons">
-        <a id="random-variant" class="mode btn" href="./watch.html?variant=random" data-variant="secondary"><strong>Random variant</strong><small>Try a complete experimental ruleset in the Bot arena</small></a>
-        <a id="bot-arena" class="mode mode-primary btn" href="./watch.html" data-variant="secondary"><strong>Bot arena</strong><small>Take this position further — stronger bots, replay, position editor</small></a>
+        <h2>Start a match</h2>
+        <a id="bot-arena" class="mode mode-primary btn" href="./watch.html" data-variant="secondary"><strong>Play the bot</strong><small>Carry this board into the Bot arena, and pick your side and level</small></a>
         <div class="mode-group">
           <button id="play-online" class="mode btn" type="button" data-variant="secondary"><strong>Create an online game</strong><small>Get a link to send a friend</small></button>
-          <a id="browse-games" class="mode btn" href="./library.html" data-variant="secondary"><strong>Browse recorded games</strong><small>Study 1,099 unique AI games</small></a>
+          <a id="double-time" class="mode btn" href="./watch.html?variant=double-time" data-variant="secondary"><strong>Double time</strong><small>New game: two actions every turn</small></a>
+          <a id="choose-variant" class="mode btn" href="./variants.html" data-variant="secondary"><strong>Choose a variant</strong><small>Turncoat, Four in line and every other ruleset</small></a>
+        </div>
+        <h2>Study</h2>
+        <div class="mode-group">
+          <button class="mode btn" type="button" data-open-rules data-variant="secondary"><strong>Learn the rules</strong><small>Four short lessons on a real board</small></button>
           <a id="solve-puzzles" class="mode btn" href="./puzzles.html" data-variant="secondary"><strong>Checkmate puzzles</strong><small>Mate in one, two, three, or four</small></a>
+          <a id="browse-games" class="mode btn" href="./library.html" data-variant="secondary"><strong>Browse recorded games</strong><small>Study 1,099 unique AI games</small></a>
         </div>
       </div>
     </section>

@@ -92,7 +92,7 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .lobby-page header{margin-bottom:var(--space-4)}
 .lobby-page .menu{display:block;min-height:0}
 .lobby-page .lobby-intro{margin-bottom:var(--space-4)}
-.lobby-page .lobby-intro h1{margin:0 0 1rem;font-size:clamp(2.25rem,8vw,3.75rem);letter-spacing:-.055em}
+.lobby-page .lobby-intro h1{margin:0 0 .5rem;font-size:clamp(2.25rem,8vw,3rem);letter-spacing:-.045em}
 .lobby-page .lobby-intro>p{max-width:34rem;margin:0;color:var(--muted);font-size:1rem;line-height:1.65}
 .lobby-page .mode-buttons{display:grid;gap:var(--space-3)}
 
@@ -1964,10 +1964,12 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
    and the transcript form a compact inspection rail. */
 .watch-page .game { width:min(100%,70rem) }
 .watch-page header { margin-bottom:1.25rem }
-.watch-heading { display:flex;align-items:end;justify-content:space-between;gap:1rem;margin-bottom:1.25rem }
-.watch-heading h1 { margin:.2rem 0 0;font-size:clamp(2rem,6vw,3.5rem) }
-.watch-layout { display:grid;grid-template-columns:minmax(0,37rem) minmax(15rem,19rem);gap:clamp(1.25rem,4vw,3rem);align-items:start;justify-content:center }
-.watch-stage { min-width:0 }
+.watch-title { grid-column:1/-1;margin:0;font-size:1.5rem;letter-spacing:-.02em }
+/* --arena-around-board is the measured height of everything above and below the board. */
+.watch-layout { --arena-around-board:23.5rem;--arena-board-min:19rem;--arena-board:max(var(--arena-board-min),calc(100svh - var(--arena-around-board)));display:grid;grid-template-columns:minmax(0,min(37rem,var(--arena-board))) minmax(15rem,19rem);gap:var(--space-3) clamp(1.25rem,4vw,3rem);grid-template-rows:auto auto auto 1fr;align-items:start;justify-content:center }
+/* The board gives way to the window, so the turn line and both reserves stay on screen with it. */
+.watch-stage { grid-column:1;grid-row:2/5;min-width:0 }
+.arena-setup, .arena-rules, .watch-panel { grid-column:2 }
 .watch-player { display:flex;min-height:4.25rem;align-items:center;justify-content:space-between;gap:1rem;padding:.5rem .15rem }
 .watch-player .bank { min-width:10.5rem;min-height:3.25rem;align-items:center;justify-content:flex-end }
 .watch-player .bank-piece,.watch-player .bank-slot { width:3.1rem }
@@ -1978,15 +1980,20 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .watch-controls #replay-auto[aria-pressed="true"] { border-color:var(--ink);background:var(--ink);color:var(--inverse) }
 
 /* One seat decision, and a strength control only where there is a bot. */
-.arena-setup { display:flex;flex-wrap:wrap;align-items:end;gap:var(--space-3);margin-bottom:var(--space-4) }
+.arena-setup { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3) }
+.arena-setup .select { width:100% }
+.arena-variant { grid-column:1/-1 }
+.arena-rules { display:grid;justify-items:start }
+.arena-rules a { display:inline-flex;min-height:44px;align-items:center;color:var(--accent-text);font-size:.875rem;font-weight:640 }
 .arena-setup label, .bot-level:not([hidden]) { display:grid;gap:.3rem;color:var(--muted);font-size:.7rem;font-weight:640;letter-spacing:.08em;text-transform:uppercase }
 
 /*
  * Above the board, where the eyes already are. The ember edge is the one place
  * on this page that asks for attention.
  */
-.arena-turn { border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--radius-card);background:var(--surface);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-3) }
+.arena-turn { border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--radius-card);background:var(--surface);padding:var(--space-2) var(--space-4);margin-bottom:var(--space-3) }
 .arena-turn .eyebrow { margin:0 0 2px }
+.arena-turn .watch-status { min-height:2lh }
 .arena-turn.is-check { border-left-color:var(--danger) }
 .arena-turn.is-check .eyebrow { color:var(--danger) }
 
@@ -2072,10 +2079,14 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 @media(max-width:760px) {
   .watch-page .game { padding-inline:.75rem }
   .watch-page header { margin-bottom:.5rem }
-  .watch-heading { margin-bottom:.5rem }
-  .watch-heading h1 { font-size:2rem }
-  .watch-layout { grid-template-columns:1fr;gap:.75rem }
-  .watch-stage { width:min(100%,calc(100svh - 15rem));margin:auto }
+  /* The nav above already marks this page, and the row belongs to the board. */
+  .watch-title { position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0) }
+  .watch-layout { --arena-around-board:31.5rem;--arena-board-min:17rem;grid-template-columns:1fr;grid-template-rows:none;gap:.75rem }
+  .watch-stage, .arena-setup, .arena-rules, .watch-panel { grid-column:1;grid-row:auto }
+  .watch-page .watch-stage > .board-frame { width:min(100%,var(--arena-board));margin-inline:auto }
+  .arena-setup { gap:.5rem }
+  /* The reserves have no player name beside them here, so they keep their own. */
+  .watch-player .reserve-label { position:static;width:auto;height:auto;overflow:visible;clip:auto }
   .watch-player { min-height:3.25rem;padding:.2rem 0 }
   .watch-player .bank { min-width:8rem;min-height:2.75rem }
   .watch-player .bank-piece,.watch-player .bank-slot { width:2.55rem }
@@ -2287,7 +2298,9 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
    * glyph and the aria-label carry them from there.
    */
   .header-actions { gap:.1rem }
-  .site-nav a { padding:.5rem .45rem;font-size:.8125rem }
+  .site-nav { gap:0 }
+  .site-nav a { padding:.5rem .4rem;font-size:.8125rem }
+  .lobby-page .game { padding-inline:1rem }
   .header-actions .text-button {
     min-width:44px;
     min-height:44px;
@@ -2383,7 +2396,7 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   .analysis-side { height: 1.35rem; font-size: .6rem; }
 }
 
-.variant-description { color: var(--muted); max-width: 76ch; font-size: .9rem; line-height: 1.55; margin: .5rem 0 1.25rem; }
+.variant-description { color: var(--muted); max-width: 76ch; font-size: .875rem; line-height: 1.5; margin: 0; }
 
 .bank-piece { position:relative }
 .bank-count { position:absolute;right:1px;bottom:0;font-size:.7rem;line-height:1;padding:2px;background:var(--paper);color:var(--ink);border-radius:var(--radius-control);pointer-events:none }
@@ -2392,3 +2405,30 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .square.refused{cursor:not-allowed}
 .square.refused::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:repeating-linear-gradient(45deg,rgb(158 34 51 / .26) 0 3px,transparent 3px 7px);box-shadow:inset 0 0 0 2px var(--danger)}
 @media(max-width:760px){.lobby-page .lobby-intro h1{font-size:1.75rem;margin-bottom:.4rem}.lobby-page .lobby-intro>p{font-size:.875rem}.lobby-play{width:min(100%,17rem);margin-inline:auto}.lobby-foot{align-items:flex-start}.lobby-foot button{flex-shrink:0}}
+
+/* The home page answers two questions beside the board: start a match, or study. */
+.lobby-page .mode-buttons h2 { margin:0;font-size:1.125rem }
+.lobby-page .mode-buttons h2:not(:first-child) { margin-top:var(--space-4) }
+.lobby-page .mode { grid-template-columns:minmax(0,1fr) auto }
+@media(min-width:900px){
+  .lobby-page .game{width:min(100%,66rem)}
+  .lobby-page .menu{display:grid;grid-template-columns:minmax(0,26rem) minmax(0,1fr);gap:0 clamp(2rem,6vw,4.5rem);align-items:start}
+  .lobby-page .lobby-intro{grid-column:1/-1}
+  .lobby-page .lobby-play{width:min(100%,max(19rem,calc(100svh - 24rem)))}
+}
+
+.variants-page .game { width:min(100%,66rem) }
+.variants-heading h1 { margin:0;font-size:clamp(1.75rem,6vw,3rem) }
+.variants-heading p { max-width:40rem;margin:var(--space-2) 0 0;color:var(--muted);line-height:1.6 }
+.variants-page main > section { margin-top:var(--space-6) }
+.variants-page main > section > h2 { margin:0 0 var(--space-3);font-size:1.125rem }
+.variant-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));gap:var(--space-3) }
+#new-games { grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr)) }
+.variant-families { display:grid;gap:var(--space-3) }
+.variant-family { border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface) }
+.variant-family summary { display:grid;grid-template-columns:minmax(0,1fr) auto;min-height:44px;align-items:center;gap:0 var(--space-3);padding:var(--space-3) var(--space-4);cursor:pointer }
+.variant-family summary small { grid-row:2;color:var(--muted);font-size:.875rem;font-weight:400 }
+.variant-count { grid-column:2;grid-row:1/3;color:var(--muted);font-variant-numeric:tabular-nums }
+.variant-count::after { content:" +" }
+.variant-family[open] .variant-count::after { content:" −" }
+.variant-family .variant-grid { padding:0 var(--space-4) var(--space-4) }

@@ -205,7 +205,7 @@ test('the maskable icon is its own artwork, with room to be masked', async () =>
 
 test('iOS gets a png to put on the home screen', async () => {
   // Without this Safari screenshots the page and uses that as the icon.
-  for (const file of ['index.html', 'game.html', 'watch.html', 'library.html', 'puzzles.html']) {
+  for (const file of ['index.html', 'game.html', 'watch.html', 'variants.html', 'library.html', 'puzzles.html']) {
     const html = await readFile(resolve(root, file), 'utf8');
     const link = html.match(/<link rel="apple-touch-icon" href="([^"]+)"/);
     assert.ok(link, `${file} has no apple-touch-icon`);
@@ -486,7 +486,6 @@ test('the rules dialog only ever opens from a button', async () => {
     const source = await readFile(resolve(root, file), 'utf8');
     // A match that opens behind a modal is not the instant start we promise.
     assert.doesNotMatch(source, /^\s*rulesDialog\.showModal\(\)/m, `${file} auto-opens the rules`);
-    assert.match(source, /data-open-rules/, `${file} lost the Rules button binding`);
   }
   // Naming two files was not the rule. The auto-open had moved into
   // rules-modal.js as `autoStart: lobby-page`, so the lobby opened the dialog
@@ -494,6 +493,7 @@ test('the rules dialog only ever opens from a button', async () => {
   // board on the lobby it covered a game that had already started.
   const modal = await readFile(resolve(root, 'src/rules-modal.js'), 'utf8');
   assert.match(modal, /initTutorial\(\{ autoStart: false \}\)/);
+  assert.match(modal, /data-open-rules/, 'rules-modal lost the Rules button binding');
   const tutorial = await readFile(resolve(root, 'src/tutorial.js'), 'utf8');
   assert.match(tutorial, /autoStart = false/, 'the default must not open a dialog either');
 });
@@ -705,7 +705,7 @@ test('every script and stylesheet a page loads is one the shell precaches', asyn
   const sw = await readFile(resolve(root, 'sw.js'), 'utf8');
   const shell = new Set([...(sw.match(/const SHELL = \[([\s\S]*?)\];/)?.[1] ?? '')
     .matchAll(/'(\.\/.*?)'/g)].map((match) => match[1]));
-  for (const page of ['index.html', 'game.html', 'watch.html', 'library.html', 'puzzles.html']) {
+  for (const page of ['index.html', 'game.html', 'watch.html', 'variants.html', 'library.html', 'puzzles.html']) {
     const html = await readFile(resolve(root, page), 'utf8');
     for (const [, href] of html.matchAll(/(?:href|src)="(\.\/(?:src|vendor)\/[^"]+|\.\/[\w-]+\.css)"/g)) {
       assert.ok(shell.has(href), `${page} loads ${href}, which SHELL does not precache`);
