@@ -4,7 +4,8 @@ import { initTheme } from './theme.js';
 import { initLobbyBoard } from './lobby-board.js';
 import { initI18n } from './i18n.js';
 import { variantOptions, variantResults } from './variant-picker.js';
-import { description, variantRules } from './variants.js';
+import { variantHref } from './variant-catalog.js';
+import { DEFAULT_VARIANT, description, variantRules } from './variants.js';
 
 initTheme();
 initI18n();
@@ -22,7 +23,7 @@ const onlineSetup = document.querySelector('#online-setup');
 const onlineVariant = document.querySelector('#online-variant');
 onlineVariant.append(...variantOptions());
 const invited = new URLSearchParams(location.search).get('variant');
-onlineVariant.value = variantRules(invited) ? invited : 'canonical';
+onlineVariant.value = variantRules(invited) ? invited : DEFAULT_VARIANT;
 onlineVariant.addEventListener('change', showOnlineVariant);
 showOnlineVariant();
 function showOnlineVariant() {
@@ -102,7 +103,7 @@ function openShortcut() {
   if (!intent) return;
   if (intent === 'online' && !navigator.onLine) return;
   // replace, so Back leaves the app rather than bouncing off the shortcut.
-  window.location.replace(gameUrl(window.location.href, intent));
+  window.location.replace(intent === 'bot' ? variantHref(DEFAULT_VARIANT) : gameUrl(window.location.href, intent, undefined, DEFAULT_VARIANT));
 }
 
 function updateOnlineAvailability() {

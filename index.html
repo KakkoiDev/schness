@@ -6,10 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#F2EEE4" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0E1512" media="(prefers-color-scheme: dark)">
-  <meta name="description" content="Schness — compact chess on a 4×4 board. Every captured piece comes back.">
+  <meta name="description" content="Schness — compact chess on a 4×4 board. Two actions every turn, and you keep what you capture.">
   <title>Schness</title>
   <meta property="og:title" content="Schness — compact chess on a 4×4 board">
-  <meta property="og:description" content="Every captured piece comes back. Play the bot, or send a friend a link.">
+  <meta property="og:description" content="Two actions every turn, and you keep what you capture. Play the bot, or send a friend a link.">
   <meta property="og:url" content="https://schness.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Schness">
@@ -46,7 +46,7 @@
     <section id="menu" class="menu" aria-labelledby="play-title">
       <div class="lobby-intro">
         <h1 id="play-title">Play Schness</h1>
-        <p>Move a piece, or deploy one from your reserve. Every capture comes back.</p>
+        <p>Two actions every turn: move a piece, or deploy one from your reserve. You keep what you capture.</p>
       </div>
 
       <section id="lobby-play" class="lobby-play" aria-labelledby="lobby-play-title">
@@ -62,14 +62,14 @@
         <a id="bot-arena" class="mode mode-primary btn" href="./watch.html" data-variant="secondary"><strong>Play the bot</strong><small>Carry this board into the Bot arena, and pick your side and level</small></a>
         <div class="mode-group">
           <button id="play-online" class="mode btn" type="button" data-variant="secondary"><strong>Create an online game</strong><small>Get a link to send a friend</small></button>
-          <a id="double-time" class="mode btn" href="./watch.html?variant=double-time" data-variant="secondary"><strong>Double time</strong><small>New game: two actions every turn</small></a>
+          <a id="classic" class="mode btn" href="./watch.html?variant=canonical" data-variant="secondary"><strong>Classic Schness</strong><small>One action a turn, and captures go back</small></a>
           <a id="choose-variant" class="mode btn" href="./variants.html" data-variant="secondary"><strong>Choose a variant</strong><small>Turncoat, Four in line and every other ruleset</small></a>
         </div>
         <h2>Study</h2>
         <div class="mode-group">
           <button class="mode btn" type="button" data-open-rules data-variant="secondary"><strong>Learn the rules</strong><small>Four short lessons on a real board</small></button>
-          <a id="solve-puzzles" class="mode btn" href="./puzzles.html" data-variant="secondary"><strong>Checkmate puzzles</strong><small>Mate in one, two, three, or four</small></a>
-          <a id="browse-games" class="mode btn" href="./library.html" data-variant="secondary"><strong>Browse recorded games</strong><small>Study 1,099 unique AI games</small></a>
+          <a id="solve-puzzles" class="mode btn" href="./puzzles.html" data-variant="secondary"><strong>Checkmate puzzles</strong><small>Find the forced mate, in Double time or Classic</small></a>
+          <a id="browse-games" class="mode btn" href="./library.html" data-variant="secondary"><strong>Browse recorded games</strong><small>638 Double time games and 1,099 Classic ones</small></a>
         </div>
       </div>
     </section>
@@ -77,7 +77,7 @@
     <dialog id="online-setup" class="online-setup" aria-labelledby="online-setup-title">
       <form id="online-setup-form">
         <div class="replay-head"><div><p class="eyebrow">Online match</p><h2 id="online-setup-title">Set up your match</h2></div><button id="online-setup-close" class="dialog-close btn" type="button" aria-label="Close online setup" data-variant="ghost">✕</button></div>
-        <label class="variant-choice" for="online-variant"><span>Game</span><select id="online-variant" name="variant" class="select"></select></label>
+        <label class="variant-choice" for="online-variant"><span>Game variant</span><select id="online-variant" name="variant" class="select"></select></label>
         <p id="online-variant-rules" class="variant-description" role="status"></p>
         <div id="online-variant-results"></div>
         <fieldset class="clock-choice">
@@ -109,7 +109,7 @@
   <dialog id="rules-dialog" class="rules-dialog is-full" aria-labelledby="rules-title">
     <div class="dialog-head">
       <div>
-        <p class="eyebrow">How to play</p>
+        <p class="eyebrow">How to play · Double time</p>
         <h2 id="rules-title">Schness in four rules</h2>
       </div>
       <form method="dialog"><button class="dialog-close btn" type="submit" aria-label="Close rules" data-variant="ghost">✕</button></form>
@@ -118,8 +118,8 @@
       <div class="rules-stepper" hidden><ol class="rules-progress"><li data-step="1"></li><li data-step="2"></li><li data-step="3"></li><li data-step="4"></li></ol><p class="rules-step-count" id="rules-step-count" role="status" aria-live="polite">Rule 1 of 4</p></div><ol class="rules-list">
         <li><strong>The board is 4 × 4</strong><span>Files a–d, ranks 1–4. White moves up the board, Black moves down.</span><button class="rule-demo-trigger btn" type="button" data-lesson="board" aria-controls="rules-demo" aria-label="Try the board" data-variant="ghost"><span>Try it →</span></button></li>
         <li><strong>Kings go down first</strong><span>White places their king anywhere on rank 1, then Black places theirs on rank 4. Play begins with White.</span><button class="rule-demo-trigger btn" type="button" data-lesson="kings" aria-controls="rules-demo" aria-label="Try placing the kings" data-variant="ghost"><span>Try it →</span></button></li>
-        <li><strong>Move or deploy</strong><span>On your turn, either move a piece on the board by normal chess rules, or take a piece from your reserve and place it on any empty square. A deployed piece may not immediately check the opposing king.</span><button class="rule-demo-trigger btn" type="button" data-lesson="deploy" aria-controls="rules-demo" aria-label="Try moving or deploying" data-variant="ghost"><span>Try it →</span></button></li>
-        <li><strong>Captures come back</strong><span>Capturing does not remove a piece. It goes to the reserve of the player who owned it, ready to be deployed again, so material never leaves the game. Win by checkmate.</span><button class="rule-demo-trigger btn" type="button" data-lesson="capture" aria-controls="rules-demo" aria-label="Try capturing a piece" data-variant="ghost"><span>Try it →</span></button></li>
+        <li><strong>Two actions every turn</strong><span>Move a piece as in chess, or deploy one from your reserve to any empty square. White’s first turn has one action. Giving check ends your turn. A deployed piece may not give check.</span><button class="rule-demo-trigger btn" type="button" data-lesson="deploy" aria-controls="rules-demo" aria-label="Try moving or deploying" data-variant="ghost"><span>Try it →</span></button></li>
+        <li><strong>You keep what you capture</strong><span>A captured piece changes sides. It joins your reserve, ready to be deployed as your own. Win by checkmate. Whoever repeats a position a third time loses.</span><button class="rule-demo-trigger btn" type="button" data-lesson="capture" aria-controls="rules-demo" aria-label="Try capturing a piece" data-variant="ghost"><span>Try it →</span></button></li>
       </ol>
       <div class="rules-practice">    <section id="rules-demo" class="rules-demo" aria-labelledby="demo-title" hidden>
       <div class="demo-heading"><div><p class="eyebrow">Playable rule</p><h2 id="demo-title">Place the kings</h2></div><button id="demo-close" hidden class="text-button btn" type="button" data-variant="ghost">Close</button></div>

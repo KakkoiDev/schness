@@ -12,7 +12,7 @@ test('random variants choose complete known presets and links retain the resolve
   }
   assert.throws(()=>variantSettings('?variant=unsupported'));
   assert.throws(()=>variantSettings('?variant=canonical&seed=-1'));
-  assert.equal(variantSettings('').id,'canonical');
+  assert.equal(variantSettings('').id,'double-time');
 });
 
 test('replay columns respect actual movers when Black starts normal play after setup', () => {

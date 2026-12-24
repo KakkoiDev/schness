@@ -103,9 +103,12 @@ export function resolveVariant(choice, random = Math.random) {
   if (!VARIANT_IDS.includes(choice)) throw new Error('Unknown game variant');
   return choice;
 }
+/** What a player gets without choosing. A match link with no variant is still Classic; see `gameRoute`. */
+export const DEFAULT_VARIANT = 'double-time';
+
 export function variantSettings(search) {
   const params = new URLSearchParams(search);
-  const id = resolveVariant(params.get('variant') ?? 'canonical');
+  const id = resolveVariant(params.get('variant') ?? DEFAULT_VARIANT);
   const seed = Number(params.get('seed') ?? 0);
   if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('Invalid variant seed');
   return { id, seed, rules: variantRules(id) };

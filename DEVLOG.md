@@ -2407,9 +2407,28 @@ away from the people who could judge it. Agreeing on rules inside a match: a new
 invitation link already reaches both players.
 
 **Decision.** Show the measured results wherever a variant is chosen, with how they were measured. Every variant can be
-played online, named in the link. Classic stays the default.
+played online, named in the link. Classic stayed the default until the next entry.
 A player reported a missing rook in Double time: their opponent had captured and kept it, which is the rule, but
 nothing on screen said so. The turn line now does. Moves can be copied or downloaded, one turn per cell.
 
 **Next.** Ten Double time games between people, asking after each whether they want another. Then decide whether it
 should replace Classic as the default, and whether the duplicate capture-bank presets should go.
+
+## 2026-12-24 — Double time becomes the default
+
+**Question.** Can Double time be the game a new player meets first, with its own games and puzzles to study?
+
+**Evidence.** A deeper check of its balance: level 7 against itself, 200 games, four random opening actions. White won 99,
+Black 101, none drawn. The 57% for White in an earlier depth 6 run, with openings the bot chose, did not repeat here; the
+two runs differ in openings as well as depth, so a first-move edge in the bot's favourite openings is still possible.
+The new library: 640 games, 40 for each ordered pair of levels 3 to 6, 638 unique. White won 317, Black 321, 40 actions
+on average. The last ten positions of each game gave 754 puzzles: 99 in one action, 520 in two, 135 in three.
+
+**Alternatives.** Making Double time the engine's default too: every saved game and shared link without a variant would
+change rules. Converting the Classic library: those games are not legal in Double time. Waiting for the ten games between
+people that the previous entry asked for: the owner chose to switch first, so that evidence is still missing.
+
+**Decision.** Double time everywhere a player has not chosen; Classic stays one click away on every page. The rules
+lessons teach Double time.
+
+**Next.** The same ten games between people. If most do not want another, reconsider the default.

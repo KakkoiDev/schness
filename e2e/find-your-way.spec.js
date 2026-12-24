@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 const inDoubleTime = async (page) => {
-  await expect(page).toHaveURL(/watch\.html\?variant=double-time/);
+  await expect(page).toHaveURL(/watch\.html/);
   await expect(page.locator('#game-variant')).toHaveValue('double-time');
   await page.locator('#watch-board .square.placement').first().click();
   // White's first turn is the only one-action turn, and no other game says so.
@@ -16,7 +16,7 @@ const inDoubleTime = async (page) => {
 
 test('Double time is one click from home and plays by its own rules', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: /Double time/ }).click();
+  await page.locator('#bot-arena').click();
   await inDoubleTime(page);
 });
 
@@ -95,7 +95,7 @@ test('home offers a match and study beside the board on a wide window', async ({
   expect(errors).toEqual([]);
   await page.keyboard.press('Escape');
   if (page.viewportSize().width <= 760) return;
-  for (const door of ['#lobby-board', '#bot-arena', '#play-online', '#double-time', '#choose-variant', '.mode[data-open-rules]']) {
+  for (const door of ['#lobby-board', '#bot-arena', '#play-online', '#classic', '#choose-variant', '.mode[data-open-rules]']) {
     await expect(page.locator(door)).toBeInViewport({ ratio: 1 });
   }
 });

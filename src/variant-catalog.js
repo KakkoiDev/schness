@@ -2,7 +2,7 @@
 export const VARIANT_FAMILIES = Object.freeze([
   { id: 'new', title: 'New games', blurb: 'The same pieces and board, a different game.',
     ids: ['double-time', 'turncoat', 'four-in-line', 'over-the-edge'] },
-  { id: 'classic', title: 'Classic', blurb: 'The original game, the one on the home page.', ids: ['canonical'] },
+  { id: 'classic', title: 'Classic', blurb: 'The original game: one action a turn, and captures go back to their owner.', ids: ['canonical'] },
   { id: 'captures', title: 'Captured pieces', blurb: 'Keep what you take, or lose it for good.',
     ids: ['permanent-loss-quiet', 'permanent-loss-checking',
       ...[3, 4, 5, 6].flatMap((size) => [`capture-bank-${size}-quiet`, `capture-bank-${size}-checking`])] },

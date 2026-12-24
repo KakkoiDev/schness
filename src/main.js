@@ -424,7 +424,7 @@ function playBotInstead() {
 /** Both players read what they are about to play: on the waiting card, then beside the board. */
 function showVariantRules() {
   for (const element of document.querySelectorAll('[data-variant-rules]')) {
-    element.hidden = variant === 'canonical';
+    element.hidden = false;
     element.querySelector('[data-variant-name]').textContent = VARIANT_LABELS[variant];
   }
   for (const text of document.querySelectorAll('[data-variant-text]')) text.textContent = description(variantRules(variant));

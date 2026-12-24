@@ -1,6 +1,7 @@
 # Schness
 
-Schness is a compact chess variant played on a 4×4 board. Each player owns a king, rook, bishop,
+Schness is a compact chess variant played on a 4×4 board. The site starts you in **Double time**: two
+actions every turn, and you keep what you capture. The original game below is called Classic. Each player owns a king, rook, bishop,
 and knight. The board starts empty; players place their kings on their home ranks, then alternate
 between moving a deployed piece and dropping a banked piece onto an empty square.
 
@@ -93,6 +94,9 @@ starting kings. Rebuild it from downloaded artifacts with:
 ```sh
 npm run library:build -- --input 1:1:path/to/run1/games.jsonl --input 2:2:path/to/run2/games.jsonl
 ```
+
+The library and puzzle pages open on Double time: 638 bot games between levels 3 and 6, and 754 puzzles taken from
+them. Rebuild both with `node scripts/build-double-time-study.js --games 40`.
 
 The **[checkmate-puzzle workflow](../../actions/workflows/puzzles.yml)** reconstructs every distinct
 position in that corpus, walking each game from its final playable position back to the opening. A

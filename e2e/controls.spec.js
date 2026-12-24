@@ -12,11 +12,15 @@ async function startBotGame(page) {
   await expect(page.locator('#undo')).toBeEnabled();
 }
 
-async function onlyPuzzle(page, id) {
-  const corpus = JSON.parse(await readFile(new URL('../data/puzzles.json', import.meta.url), 'utf8'));
-  const puzzle = corpus.puzzles.find((entry) => entry.id === id);
-  await page.addInitScript(() => localStorage.clear());
-  await page.route('**/data/puzzles.json', (route) => route.fulfill({ json: { ...corpus, puzzles: [puzzle] } }));
+async function onlyPuzzle(page, wanted, variant = 'canonical') {
+  const file = variant === 'canonical' ? 'puzzles.json' : `${variant}-puzzles.json`;
+  const corpus = JSON.parse(await readFile(new URL(`../data/${file}`, import.meta.url), 'utf8'));
+  const puzzle = corpus.puzzles.find(wanted);
+  await page.addInitScript((id) => {
+    localStorage.clear();
+    if (id === 'canonical') localStorage.setItem('schness-puzzle-settings', JSON.stringify({ variant: id }));
+  }, variant);
+  await page.route(`**/data/${file}`, (route) => route.fulfill({ json: { ...corpus, puzzles: [puzzle] } }));
   await page.goto('/puzzles.html');
   await expect(page.locator('#puzzle-feedback')).toHaveAttribute('data-state', 'ready', { timeout: 15_000 });
   const move = async (from, to) => {
@@ -27,7 +31,7 @@ async function onlyPuzzle(page, id) {
 }
 
 test('a puzzle is solved by playing it, and a wrong first move is refused', async ({ page }) => {
-  const { move, feedback } = await onlyPuzzle(page, 538);
+  const { move, feedback } = await onlyPuzzle(page, ({ id }) => id === 538);
   const before = await boardOf(page, '#puzzle-board');
   await page.locator('#puzzle-board [data-square="14"]').click();
   const wrong = await page.locator('#puzzle-board .square.target').evaluateAll((squares) =>
@@ -43,10 +47,31 @@ test('a puzzle is solved by playing it, and a wrong first move is refused', asyn
 
 test('a puzzle accepts a different move that mates just as fast', async ({ page }) => {
   // The archive records 7 to 1 as the last move; 7 to 14 is checkmate as well.
-  const { move, feedback } = await onlyPuzzle(page, 538);
+  const { move, feedback } = await onlyPuzzle(page, ({ id }) => id === 538);
   await move(14, 9);
   await expect(feedback).toContainText('The defense moved');
   await move(7, 14);
+  await expect(feedback).toHaveAttribute('data-state', 'solved');
+});
+
+test('puzzles are Double time by default, and one turn of it takes two actions', async ({ page }) => {
+  const { move, feedback } = await onlyPuzzle(page, ({ id }) => id === 114, 'double-time');
+  await expect(page.locator('#puzzle-variant')).toHaveValue('double-time');
+  await expect(page.locator('#puzzle-prompt')).toHaveText('Black to move · mate in 2 actions');
+  await move(8, 13);
+  await expect(feedback).toContainText('One more action this turn');
+  await move(3, 7);
+  await expect(feedback).toHaveAttribute('data-state', 'solved');
+});
+
+test('a Double time puzzle lets the defense finish its own turn before asking again', async ({ page }) => {
+  const { puzzle, move, feedback } = await onlyPuzzle(page, ({ mate, solutions: [line] }) =>
+    mate === 2 && line.length === 4 && line[0][0] === 'm' && line[3][0] === 'm', 'double-time');
+  const [first, , , last] = puzzle.solutions[0];
+  await move(first[1], first[2]);
+  await expect(feedback).toContainText('The defense moved');
+  await expect(page.locator('#puzzle-line > *')).toHaveCount(3);
+  await move(last[1], last[2]);
   await expect(feedback).toHaveAttribute('data-state', 'solved');
 });
 
@@ -125,7 +150,29 @@ test('the arena editor refuses an impossible board and plays from a possible one
   await expect(page.locator('#position-dialog')).toBeHidden();
   await expect(page.locator('#watch-board [data-square="13"] .piece-white')).toHaveCount(1);
   await expect(page.locator('#game-variant')).toHaveValue('canonical');
-  expect(page.url()).not.toContain('variant=');
+  expect(page.url()).toContain('variant=canonical');
+});
+
+test('the arena editor keeps Double time, where one side can hold both rooks', async ({ page }) => {
+  await page.goto('/watch.html');
+  await expect(page.locator('#game-variant')).toHaveValue('double-time');
+  await page.locator('#watch-edit').click();
+  const put = async (owner, piece, square) => {
+    await page.locator(`#position-tools [data-owner="${owner}"][data-piece="${piece}"]`).click();
+    await page.locator(`#position-board [data-square="${square}"]`).click();
+  };
+  await page.locator('#position-clear').click();
+  await put('white', 'king', 12);
+  await put('black', 'king', 3);
+  await put('white', 'rook', 9);
+  await put('white', 'rook', 13);
+  await expect(page.locator('#position-board .piece')).toHaveCount(4);
+  await page.locator('#position-apply').click();
+  await expect(page.locator('#position-dialog')).toBeHidden();
+  await expect(page.locator('#watch-board .piece-white')).toHaveCount(3);
+  // Black's rook is one of the two on the board, so it is not in reserve as well.
+  await expect(page.locator('#black-reserve .bank-piece')).toHaveCount(2);
+  await expect(page.locator('#game-variant')).toHaveValue('double-time');
 });
 
 test('the arena replays to any move and can branch from it', async ({ page }) => {

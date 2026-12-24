@@ -4,6 +4,7 @@
  *   node scripts/measure-variant-results.js [--level 5] [--games 400] [--workers 4] [--only id,id] [--out file]
  */
 import { writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import * as R from '../src/rules.js';
 import { VARIANT_IDS, variantRules } from '../src/variants.js';
@@ -12,7 +13,7 @@ import { hiddenSetupPlacements } from '../src/tournament.js';
 
 const OPENING = 4, CAP = 200;
 
-function randomFrom(seed) {
+export function randomFrom(seed) {
   let state = seed;
   return () => {
     state = (state + 0x6d2b79f5) | 0;
@@ -46,7 +47,8 @@ function playGame(engine, rules, seed, level) {
   return { winner: 'draw', reason: 'cap', actions: CAP };
 }
 
-if (isMainThread) {
+const isProgram = process.argv[1] === fileURLToPath(import.meta.url);
+if (isProgram && isMainThread) {
   const args = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map((x) => x.trim().split(' ')));
   const level = Number(args.level ?? 5), games = Number(args.games ?? 400), workers = Number(args.workers ?? 4);
   const ids = args.only ? args.only.split(',') : [...VARIANT_IDS];
@@ -73,7 +75,7 @@ if (isMainThread) {
   const report = { level, games, opening: OPENING, cap: CAP, results };
   if (args.out) await writeFile(args.out, `${JSON.stringify(report, null, 1)}\n`);
   console.table(Object.fromEntries(Object.entries(results).map(([id, { white, black, draw, median }]) => [id, { white, black, draw, median }])));
-} else {
+} else if (isProgram) {
   const engine = await deepEngine();
   parentPort.on('message', ({ id, from, to, level }) => {
     const played = [];

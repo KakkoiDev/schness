@@ -2043,7 +2043,8 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .puzzle-panel { display:grid;gap:.75rem;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);padding:1rem }
 .puzzle-settings { border:0;color:var(--ink) }
 .puzzle-settings summary { min-height:2.75rem;display:flex;align-items:center;cursor:pointer;font-size:.75rem;font-weight:640;text-transform:uppercase;letter-spacing:.08em }
-.puzzle-levels { display:grid;grid-template-columns:repeat(4,1fr);gap:.35rem;margin:0;border:0;padding:0 }
+.puzzle-settings .variant-choice { margin:.5rem 0 .75rem }
+.puzzle-levels { display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.35rem;margin:0;border:0;padding:0 }
 .puzzle-levels legend { position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0) }
 .puzzle-levels label { position:relative;cursor:pointer }
 .puzzle-levels input { position:absolute;opacity:0 }
@@ -2123,7 +2124,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   .puzzle-panel details { display:none }
   .puzzle-settings { display:block!important;order:0 }
   .puzzle-settings summary { display:none }
-  .puzzle-levels { grid-template-columns:repeat(4,1fr) }
   .puzzle-levels span { min-height:2.25rem }
   .puzzle-toggles { grid-template-columns:1fr 1fr;margin-top:.4rem;font-size:.7rem }
   .puzzle-actions { position:fixed;right:.75rem;bottom:max(.65rem,env(safe-area-inset-bottom));left:.75rem;z-index:20;padding:.4rem;border:1px solid var(--line);border-radius:var(--radius-card);background:color-mix(in srgb,var(--surface) 94%,transparent);box-shadow:var(--shadow-dialog);backdrop-filter:blur(10px) }
@@ -2160,6 +2160,7 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .library-stats span { color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em }
 .library-filters { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem;margin:1rem 0 }
 .library-filters label { display:grid;gap:.3rem;color:var(--muted);font-size:.7rem;font-weight:640;text-transform:uppercase;letter-spacing:.08em }
+.library-filters label[hidden], .puzzle-levels label[hidden] { display:none }
 .library-filters select { min-width:0 }
 .filter-count { margin:.75rem 0;color:var(--muted);font-size:.8rem }
 .game-library-list { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem }

@@ -1160,7 +1160,7 @@ Do not expose the coordinate preference in the Rules tutorial. The control is us
 The first rules experiment permits a piece deployed from reserve to give check. Canonical Schness
 still forbids it. The choice lives on every engine position as `rules.allowCheckingDrops`, is part
 of the repetition/peer position key, survives cloning, and is written into each tournament game and
-manifest. Missing rules metadata means canonical Schness so old links, fixtures, and archived games
+manifest. Missing rules metadata, and a `game.html` link with no `variant`, mean canonical Schness so old links, fixtures, and archived games
 remain readable.
 
 The tournament workflow owns the first public toggle because viability should be measured before the
@@ -1183,7 +1183,7 @@ must not be pooled because full runs include the pilot schedule prefix.
 
 The first suite completed successfully (Actions 39946077456). Full quiet setup with White starting
 is the preferred human-playtest candidate; recurring protection is more decisive but favors Black,
-especially at equal strength. Canonical remains the default. Results and limitations are recorded
+especially at equal strength. Canonical remained the default then; Double time replaced it on 2026-12-24. Results and limitations are recorded
 in `docs/deployment-variant-results.md`; borderline 80-game pilots are not definitive rejections.
 
 ### Variant research wave 2 (2026-10-24)
@@ -1227,7 +1227,7 @@ entry for every ruleset. Setup uses reserve controls and only quiet legal drops;
 private armies are sampled before their replay serialization. A replay cannot branch halfway
 through a hidden reveal. Actual movers drive replay columns when Black moves twice across the
 setup boundary. Position editing resets to canonical, since an arbitrary board lacks historical
-variant rights. The homepage's inline game remains canonical. Theme concepts and the Lab army
+variant rights. Double time is the exception: its board is enough to start a full two-action turn. Theme concepts and the Lab army
 builder are proposals, not shipped visuals or dynamic geometry.
 
 ### Spatial and piece-specific checking research (2026-10-24)
@@ -1252,7 +1252,7 @@ the shared reserve UI displays multiplicity with badges. No provenance identity 
 identical copies with identical rights are interchangeable and bank multiplicity is hashed.
 Capture-bank snapshots reject overfull banks. Tournament rule text explicitly records capture policy.
 Research wave 4 tests all four capacities with/without checking drops; see
-`docs/capture-bank-experiments.md`. The default rules remain canonical.
+`docs/capture-bank-experiments.md`. The engine's default rules remain canonical.
 
 Capture presets value held material at full base piece value in search (capture-material-v1);
 classic evaluation is preserved. Games and aggregate manifests record the evaluation policy.
@@ -1455,3 +1455,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-23: Regression tests were chosen by breaking the code, not by line coverage: one operator at a time in the pure modules, and named breaks in the page scripts, keeping a test only if it fails for the break it is about. `e2e/controls.spec.js` covers the bot game, puzzles, arena editor and library controls that no test touched. Not covered: microphone and camera with real tracks, the install prompt, and a link over WebRTC.
 - 2026-12-24: One front door. `variants.html` and a Variants destination, home cards under Start a match and Study, a grouped arena menu, and an arena board sized to the window. The lobby no longer opens Rules itself: its handler named an undefined variable and threw on every click, hidden because `rules-modal` opens the dialog too. CACHE v140.
 - 2026-12-24: Online matches offer every variant, named in the invitation link, and each variant shows its rules and its measured bot results wherever it can be chosen. The move list groups a turn's actions, says who keeps a captured piece, and can be copied or downloaded.
+- 2026-12-24: Double time is what a player gets without choosing: `DEFAULT_VARIANT` in `variants.js` sets the home board, arena, online setup, rules lessons, library and puzzles. The engine's default rules and a `game.html` link with no `variant` stay Classic, so saved games and links already sent keep their rules. `scripts/build-double-time-study.js` writes `data/double-time-games.json` and `data/double-time-puzzles.json`. Their mate depth counts the solver's actions, not turns, and puzzles start with both actions left. A page hands a position to the arena as `{ variant, actions }` and the arena replays it, because a board alone does not carry a variant's state.

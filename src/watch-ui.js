@@ -1,8 +1,9 @@
 import {
   BANK_PIECES, BLACK, KING, WHITE, applyAction, createInitialPosition, getResult, isInCheck,
 } from './rules.js';
-import { variantRules, VARIANT_LABELS, resolveVariant, description, variantSettings } from './variants.js';
+import { DEFAULT_VARIANT, variantRules, VARIANT_LABELS, resolveVariant, description, variantSettings } from './variants.js';
 import { hiddenSetupPlacements } from './tournament.js';
+import { replayActions } from './match.js';
 import { captureNotice, gameRecord, pairMoves, recordAction } from './history.js';
 import { refusedDrops, DROP_REFUSAL, actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations } from './interaction.js';
 import { buildEditedPosition, botRequest, humanSeatControllers, putEditorPiece } from './arena.js';
@@ -23,8 +24,8 @@ const board = $('#watch-board');
 const status = $('#watch-status');
 const moves = $('#watch-moves');
 let worker = null;
-let chosenVariant = 'canonical';
-let variantChoice = 'canonical';
+let chosenVariant = DEFAULT_VARIANT;
+let variantChoice = DEFAULT_VARIANT;
 let variantSeed = 0;
 try {
   const settings = variantSettings(location.search);
@@ -38,7 +39,7 @@ try {
   }
 } catch {
   // An invalid link never chooses an unrecognized ruleset.
-  document.querySelector('#variant-description').textContent = 'Unsupported variant link; using Classic Schness.';
+  document.querySelector('#variant-description').textContent = 'Unsupported variant link; using Double time.';
 }
 let timeline = [createInitialPosition(variantRules(chosenVariant))];
 let history = [];
@@ -63,7 +64,7 @@ const trainingAnalysis = attachAnalysis({
 let analyzedPosition = null;
 
 const imported = loadImportedPosition();
-if (imported) { timeline = [imported]; chosenVariant = variantChoice = 'canonical'; }
+if (imported) { timeline = [imported.position]; chosenVariant = variantChoice = imported.variant; }
 
 buildBoard(board, false);
 buildBoard($('#position-board'), true);
@@ -76,7 +77,7 @@ function loadImportedPosition() {
   try {
     const saved = JSON.parse(sessionStorage.getItem('schness-arena-position'));
     sessionStorage.removeItem('schness-arena-position');
-    return buildEditedPosition(saved.board, saved.turn);
+    return { variant: saved.variant, position: replayActions(saved.actions, variantRules(saved.variant), 0).position };
   } catch {
     return null;
   }
@@ -548,7 +549,7 @@ function openEditor() {
 }
 
 function editSquare(square) {
-  editorBoard = putEditorPiece(editorBoard, square, editorPiece);
+  editorBoard = putEditorPiece(editorBoard, square, editorPiece, variantRules(editorVariant()));
   $('#position-error').textContent = '';
   renderEditor();
 }
@@ -562,12 +563,17 @@ function renderEditor() {
   }
 }
 
+/** Other rulesets depend on what happened earlier, which a drawn board cannot say. */
+function editorVariant() {
+  return chosenVariant === 'double-time' ? chosenVariant : 'canonical';
+}
+
 function applyEditor() {
   try {
-    const position = buildEditedPosition(editorBoard, $('#position-turn').value);
-    chosenVariant = variantChoice = 'canonical';
-    $('#game-variant').value = 'canonical';
-    const url = new URL(location.href); url.searchParams.delete('variant'); url.searchParams.delete('seed');
+    const position = buildEditedPosition(editorBoard, $('#position-turn').value, variantRules(editorVariant()));
+    chosenVariant = variantChoice = editorVariant();
+    $('#game-variant').value = chosenVariant;
+    const url = new URL(location.href); url.searchParams.set('variant', chosenVariant); url.searchParams.delete('seed');
     window.history.replaceState(null, '', url);
     timeline = [position];
     history = [];
