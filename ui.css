@@ -208,7 +208,9 @@ body dialog {
  * the first thing a new visitor saw used to be rule 2 clipped at the top and
  * the board it was teaching cut off at the bottom.
  */
-body .rules-dialog { width: min(64rem, calc(100vw - 2rem)); max-height: calc(100svh - 2rem); }
+body .rules-dialog { max-height: calc(100svh - 2rem); }
+/* On a phone it is a sheet, edge to edge. */
+@media (min-width: 761px) { body .rules-dialog { width: min(64rem, calc(100vw - 2rem)); } }
 .rules-dialog .dialog-body { align-content: start; scroll-behavior: auto; }
 .rules-lessons { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
 .rules-practice { margin:1rem 0; }
