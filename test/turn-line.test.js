@@ -4,7 +4,7 @@ import { applyAction, legalActions } from '../src/rules.js';
 import { actionNotation, keptCapture } from '../src/history.js';
 import { bankSelection } from '../src/interaction.js';
 import { playOn, startGame } from '../src/match.js';
-import { pipLabel, pipMarks, turnWords } from '../src/turn-line.js';
+import { pipLabel, pipMarks, turnWords, puzzleWords } from '../src/turn-line.js';
 import { variantRules } from '../src/variants.js';
 
 /** Plays a line by its notation, so a test reads like a scoresheet. */
@@ -81,4 +81,15 @@ test('giving check with the first action strikes out the second, and both player
   assert.deepEqual(pipMarks(game)[them], ['used', 'lost']);
   assert.equal(pipLabel(['used', 'lost']), 'Giving check ends your turn');
   assert.deepEqual(turnWords(game, { me }), { tone: 'alert', title: 'You are in check', more: 'Their turn ended when they gave check.' });
+});
+
+test('a puzzle says what to find, how it is going and how it ended', () => {
+  const say = (state, counted = 'Mate in 2 actions', attacker = 'white') => puzzleWords(state, { attacker, counted });
+  assert.deepEqual(say('ready'), { tone: 'calm', title: 'White to move. Mate in 2 actions', more: 'Find the forced mate.' });
+  assert.equal(say('ready', null, 'black').title, 'Black to move. Find the mate');
+  assert.equal(say('hint').more, 'Start with this piece.');
+  assert.equal(say('right').more, 'Right so far. Keep going.');
+  assert.deepEqual(say('wrong'), { tone: 'alert', title: 'That does not force mate', more: 'Try another action.' });
+  assert.deepEqual(say('solved'), { tone: 'end', title: 'Solved', more: 'Mate in 2 actions.' });
+  assert.equal(say('shown').title, 'That was the answer');
 });

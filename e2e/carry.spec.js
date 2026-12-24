@@ -91,9 +91,9 @@ test('the king can be dragged to its square', async ({ page }, testInfo) => {
 test('a chosen puzzle piece follows the mouse', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'Needs a mouse');
   await page.goto('/puzzles.html');
-  const seat = page.locator('#puzzle-bottom-player');
-  await expect(seat).toContainText('You');
-  const side = (await seat.textContent()).startsWith('White') ? 'white' : 'black';
+  const seat = page.locator('#puzzle-you-name');
+  await expect(seat).toHaveText(/White|Black/);
+  const side = (await seat.textContent()).toLowerCase();
   await page.locator(`#puzzle-board .square:has(.piece-${side}.piece-king)`).click();
   await expect(ghost(page)).toHaveAttribute('src', new RegExp(`${side[0]}K\\.svg`));
   await page.keyboard.press('Shift');

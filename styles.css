@@ -1170,29 +1170,10 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .position-foot label { display:grid;gap:.25rem;color:var(--muted);font-size:.7rem;font-weight:640;text-transform:uppercase }
 .position-foot select,.position-foot button { min-height:2.75rem }
 .position-error { min-height:1.5rem;margin:.5rem 0 0;color:var(--danger);font-size:.78rem;text-align:center }
-.puzzle-page .game { width:min(100%,65rem) }
-.puzzle-heading { display:flex;align-items:end;justify-content:space-between;gap:1rem;margin-bottom:1rem }
-.puzzle-heading h1 { margin:.15rem 0;font-size:clamp(2rem,6vw,3.5rem) }
-.puzzle-layout { display:grid;grid-template-columns:minmax(0,37rem) minmax(16rem,20rem);gap:clamp(1rem,4vw,2.5rem);align-items:start;justify-content:center }
-.puzzle-stage { min-width:0 }
 .replay-seat { display:flex;min-height:3.75rem;align-items:center;justify-content:space-between;gap:.75rem }
 .replay-seat .replay-player { min-width:0;flex:1 }
 .replay-seat .reserve { flex:0 0 auto }
 .replay-seat .bank-piece,.replay-seat .bank-slot { width:2.85rem }
-.puzzle-panel { display:grid;gap:.75rem;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);padding:1rem }
-.puzzle-settings summary { min-height:2.75rem;display:flex;align-items:center;cursor:pointer;font-size:.75rem;font-weight:640;text-transform:uppercase;letter-spacing:.08em }
-.puzzle-settings .variant-choice { display:grid;gap:.375rem;margin:0 0 .75rem }
-.puzzle-levels { display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.35rem;margin:0;border:0;padding:0 }
-.puzzle-levels legend { position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0) }
-.puzzle-levels label { position:relative;cursor:pointer }
-.puzzle-levels input { position:absolute;opacity:0 }
-.puzzle-levels span { display:grid;min-height:2.5rem;place-items:center;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--paper);color:var(--muted);font-size:.72rem;font-weight:640 }
-.puzzle-levels input:checked + span { border-color:var(--ink);background:var(--ink);color:var(--inverse) }
-.puzzle-levels input:focus-visible + span { outline:2px solid var(--focus);outline-offset:2px }
-.puzzle-toggles { display:grid;margin-top:.5rem;color:var(--muted);font-size:.78rem }
-.puzzle-toggles label { display:flex;min-height:2rem;align-items:center;gap:.5rem;cursor:pointer }
-.puzzle-toggles input { width:1.05rem;height:1.05rem;accent-color:var(--accent) }
-.puzzle-panel h2 { margin:0;font-size:1.2rem }
 .puzzle-feedback { display:grid;grid-template-columns:1.8rem 1fr;min-height:4rem;align-items:center;gap:.65rem;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--paper);padding:.7rem .8rem;color:var(--muted) }
 .puzzle-feedback > span { display:grid;width:1.8rem;aspect-ratio:1;place-items:center;border-radius:50%;background:var(--sunk);color:var(--muted);font-weight:640 }
 .puzzle-feedback p { margin:0;line-height:1.4 }
@@ -1201,22 +1182,9 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .puzzle-feedback[data-state="wrong"] { border-color:color-mix(in srgb,var(--danger) 55%,var(--line));background:color-mix(in srgb,var(--danger) 8%,var(--paper));color:var(--ink) }
 .puzzle-feedback[data-state="wrong"] > span { background:var(--danger);color:white }
 .puzzle-feedback[data-state="solved"] { outline:3px solid color-mix(in srgb,var(--ok) 28%,transparent) }
-/* The id: the rules dialog's lessons use .puzzle-feedback too. */
-/* Two lines tall, so an answer never moves the buttons below it. */
-#puzzle-feedback { min-height:3.75rem;border:0;padding:.5rem .75rem;outline:0;font-size:.875rem }
-#puzzle-feedback[data-state="ready"] { grid-template-columns:1fr;padding-inline:0;background:none }
-#puzzle-feedback[data-state="ready"] > span { display:none }
-.puzzle-actions { display:grid;grid-template-columns:1fr 1fr;gap:.5rem }
-.puzzle-panel .watch-moves { max-height:10rem }
-/* Before the first move there is no line to show, and on a phone that
-   empty strip costs the board a row. */
-#puzzle-line:empty { display:none }
-.puzzle-panel .watch-moves p { margin:.2rem 0;padding:.25rem .4rem;color:var(--muted);font-size:.78rem }
-.puzzle-panel details { color:var(--muted);font-size:.75rem }
-.puzzle-panel .puzzle-settings { margin-top:.25rem;border-top:1px solid var(--line);padding-top:.5rem;color:var(--ink) }
 /* A wrong answer shakes — and shaking is movement, so it is gated like every
-   other transform in this sheet. Under `reduce` the feedback panel's own
-   danger border and fill already say it, with nothing left to substitute. */
+   other transform in this sheet. Under `reduce` the turn line
+   already says it, with nothing left to substitute. */
 @media(prefers-reduced-motion:no-preference) {
   .puzzle-wrong { animation:puzzle-wrong 180ms ease }
   @keyframes puzzle-wrong { 40% { transform:translateX(-4px) } 75% { transform:translateX(3px) } }
@@ -1242,45 +1210,10 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   /* Geometry comes from .is-full; this is only the safe-area padding. */
   .position-dialog { border:0;padding:max(.75rem,env(safe-area-inset-top)) .75rem max(.75rem,env(safe-area-inset-bottom)) }
   .position-tools { grid-template-columns:repeat(5,1fr) }
-  .puzzle-page .game { padding-inline:.75rem }
-  .puzzle-page header { margin-bottom:.4rem }
-  .puzzle-heading { margin-bottom:.35rem }
-  .puzzle-heading h1 { font-size:1.8rem }
-  .puzzle-layout { grid-template-columns:1fr;gap:.5rem }
-  .puzzle-panel { display:contents }
-  .puzzle-panel h2 { order:2;margin:.15rem 0;font-size:1rem }
-  /* The board is the page, so it takes the full width. An earlier pass capped
-     it at calc(100svh - 32rem) to clear the fixed action bar, which bought
-     nothing — the page scrolls at every mobile height anyway (959px of content
-     at 844 tall) — and cost the board a third of itself: 332px at 390x844,
-     188px at 390x700, 128px at 360x640. The bar is cleared by reserving room
-     for it below the content instead, which is what a fixed bar needs. */
-  .puzzle-stage { order:3;width:100%;margin:auto }
   .puzzle-feedback { order:4 }
-  .puzzle-stage .replay-player { min-height:1.75rem }
   .replay-seat { min-height:3rem }
   .replay-seat .bank-piece,.replay-seat .bank-slot { width:2.4rem }
   .puzzle-feedback { min-height:3.4rem;font-size:.8rem }
-  #puzzle-feedback[data-state="ready"] { min-height:0 }
-  #puzzle-line { order:5 }
-  .puzzle-panel .watch-moves { display:flex;max-height:2.8rem;overflow-x:auto }
-  .puzzle-panel .watch-moves p { flex:0 0 auto }
-  .puzzle-panel details { display:none }
-  .puzzle-panel .puzzle-settings { display:block;order:6;margin:0;border:1px solid var(--line) }
-  .puzzle-settings summary { display:none }
-  .puzzle-levels span { min-height:2.25rem }
-  .puzzle-toggles { grid-template-columns:1fr 1fr;margin-top:.4rem;font-size:.7rem }
-  .puzzle-actions { position:fixed;right:.75rem;bottom:max(.65rem,env(safe-area-inset-bottom));left:.75rem;z-index:20;padding:.4rem;border:1px solid var(--line);border-radius:var(--radius-card);background:color-mix(in srgb,var(--surface) 94%,transparent);box-shadow:var(--shadow-dialog);backdrop-filter:blur(10px) }
-  /* Room for the fixed action bar, and for the feedback strip above it once
-     there is something to say. Measured: bar 74px + 10px inset, feedback 54px
-     + its own gap. Without the second case the reserve under the board sat
-     behind the bar. */
-  .puzzle-page .game { padding-bottom:8.25rem }
-  .puzzle-page .game:has(#puzzle-feedback:not([data-state="ready"])) { padding-bottom:10.5rem }
-  /* The id, not the class: every page's rules dialog carries a
-     .puzzle-feedback of its own, and the class form pulled the tutorial's
-     answer out of its panel to the foot of the screen. */
-  #puzzle-feedback:not([data-state="ready"]) { position:fixed;right:.75rem;bottom:4.75rem;left:.75rem;z-index:19;box-shadow:var(--shadow-dialog) }
 }
 
 /* Recorded games: dense enough to scan, quiet enough to keep the game itself
@@ -1297,7 +1230,7 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .library-stats span { color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em }
 .library-filters { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem;margin:1rem 0 }
 .library-filters label { display:grid;gap:.3rem;color:var(--muted);font-size:.7rem;font-weight:640;text-transform:uppercase;letter-spacing:.08em }
-.library-filters label[hidden], .puzzle-levels label[hidden] { display:none }
+.library-filters label[hidden] { display:none }
 .library-filters select { min-width:0 }
 .filter-count { margin:.75rem 0;color:var(--muted);font-size:.8rem }
 .game-library-list { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem }
@@ -1406,7 +1339,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   .game { padding-inline:1rem }
   header,
   .watch-page header,
-  .puzzle-page header,
   .library-page header,
   .lobby-page header {
     gap:.5rem;

@@ -16,7 +16,9 @@ and on a phone, and a draw offer that a phone never showed. Patch those, or take
 **Alternatives.** (1) Shrink the old board and add a badge to the closed chat: small, but the result
 card still covers the mated king and four cards still compete to say what is happening. (2) Build all
 thirteen steps of the design at once: one very large change to review. (3) Build the design's match page
-first and leave the other boards alone. Chose 3; the design's own order puts it first.
+and its puzzle page, and leave the other boards alone. Chose 3; the design's own order puts them first.
+The design drops Classic and the source games from the puzzle page. Both stay, under More options:
+removing a feature was not asked for.
 
 **Evidence.** `e2e/game-table.spec.js` measures the table at eight window sizes, bot and online with
 clocks: nothing is cut off or scrolls. Board width at 1280x720 is 450px; at 390x844 it is 358px. Two tabs
@@ -27,7 +29,7 @@ a person who has not seen the old page.
 answer buttons are inside the table, so the board never moves and is never covered.
 
 **Next measurement.** Watch one newcomer play Double time on a phone: do they notice the marks, and do
-they find Resign behind More? Then puzzles move onto the same table.
+they find Resign behind More? Then the home board and the replay move onto the same table.
 
 ## 2026-10-03 — Online play moves onto p2p-core
 

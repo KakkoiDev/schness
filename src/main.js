@@ -5,7 +5,7 @@ import {
   legalActions, opponent,
 } from './rules.js';
 import { colorName, squareName } from './notation.js';
-import { capturedInto, gameRecord, keptCapture, moveCount, pairMoves, pliesToUndo } from './history.js';
+import { capturedInto, gameRecord, keptCapture, moveCount, pliesToUndo } from './history.js';
 import { isCursorKey, moveCursor, readEntry } from './keyboard.js';
 import { refusedDrops, actionAt, bankSelection, boardSelection, destinations, setupActionAt, setupDestinations } from './interaction.js';
 import { resultLabel } from './watch.js';
@@ -21,7 +21,8 @@ import {
 import { searchMessage } from './matchmaking.js';
 import { actionHighlights, checkedSquares, createBoard, pieceElement, renderBoard, renderReserve, setBoardOrientation } from './board-ui.js';
 import { createCarry } from './carry.js';
-import { pipLabel, pipMarks, turnWords } from './turn-line.js';
+import { pipMarks, turnWords } from './turn-line.js';
+import { moveRows, plainCell, renderPips, scrollToCurrent, setText } from './table-ui.js';
 import {
   botDifficulty, clockMode, setBotDifficulty,
   setSoundSettings, soundSettings,
@@ -1534,11 +1535,6 @@ function render() {
   carry.refresh();
 }
 
-/** Writes only what changed, so a live region speaks once and a button under a finger stays. */
-function setText(element, text) {
-  if (element.textContent !== text) element.textContent = text;
-}
-
 /** One line over the board says what to do, what happened or what is asked, and holds the answer. */
 function renderTurnLine() {
   const { tone, title, more, actions = [], quiet = false } = turnLine();
@@ -1641,44 +1637,14 @@ function renderStrips() {
   renderPips(opponentPips, marks[enemy]);
 }
 
-function renderPips(container, marks) {
-  container.hidden = !marks;
-  container.replaceChildren(...(marks ?? []).map((mark) => {
-    const pip = document.createElement('i');
-    pip.className = 'pip';
-    pip.dataset.pip = mark;
-    return pip;
-  }));
-  if (!marks) return;
-  container.setAttribute('role', 'img');
-  container.setAttribute('aria-label', pipLabel(marks));
-}
-
 function renderMoves() {
-  const shownPly = reviewPly ?? history.length, turns = pairMoves(history);
-  const rows = (cell) => turns.map(({ number, white, black }) => {
-    const row = document.createElement('li');
-    const label = document.createElement('span');
-    label.textContent = `${number}.`;
-    row.append(label, cell(white), cell(black));
-    return row;
-  });
-  movesBody.replaceChildren(...rows((entries) => turnCell(entries, shownPly)));
-  recentMoves.replaceChildren(...rows((entries) => {
-    const cell = document.createElement('span');
-    cell.textContent = entries.map(({ notation }) => notation).join(' ');
-    return cell;
-  }));
+  const shownPly = reviewPly ?? history.length;
+  movesBody.replaceChildren(...moveRows(history, (entries) => turnCell(entries, shownPly)));
+  recentMoves.replaceChildren(...moveRows(history, plainCell));
   scrollToCurrent(movesBody);
   recentMoves.scrollTop = recentMoves.scrollHeight;
   moveFirst.disabled = moveBack.disabled = shownPly === 0;
   moveForward.disabled = moveLast.disabled = reviewPly === null;
-}
-
-/** Keeps the shown action in sight by moving the list, never the page. */
-function scrollToCurrent(list) {
-  const row = list.querySelector('[aria-current]')?.closest('li');
-  if (row) list.scrollTop = row.offsetTop - list.offsetTop - list.clientHeight + 2 * row.offsetHeight;
 }
 
 /** What can be asked for now, in the rail and in the dock. */

@@ -13,37 +13,78 @@
   <link rel="stylesheet" href="./vendor/basecoat/basecoat-nova.cdn.min.css">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./ui.css">
+  <link rel="stylesheet" href="./table.css">
 </head>
-<body class="puzzle-page">
-  <main class="game">
-    <header>
+<body class="gp">
+  <main>
+    <header class="gh">
       <a class="brand" href="./" aria-label="Schness home"><svg class="brand-glyph" viewBox="-24 0 148 148" aria-hidden="true" focusable="false"><path fill="var(--ink)" d="M8 52H48V100H96V140a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V60a8 8 0 0 1 8-8Z"/><rect fill="var(--accent)" x="52" y="0" width="48" height="48" rx="6"/></svg><span class="brand-word">Schness</span></a>
       <nav class="site-nav" aria-label="Schness"><a href="./index.html#online" data-online-link>Play online</a><a href="./watch.html">Bot arena</a><a href="./variants.html">Variants</a><a href="./puzzles.html" aria-current="page">Puzzles</a><a href="./library.html">Library</a></nav>
       <div class="header-actions">
-        <button class="text-button rules-button btn" type="button" data-open-rules data-variant="ghost">Rules</button>
-        <button class="text-button theme-button btn" type="button" data-theme-toggle aria-label="Switch to dark mode" data-variant="ghost">Dark</button>
+        <button class="btn" type="button" data-open-rules data-variant="ghost">Rules</button>
+        <button class="btn" type="button" data-theme-toggle aria-label="Switch to dark mode" data-variant="ghost">Dark</button>
         <span class="header-rule" aria-hidden="true"></span>
       </div>
     </header>
-    <div class="puzzle-heading"><div><p class="eyebrow">Tactics</p><h1>Find the checkmate</h1></div></div>
-    <section class="puzzle-layout">
-      <div class="puzzle-stage">
-        <div class="replay-seat"><div id="puzzle-top-player" class="replay-player"></div><div class="reserve"><span id="puzzle-top-label" class="reserve-label"></span><div id="puzzle-top-reserve" class="bank"></div></div></div>
-        <div id="puzzle-board" class="board" role="grid" aria-label="Checkmate puzzle board"></div>
-        <div class="replay-seat"><div id="puzzle-bottom-player" class="replay-player"></div><div class="reserve"><span id="puzzle-bottom-label" class="reserve-label"></span><div id="puzzle-bottom-reserve" class="bank"></div></div></div>
+    <section class="gm">
+      <div id="puzzle-table" class="gt">
+        <section id="puzzle-turn" class="turn" data-tone="calm" aria-live="polite" aria-label="Puzzle">
+          <div class="turn-words">
+            <p id="puzzle-title" class="turn-title">Loading puzzles</p>
+            <p id="puzzle-detail" class="turn-more"></p>
+          </div>
+        </section>
+        <section class="strip opp" aria-label="Defends">
+          <div class="who">
+            <strong id="puzzle-opp-name"></strong>
+            <span id="puzzle-opp-pips" class="pips"></span>
+            <small>Defends</small>
+          </div>
+          <div id="puzzle-opp-bank" class="bank" role="group"></div>
+        </section>
+        <div class="board-frame"><div id="puzzle-board" class="board" role="grid" aria-label="Checkmate puzzle board"></div></div>
+        <section class="strip you" aria-label="To solve">
+          <div class="who">
+            <strong id="puzzle-you-name"></strong>
+            <span id="puzzle-you-pips" class="pips"></span>
+            <small>To solve</small>
+          </div>
+          <div id="puzzle-you-bank" class="bank" role="group"></div>
+        </section>
       </div>
-      <aside class="puzzle-panel">
-        <h2 id="puzzle-prompt">Loading verified puzzles…</h2>
-        <div id="puzzle-feedback" class="puzzle-feedback" data-state="ready" role="status" aria-live="polite"><span id="puzzle-feedback-icon" aria-hidden="true"></span><p id="puzzle-status"></p></div>
-        <div class="puzzle-actions"><button id="puzzle-next" type="button" class="btn" data-variant="primary">Next</button><button id="puzzle-reveal" type="button" class="btn" data-variant="secondary">Solution</button></div>
-        <section id="puzzle-line" class="watch-moves" data-empty="No moves yet." aria-label="Played line"></section>
-        <details class="puzzle-settings" open>
-          <summary>Puzzle mix</summary>
-          <label class="variant-choice">Game variant <select id="puzzle-variant" class="select"><option value="double-time">Double time</option><option value="canonical">Classic Schness</option></select></label>
-          <fieldset class="puzzle-levels"><legend>Include</legend><label><input type="checkbox" name="puzzle-level" value="1" checked><span>Mate 1</span></label><label><input type="checkbox" name="puzzle-level" value="2" checked><span>Mate 2</span></label><label><input type="checkbox" name="puzzle-level" value="3" checked><span>Mate 3</span></label><label><input type="checkbox" name="puzzle-level" value="4" checked><span>Mate 4</span></label></fieldset>
-          <div class="puzzle-toggles"><label><input id="puzzle-hide-depth" type="checkbox"> Hide mate depth</label><label><input id="puzzle-auto-next" type="checkbox"> Auto-next when solved</label></div>
+      <div class="dock" role="group" aria-label="Puzzle actions">
+        <button class="btn" type="button" data-do="hint" data-variant="primary">Hint</button>
+        <button class="btn" type="button" data-do="answer" data-variant="secondary">Answer</button>
+        <button class="btn" type="button" data-do="skip" data-variant="ghost">Skip</button>
+        <button class="btn" type="button" data-do="next" data-variant="primary" hidden>Next puzzle</button>
+        <button class="btn" type="button" data-do="again" data-variant="secondary" hidden>Try again</button>
+      </div>
+      <aside class="rail" data-flow aria-label="Puzzle options">
+        <div><h1 id="puzzle-name">Puzzles</h1><p id="puzzle-count" class="quiet" role="status"></p></div>
+        <div class="row puzzle-do">
+          <button class="btn" type="button" data-do="hint" data-variant="primary">Hint</button>
+          <button class="btn" type="button" data-do="answer" data-variant="secondary">Answer</button>
+          <button class="btn" type="button" data-do="skip" data-variant="ghost">Skip</button>
+          <button class="btn" type="button" data-do="next" data-variant="primary" hidden>Next puzzle</button>
+          <button class="btn" type="button" data-do="again" data-variant="secondary" hidden>Try again</button>
+        </div>
+        <section class="log"><h2 id="puzzle-moves-title">Moves</h2><ol id="puzzle-moves" class="moves-list" aria-labelledby="puzzle-moves-title"></ol></section>
+        <fieldset class="pick"><legend id="puzzle-levels-title">Actions to mate</legend>
+          <label><input type="checkbox" name="puzzle-level" value="1" checked><span>1 action</span></label>
+          <label><input type="checkbox" name="puzzle-level" value="2" checked><span>2 actions</span></label>
+          <label><input type="checkbox" name="puzzle-level" value="3" checked><span>3 actions</span></label>
+          <label><input type="checkbox" name="puzzle-level" value="4" checked><span>4 actions</span></label>
+        </fieldset>
+        <div class="pick">
+          <label><input id="puzzle-hide-depth" type="checkbox">Hide the number</label>
+          <label><input id="puzzle-auto-next" type="checkbox">Next puzzle by itself</label>
+        </div>
+        <details class="tools">
+          <summary>More options</summary>
+          <label>Game variant <select id="puzzle-variant" class="select"><option value="double-time">Double time</option><option value="canonical">Classic Schness</option></select></label>
+          <h2>Source positions</h2>
+          <div id="puzzle-sources" class="quiet"></div>
         </details>
-        <details><summary>Source positions</summary><div id="puzzle-sources" class="replay-sources"></div></details>
       </aside>
     </section>
   </main>

@@ -52,3 +52,15 @@ export function turnWords(game, { me, selection = null, refused = false, bot = f
   }
   return say('Your turn', captureNotice(history, timeline) || any);
 }
+
+/** What a puzzle says above the board. `counted` is the mate distance in words, or null to keep it secret. */
+export function puzzleWords(state, { attacker, counted }) {
+  const side = attacker === WHITE ? 'White' : 'Black', distance = counted ? `${counted}.` : '';
+  if (state === 'solved') return { tone: 'end', title: 'Solved', more: distance };
+  if (state === 'shown') return { tone: 'end', title: 'That was the answer', more: distance };
+  if (state === 'wrong') return { tone: 'alert', title: 'That does not force mate', more: 'Try another action.' };
+  return {
+    tone: 'calm', title: `${side} to move. ${counted ?? 'Find the mate'}`,
+    more: { right: 'Right so far. Keep going.', hint: 'Start with this piece.' }[state] ?? 'Find the forced mate.',
+  };
+}

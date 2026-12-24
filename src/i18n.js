@@ -230,8 +230,11 @@ const JA = new Map(Object.entries({
   'Threefold draw': '同一局面3回による引き分け', 'Ply-limit draw': '手数上限による引き分け', 'Stalemate': 'ステイルメイト', 'Any version': 'すべてのバージョン',
   'Show more': 'もっと見る', 'Recorded game': '記録された対局', 'Game': '対局', 'Start': '最初へ', 'Auto · 1s': '自動・1秒', 'Play from here': 'ここから対戦',
   'Move transcript': '棋譜', 'Experiment provenance': '実験データ', 'Tactics': 'タクティクス', 'Find the checkmate': 'チェックメイトを見つけよう',
-  'Puzzle mix': '問題の組み合わせ', 'Include': '出題する問題', 'Mate 1': '1手詰め', 'Mate 2': '2手詰め', 'Mate 3': '3手詰め', 'Mate 4': '4手詰め',
-  'Hide mate depth': '詰み手数を隠す', 'Auto-next when solved': '正解後に自動で次へ', 'Loading verified puzzles…': '検証済みパズルを読み込み中…',
+  'Loading puzzles': 'パズルを読み込み中', 'Puzzles could not load': 'パズルを読み込めません', 'Reload the page to try again.': 'ページを再読み込みしてください。',
+  'Find the forced mate.': '必ず詰む手を見つけます。', 'Solved': '正解', 'That was the answer': 'これが答えです', 'Right so far. Keep going.': '正解です。続けてください。', 'Start with this piece.': 'この駒から始めます。',
+  'That does not force mate': 'その手では詰みません', 'Try another action.': '別の手を試してください。', 'To solve': '解く側', 'Defends': '守る側',
+  'Hint': 'ヒント', 'Answer': '答え', 'Next puzzle': '次の問題', 'Puzzle': 'パズル', 'Puzzle options': '問題の設定', 'Puzzle actions': '問題の操作',
+  'Actions to mate': '詰みまでの回数', 'Moves to mate': '詰みまでの手数', 'Hide the number': '回数を隠す', 'Next puzzle by itself': '自動で次へ', 'More options': 'その他の設定',
   'Solution': '答え', 'Played line': '進行', 'Source positions': '出典局面',
   'Copied': 'コピーしました', 'Copy failed': 'コピーできませんでした', 'Select link': 'リンクを選択', 'Unavailable while offline': 'オフラインでは利用できません',
   'Pause': '一時停止', 'Resume AIs': 'AIを再開', 'Starting position': '開始局面', 'Ask to undo': '待ったをお願い', 'Review moves': '棋譜を見る',
@@ -357,6 +360,11 @@ const JA = new Map(Object.entries({
 }));
 
 const PATTERNS = [
+  [/^(White|Black) to move\. Mate in (\d) (action|move)s?$/, (_, side, n, unit) => `${side === 'White' ? '白' : '黒'}番・${n}${unit === 'action' ? '回で詰み' : '手詰め'}`],
+  [/^(White|Black) to move\. Find the mate$/, (_, side) => `${side === 'White' ? '白' : '黒'}番・詰みを探す`],
+  [/^Mate in (\d) (action|move)s?\.$/, (_, n, unit) => `${n}${unit === 'action' ? '回で詰み' : '手詰め'}。`],
+  [/^(\d) (action|move)s?$/, (_, n, unit) => `${n}${unit === 'action' ? '回' : '手'}`],
+  [/^Puzzle (\d+)$/, '第$1問'], [/^(\d+) in this set$/, '対象は$1問'],
   [/^You took a (rook|bishop|knight)\. It is yours to drop$/, (_, piece) => `${pieceJa(piece)}を取りました。持ち駒になります`],
   [/^(Rook|Bishop|Knight|King) in hand$/, (_, piece) => `${pieceJa(piece)}を選択中`],
   [/^They have (.*) to come back$/, 'あと$1待ちます'],

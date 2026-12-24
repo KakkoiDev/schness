@@ -19,9 +19,10 @@ const box = (page, selector) => page.locator(selector).evaluate((element) => {
   return { left, top, right, bottom, width };
 });
 
-async function expectFit(page, width, height, name) {
+const MATCH = ['#board', '#human-bank', '#opponent-bank', '#turn-card'];
+async function expectFit(page, width, height, name, parts = MATCH, minimum = MINIMUM) {
   await page.setViewportSize({ width, height });
-  for (const selector of ['#board', '#human-bank', '#opponent-bank', '#turn-card']) {
+  for (const selector of parts) {
     const rect = await box(page, selector);
     const where = `${name} ${width}x${height} ${selector} ${JSON.stringify(rect)}`;
     expect(rect.top, where).toBeGreaterThanOrEqual(0);
@@ -29,7 +30,7 @@ async function expectFit(page, width, height, name) {
     expect(rect.bottom, where).toBeLessThanOrEqual(height);
     expect(rect.right, where).toBeLessThanOrEqual(width);
   }
-  expect((await box(page, '#board')).width, `${name} ${width}x${height} board`).toBeGreaterThanOrEqual(MINIMUM[width]);
+  expect((await box(page, parts[0])).width, `${name} ${width}x${height} board`).toBeGreaterThanOrEqual(minimum[width]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${name} ${width} sideways`).toBeLessThanOrEqual(0);
 }
 
@@ -158,4 +159,22 @@ test('a bot that fails says the game is safe, and carries on when asked', async 
   await page.evaluate(() => { window.repaired = true; });
   await page.locator('#turn-actions button', { hasText: 'Try again' }).click();
   await expect(page.locator('#board .piece-black')).toHaveCount(1, { timeout: 15_000 });
+});
+
+test('a puzzle fits the window with its buttons at every size, and answering moves nothing', async ({ page }) => {
+  await page.goto('/puzzles.html');
+  await expect(page.locator('#puzzle-name')).toHaveText(/^Puzzle \d+$/, { timeout: 15_000 });
+  // A phone keeps the links to the other pages, so the smallest one has a smaller board than a match.
+  const parts = ['#puzzle-board', '#puzzle-turn', '#puzzle-opp-bank', '#puzzle-you-bank'];
+  for (const [width, height] of SIZES) {
+    await expectFit(page, width, height, 'puzzle', parts, { ...MINIMUM, 360: 280 });
+    const hint = await page.locator('[data-do="hint"]').filter({ visible: true }).boundingBox();
+    expect(hint.y + hint.height, `buttons ${width}x${height}`).toBeLessThanOrEqual(height);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const before = await box(page, '#puzzle-board');
+  await page.locator('[data-do="answer"]').filter({ visible: true }).click();
+  await expect(page.locator('#puzzle-title')).toHaveText('That was the answer');
+  expect(await box(page, '#puzzle-board')).toEqual(before);
+  await expect(page.locator('[data-do="next"]').filter({ visible: true })).toBeFocused();
 });

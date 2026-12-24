@@ -115,6 +115,8 @@ test('common live network, media, tutorial, and move states are translated', () 
   assert.equal(translateText('White deployed a knight on b2', 'ja'), '白がナイトをb2に配置');
   assert.equal(translateText('Rook on b2 is selected. Your turn.', 'ja'), 'ルーク（b2）を選択中。あなたの手番です。');
   assert.equal(translateText('1:00 left', 'ja'), '1:00 残り');
+  assert.equal(translateText('White to move. Mate in 2 actions', 'ja'), '白番・2回で詰み');
+  assert.equal(translateText('Black to move. Mate in 3 moves', 'ja'), '黒番・3手詰め');
 });
 
 test('the language switch is inserted into the same action group as the theme switch', async () => {

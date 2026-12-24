@@ -22,57 +22,63 @@ async function onlyPuzzle(page, wanted, variant = 'canonical') {
   }, variant);
   await page.route(`**/data/${file}`, (route) => route.fulfill({ json: { ...corpus, puzzles: [puzzle] } }));
   await page.goto('/puzzles.html');
-  await expect(page.locator('#puzzle-feedback')).toHaveAttribute('data-state', 'ready', { timeout: 15_000 });
+  await expect(page.locator('#puzzle-name')).toHaveText(`Puzzle ${puzzle.id}`, { timeout: 15_000 });
   const move = async (from, to) => {
     await page.locator(`#puzzle-board [data-square="${from}"]`).click();
     await page.locator(`#puzzle-board [data-square="${to}"]`).click();
   };
-  return { puzzle, move, feedback: page.locator('#puzzle-feedback') };
+  return { puzzle, move, title: page.locator('#puzzle-title'), detail: page.locator('#puzzle-detail') };
 }
 
 test('a puzzle is solved by playing it, and a wrong first move is refused', async ({ page }) => {
-  const { move, feedback } = await onlyPuzzle(page, ({ id }) => id === 538);
+  const { move, title, detail } = await onlyPuzzle(page, ({ id }) => id === 538);
   const before = await boardOf(page, '#puzzle-board');
   await page.locator('#puzzle-board [data-square="14"]').click();
   const wrong = await page.locator('#puzzle-board .square.target').evaluateAll((squares) =>
     squares.map((square) => square.dataset.square).find((square) => square !== '9'));
   await page.locator(`#puzzle-board [data-square="${wrong}"]`).click();
-  await expect(feedback).toHaveAttribute('data-state', 'wrong');
+  await expect(title).toHaveText('That does not force mate');
   expect(await boardOf(page, '#puzzle-board')).toBe(before);
   await move(14, 9);
-  await expect(feedback).toContainText('The defense moved');
+  await expect(page.locator('#puzzle-board .square:not(:disabled)').first()).toBeVisible();
+  await expect(detail).toHaveText('Right so far. Keep going.');
   await move(7, 1);
-  await expect(feedback).toHaveAttribute('data-state', 'solved');
+  await expect(title).toHaveText('Solved');
 });
 
 test('a puzzle accepts a different move that mates just as fast', async ({ page }) => {
   // The archive records 7 to 1 as the last move; 7 to 14 is checkmate as well.
-  const { move, feedback } = await onlyPuzzle(page, ({ id }) => id === 538);
+  const { move, title, detail } = await onlyPuzzle(page, ({ id }) => id === 538);
   await move(14, 9);
-  await expect(feedback).toContainText('The defense moved');
+  await expect(page.locator('#puzzle-board .square:not(:disabled)').first()).toBeVisible();
+  await expect(detail).toHaveText('Right so far. Keep going.');
   await move(7, 14);
-  await expect(feedback).toHaveAttribute('data-state', 'solved');
+  await expect(title).toHaveText('Solved');
 });
 
 test('puzzles are Double time by default, and one turn of it takes two actions', async ({ page }) => {
-  const { move, feedback } = await onlyPuzzle(page, ({ id }) => id === 114, 'double-time');
+  const { move, title, detail } = await onlyPuzzle(page, ({ id }) => id === 114, 'double-time');
   await expect(page.locator('#puzzle-variant')).toHaveValue('double-time');
-  await expect(page.locator('#puzzle-prompt')).toHaveText('Black to move · mate in 2 actions');
+  await expect(title).toHaveText('Black to move. Mate in 2 actions');
+  await expect(page.locator('#puzzle-you-pips')).toHaveAttribute('aria-label', '2 actions');
   await move(8, 13);
-  await expect(feedback).toContainText('One more action this turn');
+  await expect(page.locator('#puzzle-you-pips')).toHaveAttribute('aria-label', 'One action left');
   await move(3, 7);
-  await expect(feedback).toHaveAttribute('data-state', 'solved');
+  await expect(title).toHaveText('Solved');
 });
 
 test('a Double time puzzle lets the defense finish its own turn before asking again', async ({ page }) => {
-  const { puzzle, move, feedback } = await onlyPuzzle(page, ({ mate, solutions: [line] }) =>
+  const { puzzle, move, title, detail } = await onlyPuzzle(page, ({ mate, solutions: [line] }) =>
     mate === 2 && line.length === 4 && line[0][0] === 'm' && line[3][0] === 'm', 'double-time');
   const [first, , , last] = puzzle.solutions[0];
   await move(first[1], first[2]);
-  await expect(feedback).toContainText('The defense moved');
-  await expect(page.locator('#puzzle-line > *')).toHaveCount(3);
+  await expect(page.locator('#puzzle-board .square:not(:disabled)').first()).toBeVisible();
+  await expect(detail).toHaveText('Right so far. Keep going.');
+  // One of ours, then both of theirs.
+  expect((await page.locator('#puzzle-moves li span:not(:first-child)').allTextContents()).join(' ').trim().split(/\s+/)).toHaveLength(3);
+  await expect(page.locator('#puzzle-you-pips')).toBeVisible();
   await move(last[1], last[2]);
-  await expect(feedback).toHaveAttribute('data-state', 'solved');
+  await expect(title).toHaveText('Solved');
 });
 
 test('the bot game takes back a full turn and can be reviewed without changing it', async ({ page }) => {
@@ -217,4 +223,19 @@ test('the library loads more games and its replay steps both ways', async ({ pag
   await expect(page.locator('#replay-auto')).toHaveAttribute('aria-pressed', 'false');
   await page.locator('#replay-close').click();
   await expect(page.locator('#replay-dialog')).toBeHidden();
+});
+
+test('a hint picks up the right piece, the answer plays the mate, and the puzzle can be tried again', async ({ page }) => {
+  const { puzzle, title, detail } = await onlyPuzzle(page, ({ id }) => id === 114, 'double-time');
+  const start = await boardOf(page, '#puzzle-board');
+  const press = (name) => page.locator('[data-do]').filter({ hasText: new RegExp(`^${name}$`), visible: true }).click();
+  await press('Hint');
+  await expect(detail).toHaveText('Start with this piece.');
+  await expect(page.locator(`#puzzle-board [data-square="${puzzle.solutions[0][0][1]}"]`)).toHaveClass(/selected/);
+  await press('Answer');
+  await expect(title).toHaveText('That was the answer');
+  await expect(page.locator('#puzzle-board .square.in-checkmate')).toHaveCount(1, { timeout: 10_000 });
+  await press('Try again');
+  await expect(title).toHaveText('Black to move. Mate in 2 actions');
+  expect(await boardOf(page, '#puzzle-board')).toBe(start);
 });

@@ -145,13 +145,8 @@ body .dialog-close.btn { width: 44px; height: 44px; padding: 0; flex: 0 0 44px; 
 .game :is(.watch-panel, .demo-panel, .library-filters, .analysis-panel, .network-card),
 dialog :is(.replay-panel, .dialog-body, .dialog-head, .dialog-foot) { padding: 1.25rem; }
 .library-stats { padding: 1rem; }
-.puzzle-toggles input { flex: 0 0 auto; }
-/* On a phone the puzzle panel is display:contents, so its settings are a card of their own. */
-@media (max-width: 760px) {
-  .puzzle-panel .puzzle-settings { padding: 1rem; border-radius: var(--radius-card); background-color: var(--surface); }
-}
 .watch-status, .position-help, .online-setup-note { line-height: 1.5; }
-.watch-controls .btn, .puzzle-actions .btn { width: 100%; }
+.watch-controls .btn { width: 100%; }
 .arena-primary.btn { width: 100%; }
 #watch-training summary, #training-panel summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 640; }
 .watch-moves .btn { min-height: 44px; padding: .4rem .6rem; font-size: .8rem; }
@@ -159,7 +154,7 @@ dialog :is(.replay-panel, .dialog-body, .dialog-head, .dialog-foot) { padding: 1
 .library-game.btn:hover { transform: none; }
 .library-game.btn small { font-weight: 400; }
 .library-filters label { gap: .375rem; }
-.analysis-panel label, .puzzle-toggles label, .sound-cues label { min-height: 44px; line-height: 1.5; }
+.analysis-panel label, .sound-cues label { min-height: 44px; line-height: 1.5; }
 .position-foot { flex-wrap: wrap; gap: .5rem; }
 
 /* Keep native dialog keyboard/focus behavior; migrate its visual surface only. */
@@ -174,10 +169,8 @@ dialog h2 { line-height: 1.25; }
   .game :is(.watch-panel, .demo-panel, .library-filters, .analysis-panel, .network-card),
   dialog :is(.replay-panel, .dialog-body, .dialog-head, .dialog-foot) { padding: 1rem; }
   .library-stats { padding: 1rem; }
-  .puzzle-page .puzzle-actions { padding: .75rem; }
   .watch-player select.select { max-width: 100%; padding-left: .625rem; padding-right: 2.75rem; font-size: .8rem; }
   .library-filters select.select { width: 100%; }
-  .puzzle-actions .btn { min-height: 48px; }
 }
 @media (prefers-reduced-motion: reduce) {
   body .btn { transition: none; }
@@ -195,7 +188,7 @@ dialog h2 { line-height: 1.25; }
 /* Shared board surfaces leave room around reserves without resizing pieces.
    Keyed off the seats themselves, not their position: the arena's turn card
    now sits above the top seat, and :first-child stopped matching. */
-:is(.watch-stage, .replay-stage, .demo-stage, .puzzle-stage) > :is(.watch-player, .replay-seat) { margin-block: .625rem; }
+:is(.watch-stage, .replay-stage, .demo-stage) > :is(.watch-player, .replay-seat) { margin-block: .625rem; }
 
 /*
  * Centring a dialog is not a desktop concern. This rule used to live inside

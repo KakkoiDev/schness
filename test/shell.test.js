@@ -95,9 +95,6 @@ test('checkmate puzzles are filtered, randomized, and played from verified data'
   assert.match(ui, /puzzle\.solutions\.find/);
   assert.match(ui, /carry\.pickUp\(event, boardSelection/);
   assert.match(ui, /carry\.pickUp\(event, bankSelection/);
-  assert.match(page, /id="puzzle-top-reserve"/);
-  assert.match(page, /id="puzzle-bottom-reserve"/);
-  assert.match(page, /class="puzzle-feedback"[^>]+data-state="ready"/);
   assert.match(workflow, /--shards 64/);
   assert.match(workflow, /needs: extract/);
   assert.match(workflow, /gh release (?:create|upload)/);
@@ -228,7 +225,7 @@ test('the board is drawn one way, on every surface that shows one', async () => 
   // 8px frame, .65rem and a two-layer shadow in the rules dialog; a 1px
   // hairline, .3rem and none in a match. No page may restate any of the three.
   assert.match(css, /\.board\{[^}]*border:6px solid var\(--ink\);border-radius:var\(--radius-card\)/);
-  for (const page of ['.game-page', '.watch-page', '.puzzle-stage', '.replay-stage', '.demo-stage']) {
+  for (const page of ['.game-page', '.watch-page', '.replay-stage', '.demo-stage']) {
     const rule = css.match(new RegExp(`\\${page} \\.board\\s*\\{([^}]*)\\}`))?.[1] ?? '';
     assert.doesNotMatch(rule, /border|radius|shadow/, `${page} redraws the board frame`);
   }

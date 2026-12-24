@@ -44,6 +44,7 @@ const SHELL = [
   './src/notation.js',
   './src/history.js',
   './src/turn-line.js',
+  './src/table-ui.js',
   './src/keyboard.js',
   './src/settings.js',
   './src/communication.js',

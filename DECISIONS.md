@@ -41,7 +41,7 @@ Four documents, deliberately separate:
 |---|---|---|
 | **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `turn-line` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
-| **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `board-ui` `carry` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
+| **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `table-ui` `board-ui` `carry` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
 The piece under the pointer has one owner too: `carry.js` drags it, and lets a chosen piece or an
 unplaced king follow the mouse. Boards call its `refresh()` at the end of every render.
@@ -756,6 +756,10 @@ the same rail is a sheet that `body[data-sheet="moves|talk"]` opens from the doc
 puts the reserves either side of the board. `e2e/game-table.spec.js` measures eight window sizes, for
 a bot game and for an online game with clocks.
 
+`puzzles.html` uses the same table, with `table-ui.js` drawing the parts both pages share. Its rail has
+nothing to hide, so below 900px it follows the table (`data-flow`) instead of becoming a sheet, and the
+dock holds Hint, Answer and Skip. Only a page with a `.gh-room` hides the site links on a phone.
+
 ### Everything speaks in the turn line
 
 One place says what to do, what happened and what is being asked, and holds the answer: whose turn it
@@ -1459,4 +1463,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: A chosen piece follows the mouse, and the king to place shows under it over the board. `carry.js` replaced four copies of the drag code; the home board, which had none, uses it too. Touch and keyboard show no piece unless one is being dragged. A new playable board must use `carry.js`, not its own pointer handlers.
 - 2026-12-24: Pressing a piece chooses it, so its moves show on the press, not on the click or once a drag starts. `carry.js` ignores the click that ends that press; without that, the click puts a reserve piece straight back.
 - 2026-12-24: The front page speaks of one game, Double time, and does not name Classic. Classic is a card on the Variants page, and still a choice in every variant menu, the puzzles and the library. Reason: a newcomer had two rule sets to compare before learning either.
-- 2026-12-24: The match page is the designer's game table (`table.css`, `turn-line.js`): turn line, strip, board, strip, always whole in the window, with a rail or a dock. The turn line replaced the result overlay, the reconnect and joined cards, the connection strip and the review card, and it asks for draws, undos and resignation. A phone therefore sees a draw offer. The puzzle, arena, home and replay boards still have their old layouts.
+- 2026-12-24: The match page is the designer's game table (`table.css`, `turn-line.js`): turn line, strip, board, strip, always whole in the window, with a rail or a dock. The turn line replaced the result overlay, the reconnect and joined cards, the connection strip and the review card, and it asks for draws, undos and resignation. A phone therefore sees a draw offer. The puzzle page uses the same table. The arena, home and replay boards still have their old layouts.

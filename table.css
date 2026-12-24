@@ -1,6 +1,6 @@
 /* The game table: turn line, their strip, the board, your strip. One unit,
    always whole, with a rail beside it or a dock below it. Loads after
-   styles.css and ui.css. Today the match page uses it. */
+   styles.css and ui.css. The match and puzzle pages use it. */
 
 /* ---- The page frame ------------------------------------------------------ */
 .gp { --head:64px; --page:72rem; --gutter:24px; font-size:var(--text-md); line-height:1.45; }
@@ -79,6 +79,7 @@
 
 /* ---- A rail beside it, or a dock below it --------------------------------- */
 .rail { display:flex; flex-direction:column; gap:20px; min-width:0; }
+.rail h1 { font-size:var(--text-lg); font-weight:640; line-height:1.2; letter-spacing:-.01em; }
 .rail h2 { font-size:var(--text-md); font-weight:640; letter-spacing:0; }
 .rail .quiet { color:var(--muted); font-size:var(--text-sm); }
 .rail .row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
@@ -92,6 +93,14 @@
 .tools summary::after { content:"+" / ""; margin-left:8px; color:var(--muted); }
 .tools[open] summary::after { content:"\2212" / ""; }
 .tools label { display:flex; align-items:center; gap:8px; min-height:44px; font-size:var(--text-sm); }
+
+.pick { display:flex; flex-wrap:wrap; gap:8px; min-width:0; margin:0; padding:0; border:0; }
+.pick legend { margin-bottom:8px; padding:0; font-size:var(--text-md); font-weight:640; }
+.pick label { position:relative; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 14px; border:1px solid var(--edge); border-radius:var(--radius-control); background:var(--surface); font-size:var(--text-sm); cursor:pointer; }
+.pick input { position:absolute; inset:0; margin:0; opacity:0; cursor:pointer; }
+.pick label:has(:checked) { border-color:var(--accent); outline:1px solid var(--accent); font-weight:640; }
+.pick label:has(:checked)::before { content:"\2713" / ""; color:var(--accent-text); }
+.pick label:has(:focus-visible) { outline:3px solid var(--focus); outline-offset:2px; }
 
 .log { display:flex; flex:1 1 0; flex-direction:column; gap:8px; min-height:120px; }
 .moves-list { flex:1 1 0; min-height:0; overflow:auto; padding:0; border-top:1px solid var(--line); list-style:none; }
@@ -135,6 +144,9 @@
   .dock .btn { flex:1 1 0; min-width:0; overflow:hidden; padding-inline:8px; text-overflow:ellipsis; white-space:nowrap; }
   #dock-talk { flex-grow:1.6; }
   .rail { display:none; }
+  /* A puzzle's rail has nothing to hide: it follows the table. */
+  .rail[data-flow] { display:flex; width:var(--w); padding:24px 0 48px; }
+  .rail .puzzle-do { display:none; }
   /* As tall as what is under the board, so the board stays in sight above it. */
   .gp[data-sheet] .rail { position:fixed; z-index:5; right:0; bottom:0; left:0; display:flex; box-sizing:border-box; overflow:auto; gap:12px; height:max(16rem, 100svh - var(--head) - 187px - min(37rem, 100vw - 2*var(--gutter))); max-height:75svh; padding:12px var(--gutter); border-radius:var(--radius-dialog) var(--radius-dialog) 0 0; background:var(--surface); box-shadow:var(--shadow-dialog); }
   .gp[data-sheet] .sheet-close { display:inline-flex; position:absolute; top:12px; right:var(--gutter); }
@@ -154,11 +166,16 @@
   .turn-do { gap:6px; }
   .gp .turn .btn { padding-inline:12px; }
   /* A match gives its header to the match: the way out is the logo. */
-  .gp .gh .site-nav { display:none; }
-  .gp .gh { gap:8px; }
+  .gp:has(.gh-room) .gh .site-nav { display:none; }
+  .gp:has(.gh-room) .gh { gap:8px; }
   .gp .gh .btn { padding:0 7px; }
+  /* Every other page keeps its links, in a row of their own. */
+  .gp:not(:has(.gh-room)) { --head:96px; }
+  .gp:not(:has(.gh-room)) .gh { flex-wrap:wrap; align-content:center; gap:0 8px; }
+  .gp:not(:has(.gh-room)) .gh .site-nav { order:3; flex:1 0 100%; justify-content:space-between; }
+  .gp:not(:has(.gh-room)) .gh .site-nav a { padding:0 5px; font-size:var(--text-xs); }
 }
-@media (max-width:759px) { .gp .brand-word { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); } }
+@media (max-width:759px) { .gp:has(.gh-room) .brand-word { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); } }
 @media (max-width:430px) { .turn[data-tone="ask"]:has(.btn + .btn) .turn-more { display:none; } }
 @media (max-width:374px) {
   .gm { --turn:52px; --strip:50px; --tile:44px; --dock:54px; }
@@ -195,6 +212,8 @@
   .dock { display:flex; flex-wrap:wrap; gap:8px; grid-column:4; grid-row:3; align-self:end; }
   .dock .btn { flex:1 1 40%; min-width:0; overflow:hidden; text-overflow:ellipsis; }
   .rail { display:none; }
+  .rail[data-flow] { display:flex; grid-column:1 / -1; padding:24px 0; }
+  .rail .puzzle-do { display:none; }
   .gp[data-sheet] .rail { position:fixed; z-index:5; top:0; right:0; bottom:0; display:flex; box-sizing:border-box; width:calc(100vw - var(--w) - 236px); overflow:auto; gap:10px; padding:8px var(--gutter); background:var(--surface); box-shadow:var(--shadow-dialog); }
   .gp[data-sheet] .sheet-close { display:inline-flex; flex:none; align-self:flex-end; }
   .gp[data-sheet] .log { flex:1 0 140px; }
