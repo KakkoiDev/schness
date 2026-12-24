@@ -17,7 +17,7 @@ const $ = (selector) => document.querySelector(selector);
 const PAGE_SIZE = 60;
 const COLLECTIONS = { 'double-time': './data/double-time-games.json', canonical: './data/games.json' };
 const PICKS = [
-  [32, 'The shortest', 'Checkmate after 11 actions.'],
+  [1402, 'The shortest', 'Checkmate after 9 actions.'],
   [232, 'The best comeback', 'Down four pieces, then mate.'],
   [620, 'The longest', '167 actions.'],
 ];

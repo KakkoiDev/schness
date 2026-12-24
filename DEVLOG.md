@@ -8,6 +8,21 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — More puzzles, and a proof fast enough to find them
+
+**Question.** Puzzles repeat and get remembered. Turn them, slide them, or make more?
+
+**Alternatives.** (1) Quarter turns, mirroring and colours: sixteen views, same solution, done in the browser at
+random. (2) Sliding the pattern, b1 to c2: the edges move, so the solution may change or vanish; a random slide would
+show unsolvable puzzles. (3) More games. Chose all three, with each slide proved and stored as its own puzzle.
+
+**Evidence.** The library went from 638 games to 2,537 and the puzzles from 754 to 4,684, 393 of them in 6
+actions. The JavaScript proof took up to a minute for one mate in 6. `engine-deep/src/bin/mates.rs` gave the same depth and
+first actions on the first 754 puzzles in 1.2 seconds, and proved 206 late positions to depth 6 in 86 seconds on a busy
+laptop. Classic was not extended.
+
+**Next.** See whether long puzzles are fun or only hard; nobody has solved one.
+
 ## 2026-12-24 — An empty board after a deploy
 
 **Question.** The owner opened schness.com after v152 and home had no squares. A new visitor saw nothing wrong.

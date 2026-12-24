@@ -1,7 +1,8 @@
 import { actionKey, getResult, opponent } from './rules.js';
 import { actionAt, actionsForSelection, bankSelection, boardSelection } from './interaction.js';
 import { decodeAction, encodeAction } from './library.js';
-import { decodePuzzlePosition, lineThrough } from './puzzle.js';
+import { decodePuzzlePosition } from './puzzle.js';
+import { VIEWS, viewPuzzle } from './puzzle-view.js';
 import { normalizePuzzleLevels, puzzlePool } from './puzzle-settings.js';
 import { colorName } from './notation.js';
 import { playOn } from './match.js';
@@ -29,6 +30,7 @@ let selection;
 let chosenLine;
 let state;
 let timer;
+let checker;
 
 for (const input of levelInputs) input.addEventListener('change', changeLevels);
 $('#puzzle-variant').addEventListener('change', () => { savePreferences(); load(); });
@@ -51,7 +53,7 @@ render();
 load();
 
 function isOver() { return state === 'solved' || state === 'shown'; }
-function canAct() { return Boolean(game) && !isOver() && game.position.turn === attacker; }
+function canAct() { return Boolean(game) && !isOver() && state !== 'checking' && game.position.turn === attacker; }
 
 async function load() {
   try {
@@ -76,11 +78,12 @@ function pool() { return puzzlePool(corpus.puzzles, selectedLevels()); }
 
 function nextPuzzle() {
   if (!queue.length) queue = shuffle(pool());
-  start(queue.pop());
+  // Seen from another side each time, a puzzle has to be solved again, not remembered.
+  start(viewPuzzle(queue.pop(), VIEWS[randomBelow(VIEWS.length)]));
 }
 
 function start(next) {
-  clearTimeout(timer);
+  stopWaiting();
   puzzle = next;
   const position = decodePuzzlePosition(puzzle.position, variantRules(corpus.variant));
   game = { position, history: [], timeline: [position] };
@@ -114,24 +117,40 @@ function chooseReserve(piece) {
 function tryAction(action) {
   const step = game.history.length;
   const follows = (line) => line?.[step] && actionKey(decodeAction(line[step])) === actionKey(action);
-  let line = chosenLine ?? puzzle.solutions.find(follows);
-  if (line && !follows(line)) {
-    // The archive keeps one line per first move; any other move that still mates in time is as good.
-    const rest = lineThrough(game.position, action, puzzle.mate - game.history.filter(({ mover }) => mover === attacker).length);
-    line = rest && [...line.slice(0, step), ...rest.map(encodeAction)];
-  }
+  const line = chosenLine ?? puzzle.solutions.find(follows);
   selection = null;
-  if (!line) {
-    state = 'wrong';
-    board.classList.remove('puzzle-wrong');
-    requestAnimationFrame(() => board.classList.add('puzzle-wrong'));
-    return render();
-  }
+  if (!line) return refuse();
+  if (follows(line)) return accept(line);
+  // The archive keeps one line per first move; any other move that still mates in time is as good.
+  state = 'checking';
+  render();
+  checker = new Worker('./src/puzzle-worker.js', { type: 'module' });
+  checker.onmessage = ({ data: rest }) => {
+    stopWaiting();
+    if (rest) accept([...line.slice(0, step), ...rest.map(encodeAction)]); else refuse();
+  };
+  checker.postMessage({ position: game.position, action, moves: puzzle.mate - game.history.filter(({ mover }) => mover === attacker).length });
+}
+
+function refuse() {
+  state = 'wrong';
+  board.classList.remove('puzzle-wrong');
+  requestAnimationFrame(() => board.classList.add('puzzle-wrong'));
+  render();
+}
+
+function accept(line) {
   chosenLine = line;
   state = 'right';
   playNext();
   if (getResult(game.position)) return solve();
   if (!canAct()) timer = setTimeout(playReply, 550);
+}
+
+/** A new puzzle or the answer overtakes a reply, or a check, that is still on its way. */
+function stopWaiting() {
+  clearTimeout(timer);
+  checker?.terminate();
 }
 
 /** Plays the next action of the chosen line. */
@@ -163,7 +182,7 @@ function hint() {
 
 function answer() {
   if (!game) return;
-  clearTimeout(timer);
+  stopWaiting();
   chosenLine ??= puzzle.solutions[0];
   selection = null;
   state = 'shown';
@@ -284,10 +303,12 @@ function textElement(text) {
   return item;
 }
 
+function randomBelow(limit) { return crypto.getRandomValues(new Uint32Array(1))[0] % limit; }
+
 function shuffle(items) {
   const result = [...items];
   for (let index = result.length - 1; index > 0; index -= 1) {
-    const random = crypto.getRandomValues(new Uint32Array(1))[0] % (index + 1);
+    const random = randomBelow(index + 1);
     [result[index], result[random]] = [result[random], result[index]];
   }
   return result;

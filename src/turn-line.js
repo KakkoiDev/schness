@@ -58,6 +58,7 @@ export function puzzleWords(state, { attacker, counted }) {
   const side = attacker === WHITE ? 'White' : 'Black', distance = counted ? `${counted}.` : '';
   if (state === 'solved') return { tone: 'end', title: 'Solved', more: distance };
   if (state === 'shown') return { tone: 'end', title: 'That was the answer', more: distance };
+  if (state === 'checking') return { tone: 'calm', title: 'Checking your move', more: 'Looking for a forced mate after it.' };
   if (state === 'wrong') return { tone: 'alert', title: 'That does not force mate', more: 'Try another action.' };
   return {
     tone: 'calm', title: `${side} to move. ${counted ?? 'Find the mate'}`,

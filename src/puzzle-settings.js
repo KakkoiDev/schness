@@ -1,4 +1,4 @@
-export const PUZZLE_LEVELS = Object.freeze([1, 2, 3, 4]);
+export const PUZZLE_LEVELS = Object.freeze([1, 2, 3, 4, 5, 6]);
 
 export function normalizePuzzleLevels(levels, fallback = PUZZLE_LEVELS) {
   if (!Array.isArray(levels)) return [...fallback];

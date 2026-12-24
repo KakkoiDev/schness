@@ -47,7 +47,7 @@ test('analysis is opt-in on bot game and arena and library replay, not P2P', asy
   assert.match(files[1], /id="replay-advantage" type="checkbox"/);
   assert.match(files[2], /mode === 'bot'/);
   assert.match(files[4], /worker\?\.terminate\(\)/);
-  assert.match(files[4], /Mate search incomplete/);
+  assert.match(files[4], /Time ran out before looking further/);
   assert.match(files[5], /analysis-worker\.js/);
   assert.match(files[5], /training\.js/);
   assert.match(files[6], /id="watch-training-mate" type="checkbox"/);
