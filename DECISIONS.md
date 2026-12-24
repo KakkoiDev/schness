@@ -749,6 +749,16 @@ a bot game and for an online game with clocks.
 nothing to hide, so below 900px it follows the table (`data-flow`) instead of becoming a sheet, and the
 dock holds Hint, Answer and Skip. Only a page with a `.gh-room` hides the site links on a phone.
 
+### A first visit does not wait for scripts to see the board
+
+`index.html` holds the opening board, both reserves and "Loading the game" as plain markup, disabled until
+`lobby-board.js` draws over it. `e2e/first-visit.spec.js` fails if the two differ. Every page lists all its
+scripts as `modulepreload` links, so they are fetched together and not one import level at a time. **After
+changing an import, run `node scripts/write-preloads.js`**; `test/preloads.test.js` fails until you do.
+
+`bot-worker.js` loads both engines at once. To a worker named `says-ready` it posts `{ ready: true }` when they
+are in, or have failed and JavaScript will answer; that redraws the words only, never the board under a finger. Until then the bot's level reads "Loading…", and on its turn the line says it is loading.
+
 ### Everything speaks in the turn line
 
 One place says what to do, what happened and what is being asked, and holds the answer: whose turn it
@@ -1460,3 +1470,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: Replay and the rules lessons are on the game table, so every board on the site is. Replay names turns, not plies, and lists a turn's actions together. A dock's step buttons replace the rail's wherever there is a dock. The rules left by the old arena, replay, position and rules layouts are out of `styles.css` and `ui.css` (70 KB to 49 KB); every element's computed style was the same before and after on six pages, three window sizes and both themes. CACHE v152.
 - 2026-12-24: A deploy no longer breaks the page for returning players. Pages and scripts come from one cache, installed past the browser's own copies, and `update.js` moves an idle or broken page to it. Rejected: network-first scripts, which cost a request per module on every visit. CACHE v153.
 - 2026-12-24: A result on a phone is no longer cut at the top and bottom. The browser's own bars leave about 660px of height, the board narrows to fit, and the filled turn line narrowed with it. It now keeps the window's width. The dock, the settings and the editor's palettes do the same. Rejected: a taller line, which takes the height from the board. CACHE v155.
+- 2026-12-24: The opening board is in the page itself, and scripts are preloaded. A first visit on a slow phone link had shown an empty board for over three seconds, waiting for a chain of imports and not for the engine. Rejected: a bundler, which would be the first build step. CACHE v156.

@@ -31,6 +31,49 @@
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./ui.css">
   <link rel="stylesheet" href="./table.css">
+  <link rel="preload" as="image" href="./assets/pieces/wR.svg" fetchpriority="high">
+  <link rel="preload" as="image" href="./assets/pieces/wB.svg" fetchpriority="high">
+  <link rel="preload" as="image" href="./assets/pieces/wN.svg" fetchpriority="high">
+  <link rel="preload" as="image" href="./assets/pieces/bR.svg" fetchpriority="high">
+  <link rel="preload" as="image" href="./assets/pieces/bB.svg" fetchpriority="high">
+  <link rel="preload" as="image" href="./assets/pieces/bN.svg" fetchpriority="high">
+  <link rel="modulepreload" href="./src/lobby.js">
+  <link rel="modulepreload" href="./src/rules-modal.js">
+  <link rel="modulepreload" href="./src/navigation.js">
+  <link rel="modulepreload" href="./src/settings.js">
+  <link rel="modulepreload" href="./src/theme.js">
+  <link rel="modulepreload" href="./src/lobby-board.js">
+  <link rel="modulepreload" href="./src/i18n.js">
+  <link rel="modulepreload" href="./src/variant-picker.js">
+  <link rel="modulepreload" href="./src/variant-catalog.js">
+  <link rel="modulepreload" href="./src/variants.js">
+  <link rel="modulepreload" href="./src/tutorial.js">
+  <link rel="modulepreload" href="./src/rules.js">
+  <link rel="modulepreload" href="./src/arena.js">
+  <link rel="modulepreload" href="./src/match.js">
+  <link rel="modulepreload" href="./src/interaction.js">
+  <link rel="modulepreload" href="./src/carry.js">
+  <link rel="modulepreload" href="./src/pace.js">
+  <link rel="modulepreload" href="./src/board-ui.js">
+  <link rel="modulepreload" href="./src/motion.js">
+  <link rel="modulepreload" href="./src/game-message.js">
+  <link rel="modulepreload" href="./src/turn-line.js">
+  <link rel="modulepreload" href="./src/table-ui.js">
+  <link rel="modulepreload" href="./src/pictures.js">
+  <link rel="modulepreload" href="./src/variant-results.js">
+  <link rel="modulepreload" href="./src/board-masks.js">
+  <link rel="modulepreload" href="./src/watch.js">
+  <link rel="modulepreload" href="./src/history.js">
+  <link rel="modulepreload" href="./src/tournament.js">
+  <link rel="modulepreload" href="./src/clock.js">
+  <link rel="modulepreload" href="./src/drag.js">
+  <link rel="modulepreload" href="./src/notation.js">
+  <link rel="modulepreload" href="./src/bot.js">
+  <link rel="modulepreload" href="./src/exchange.js">
+  <link rel="modulepreload" href="./src/search.js">
+  <link rel="modulepreload" href="./src/bot-worker.js">
+  <link rel="modulepreload" href="./src/deep-engine.js">
+  <link rel="modulepreload" href="./src/wasm-bot.js">
 </head>
 <body class="gp">
   <main>
@@ -46,19 +89,25 @@
     </header>
 
     <section id="home" class="gm" aria-labelledby="play-title">
+      <!-- The opening board is written here as board-ui.js draws it, so a first visit sees it before any script. e2e/first-visit.spec.js compares the two. -->
       <div id="lobby-table" class="gt">
         <section id="lobby-turn" class="turn" data-tone="calm" aria-live="polite" aria-label="Your turn">
-          <div class="turn-words"><p id="lobby-title" class="turn-title"></p><p id="lobby-detail" class="turn-more"></p></div>
+          <div class="turn-words"><p id="lobby-title" class="turn-title">Loading the game</p><p id="lobby-detail" class="turn-more">You can play in a moment.</p></div>
           <div class="turn-do"><button id="lobby-restart" class="btn" type="button" data-variant="primary" hidden>Play again</button></div>
         </section>
         <section class="strip opp" aria-label="Bot">
-          <div class="who"><strong>Bot</strong><span id="lobby-black-pips" class="pips"></span><small id="lobby-level"></small></div>
-          <div id="lobby-black-reserve" class="bank" role="group" aria-label="Black reserve"></div>
+          <div class="who"><strong>Bot</strong><span id="lobby-black-pips" class="pips"></span><small id="lobby-level">Loading…</small></div>
+          <div id="lobby-black-reserve" class="bank" role="group" aria-label="Black reserve"><button class="bank-piece" type="button" data-piece="rook" data-owner="black" aria-label="black rook in reserve" disabled><img class="piece piece-black piece-rook" src="./assets/pieces/bR.svg" fetchpriority="high" alt="" draggable="false" aria-hidden="true"></button><button class="bank-piece" type="button" data-piece="bishop" data-owner="black" aria-label="black bishop in reserve" disabled><img class="piece piece-black piece-bishop" src="./assets/pieces/bB.svg" fetchpriority="high" alt="" draggable="false" aria-hidden="true"></button><button class="bank-piece" type="button" data-piece="knight" data-owner="black" aria-label="black knight in reserve" disabled><img class="piece piece-black piece-knight" src="./assets/pieces/bN.svg" fetchpriority="high" alt="" draggable="false" aria-hidden="true"></button></div>
         </section>
-        <div class="board-frame"><div id="lobby-board" class="board" role="grid" aria-label="Schness board"></div></div>
+        <div class="board-frame"><div id="lobby-board" class="board" role="grid" aria-label="Schness board" data-schness-board="true" data-orientation="white">
+          <div class="board-row" role="row"><button class="square" type="button" role="gridcell" tabindex="-1" data-visual="0" data-index="0" data-square="0" aria-label="Empty square 1" disabled><span class="square-coordinate" aria-hidden="true">a4</span></button><button class="square" type="button" role="gridcell" tabindex="-1" data-visual="1" data-index="1" data-square="1" aria-label="Empty square 2" disabled><span class="square-coordinate" aria-hidden="true">b4</span></button><button class="square" type="button" role="gridcell" tabindex="-1" data-visual="2" data-index="2" data-square="2" aria-label="Empty square 3" disabled><span class="square-coordinate" aria-hidden="true">c4</span></button><button class="square" type="button" role="gridcell" tabindex="-1" data-visual="3" data-index="3" data-square="3" aria-label="Empty square 4" disabled><span class="square-coordinate" aria-hidden="true">d4</span></button></div>
+          <div class="board-row" role="row"><button class="square" type="button" role="gridcell" tabindex="-1" data-visual="4" data-index="4" data-square="4" aria-label="Empty square 5" disabled><span class="square-coordinate" aria-hidden="true">a3</span></button><button class="square" type="button" role="gridcell" tabindex="-1" data-visual="5" data-index="5" data-square="5" aria-label="Empty square 6" disabled><span class="square-coordinate" aria-hidden="true">b3</span></button><button class="square" type="button" role="gridcell" tabindex="-1" data-visual="6" data-index="6" data-square="6" aria-label="Empty square 7" disabled><span class="square-coordinate" aria-hidden="true">c3</span></button><button class="square" type="button" role="gridcell" tabindex="-1" data-visual="7" data-index="7" data-square="7" aria-label="Empty square 8" disabled><span class="square-coordinate" aria-hidden="true">d3</span></button></div>
+          <div class="board-row" role="row"><button class="square" type="button" role="gridcell" tabindex="-1" data-visual="8" data-index="8" data-square="8" aria-label="Empty square 9" disabled><span class="square-coordinate" aria-hidden="true">a2</span></button><button class="square" type="button" role="gridcell" tabindex="-1" data-visual="9" data-index="9" data-square="9" aria-label="Empty square 10" disabled><span class="square-coordinate" aria-hidden="true">b2</span></button><button class="square" type="button" role="gridcell" tabindex="-1" data-visual="10" data-index="10" data-square="10" aria-label="Empty square 11" disabled><span class="square-coordinate" aria-hidden="true">c2</span></button><button class="square" type="button" role="gridcell" tabindex="-1" data-visual="11" data-index="11" data-square="11" aria-label="Empty square 12" disabled><span class="square-coordinate" aria-hidden="true">d2</span></button></div>
+          <div class="board-row" role="row"><button class="square" type="button" role="gridcell" tabindex="-1" data-visual="12" data-index="12" data-square="12" aria-label="Empty square 13" disabled><span class="square-coordinate" aria-hidden="true">a1</span></button><button class="square" type="button" role="gridcell" tabindex="-1" data-visual="13" data-index="13" data-square="13" aria-label="Empty square 14" disabled><span class="square-coordinate" aria-hidden="true">b1</span></button><button class="square" type="button" role="gridcell" tabindex="-1" data-visual="14" data-index="14" data-square="14" aria-label="Empty square 15" disabled><span class="square-coordinate" aria-hidden="true">c1</span></button><button class="square" type="button" role="gridcell" tabindex="-1" data-visual="15" data-index="15" data-square="15" aria-label="Empty square 16" disabled><span class="square-coordinate" aria-hidden="true">d1</span></button></div>
+        </div></div>
         <section class="strip you" aria-label="You">
           <div class="who"><strong>You</strong><span id="lobby-white-pips" class="pips"></span><small>White</small></div>
-          <div id="lobby-white-reserve" class="bank" role="group" aria-label="Your reserve"></div>
+          <div id="lobby-white-reserve" class="bank" role="group" aria-label="Your reserve"><button class="bank-piece" type="button" data-piece="rook" data-owner="white" aria-label="white rook in reserve" disabled><img class="piece piece-white piece-rook" src="./assets/pieces/wR.svg" fetchpriority="high" alt="" draggable="false" aria-hidden="true"></button><button class="bank-piece" type="button" data-piece="bishop" data-owner="white" aria-label="white bishop in reserve" disabled><img class="piece piece-white piece-bishop" src="./assets/pieces/wB.svg" fetchpriority="high" alt="" draggable="false" aria-hidden="true"></button><button class="bank-piece" type="button" data-piece="knight" data-owner="white" aria-label="white knight in reserve" disabled><img class="piece piece-white piece-knight" src="./assets/pieces/wN.svg" fetchpriority="high" alt="" draggable="false" aria-hidden="true"></button></div>
         </section>
       </div>
       <div class="rail" data-flow>

@@ -8,6 +8,22 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — A first visit with an empty board
+
+**Question.** The owner's first load showed an empty board. Is it the scripts, or the Rust engine?
+
+**Evidence.** Chromium at 1.6 Mbps, 300 ms per round trip and a CPU four times slower: the page showed at
+1.6 s, the squares at 4.8 s, the pieces at 5.5 s. The bot then answered in 0.8 s, which is its own pause. So
+it is the scripts: each was found only after reading the one that imports it.
+
+**Alternatives.** (1) A bundler: fewest requests, but a build step. (2) A spinner: honest, still empty.
+(3) The board as markup, with every script listed in the page. Chose 3, and the engine now loads at once
+and says so until it is there.
+
+**Result.** Same link: squares at 1.6 s, pieces at 1.7 s, playable at 4.5 s (from 5.5).
+
+**Next.** Measure on the live site, which serves over HTTP/2; this server does not.
+
 ## 2026-12-24 — A result cut in half on a phone
 
 **Question.** The owner lost on home and the black box showed half of "You lose by checkmate". Why, when

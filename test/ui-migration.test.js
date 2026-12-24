@@ -12,6 +12,7 @@ test('all six pages share the locally bundled Basecoat and integration sheet', a
     const integration = html.indexOf('./ui.css"');
     assert.ok(vendor >= 0 && layout > vendor && integration > layout, path);
     for (const button of html.match(/<button\b[^>]*>/g) ?? []) {
+      if (/class="(?:square|bank-piece)"/.test(button)) continue; // Home's opening board, as board-ui.js draws it.
       assert.match(button, /class="[^"]*\bbtn\b/, `${path}: ${button}`);
     }
   }

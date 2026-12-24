@@ -233,6 +233,8 @@ const JA = new Map(Object.entries({
   'The board is yours. Start a new game when you are ready.': '盤面はそのままです。準備ができたら新しい対局を始めてください。',
   'Draw': '引き分け', 'Checkmate': 'チェックメイト', 'CHECK': '王手', 'CHECKMATE': '詰み',
   'The same position came up three times.': '同じ局面が3回現れました。', 'Bot is thinking': 'ボットが考えています',
+  'Loading the game': '対局を読み込み中', 'You can play in a moment.': 'まもなく指せます。', 'Loading…': '読み込み中…',
+  'The bot is loading': 'ボットを読み込み中', 'It moves as soon as it is ready.': '準備ができしだい指します。',
   'Waiting for their move.': '相手の一手を待っています。',
   'Place your king': 'キングを配置してください',
   'You are offline. Matching starts when you are back.': 'オフラインです。オンラインに戻ると対戦相手を探し始めます。',
