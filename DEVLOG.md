@@ -8,6 +8,38 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — Can the faster game be made fair?
+
+**Question.** Drops that check make a fast game, but Black wins about two in three once kings are placed well. What do
+other games do, and does any of it work here?
+
+**Research.** Read through search summaries only; the papers did not open from the sandbox. The swap rule (one side
+sets up, the other picks a colour), Go's komi, one move on the first turn (Balanced Marseillais, Connect6), balanced
+turn orders (Brams and Ismail, unproven) and bidding time. Double time already has the one-action first turn.
+
+**Method.** `scripts/measure-balance.js`: 16 king placements, mirrored starts pooled, one action in ten random. Squares
+are chosen on half the games and scored on the other half, so luck is not counted as skill.
+
+| Rule | Level 5 | Level 6 | Level 7 | Actions |
+|---|---|---|---|---|
+| Drops may check | 32, 48, 47 | 48, 54, 48 | 45, 75, 61 | 17 to 19 |
+| May check, never mate | 49, 52, 51 | 40, 48, 50 | 40, 42, 47 | 26 to 27 |
+| May check after two drops each | 44, 53, 49 | 39, 67, 53 | 45, 65, 50 | 19 to 23 |
+
+White's share when White places first, when Black does, and the chooser's share when one side places both kings and the
+other picks a colour. 320, 160 and 100 games a start. The current rule at level 5: 50, 52, 50, in 31 actions.
+
+**Rejected at level 5.** One action on Black's first turn too (65, 79, 64), no checking drop on a player's first turn (30, 28,
+53), one checking drop each (40, 50, 51). Checks after the enemy's first drop swung from 36 to 62 between levels 5 and 6.
+
+**Decision.** No change to the game. The best candidate is a drop that may check but never mate, with one player
+placing both kings and the other choosing a side: 51, 50 and 47. It is only somewhat faster than now: 26 actions, not
+31. Free checking drops keep the speed (17 to 19), but no way of placing kings held near even at every level.
+
+**Limits.** Figures move by several points between levels, and best-square figures rest on few games. These are bots.
+
+**Next.** Build that candidate in the lab and have people play it.
+
 ## 2026-12-24 — Online play and dialogs, in the app's own shapes
 
 **Question.** The owner wants the dialogs and the online game to match the rest of the app. The match already used the

@@ -528,6 +528,18 @@ whole in the window at every width. Beside it, or below it on a phone, stand thr
 **Play a friend**, and quiet links to the rules, puzzles, recorded games and arena.
 There is no "play the bot" button, because the board is that game.
 
+### What crosses on the wire
+
+Two players act at once, so both screens must settle every crossing alone and alike:
+
+- **The time is in the link** (`&clock=5%2B0`). It used to be White's last choice, and the guest is White half the time.
+- **Two undo requests:** White's stands and Black's is dropped. Allowing both undid twice and stopped the match.
+- **A move sent before a draw or resignation arrived** is still played on the other board. If it is mate, it is mate on both.
+- **A draw accepted before a resignation arrived** is a draw on both.
+- **Rematch** works out the next match id from this one (`rematchId`), so two presses meet in one room.
+
+`e2e/online-match.spec.js` holds these. Random pairs of players found them; run such pairs after changing the protocol.
+
 ### Waiting for a friend happens on the table
 
 An invitation used to be a card on an empty page. It now lies on the board (`.invite` in `table.css`), between both
@@ -986,7 +998,8 @@ Honest list of what is not done and what cannot be checked from a sandbox:
   as are the room-full and expired cards.
 - **A lost connection can still split a result.** If it drops exactly on the mating move, the mated player
   never sees the mate and can claim the win a minute later. Each reload also restarts that minute.
-- **A resignation and a draw acceptance that cross on the wire end differently on each screen.**
+- **Two resignations that cross on the wire each show a loss.** Everything else that crosses is settled; see "What
+  crosses on the wire".
 - **Chat and voice are untested** for the same reason.
 - **No real device has run this.** Every layout judgement is Chromium at a phone viewport.
 - **Install behaviour is structural only** — whether iOS launches standalone and whether Android
@@ -1499,3 +1512,5 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: The turn line's words never overflow in a wide font: a detail with no room wraps out of sight. CI's font found this; the sandbox's did not. The test now measures each size in a wide font too. CACHE v158.
 - 2026-12-24: Variants are hidden from players and kept for testing, at the owner's request. This replaces the Variants destination and home card of the same day. Rejected: deleting them, which would break shared links and the experiments, and a hidden switch, which is one more state to test. CACHE v159.
 - 2026-12-24: The invitation lies on the board, and the small dialogs share one frame. Setup no longer repeats the rules in a paragraph: it asks one thing, the time. Rejected: a bottom sheet on phones, tried before and removed (see the invite dialog entry). CACHE v160.
+- 2026-12-24: Bug audit. Online crossings, the clock in the link, Rematch, offline reload, a silent library failure, a refresh that lost an arena position, and square names for screen readers in both languages. Rejected for Rematch: asking and accepting, as draws do; two presses already say yes. CACHE v161.
+- 2026-12-24: `scripts/measure-balance.js` compares rules and ways of placing kings over all 16 starts. No rule changed; see DEVLOG.

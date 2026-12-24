@@ -94,8 +94,8 @@ botWorker();
 function loadImportedPosition() {
   if (new URLSearchParams(location.search).get('position') !== 'library') return null;
   try {
+    // It stays until another replaces it, so a refresh keeps the position.
     const saved = JSON.parse(sessionStorage.getItem('schness-arena-position'));
-    sessionStorage.removeItem('schness-arena-position');
     return { variant: saved.variant, position: replayActions(saved.actions, variantRules(saved.variant), 0).position };
   } catch {
     return null;

@@ -34,7 +34,7 @@ test('an invitation carries its variant, and Classic links stay as they were', (
   assert.equal(gameUrl('https://schness.com/', 'online', ID), `https://schness.com/game.html?game=${ID}&mode=online`);
   assert.equal(gameUrl('https://schness.com/', 'online', ID, 'canonical'), `https://schness.com/game.html?game=${ID}&mode=online`);
   assert.equal(gameRoute(`?game=${ID}&mode=online&variant=chess`), null);
-  for (const id of VARIANT_IDS) assert.ok(qrMatrix(gameUrl('https://deploy-preview-127--schness.netlify.app/', 'online', ID, id)), id);
+  for (const id of VARIANT_IDS) assert.ok(qrMatrix(gameUrl('https://deploy-preview-127--schness.netlify.app/', 'online', ID, id, '10+0')), id);
 });
 
 test('two peers stay on one board in every variant, and a saved match replays to it', () => {

@@ -35,7 +35,7 @@ test('a checked king has an unmistakable turn warning and board marker', async (
     readFile(resolve(root, 'src/i18n.js'), 'utf8'),
   ]);
   assert.match(game, /id="turn-card"[^>]+aria-live="polite"/);
-  assert.match(controller, /warning \? `, in \$\{warning\}` : ''/);
+  assert.match(await readFile(resolve(root, 'src/board-ui.js'), 'utf8'), /warning \? `, in \$\{warning\}` : ''/);
   // The two most important words in the game were literals in a stylesheet,
   // where i18n cannot reach them, so a Japanese player read English on the
   // board. They are data attributes the CSS reads.
@@ -573,7 +573,7 @@ test('a move carries the clock, the receiver settles it, and a flag is a message
   assert.match(main, /payload\?\.kind === 'flag'/);
   assert.match(main, /if \(clock\[humanColor\] - spent > SYNC_TOLERANCE\) return;/);
   // And a move that arrives after the match ended is not applied over it.
-  assert.match(main, /if \(mode !== 'online' \|\| disconnected \|\| matchOver\(\) \|\| position\.turn === humanColor\) return;/);
+  assert.match(main, /if \(mode !== 'online' \|\| disconnected \|\| getResult\(position\) \|\| position\.turn === humanColor\) return;/);
 });
 
 test('every script and stylesheet a page loads is one the shell precaches', async () => {

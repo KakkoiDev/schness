@@ -11,7 +11,7 @@ import { refusedDrops, actionAt, bankSelection, boardSelection, destinations, se
 import { resultLabel } from './watch.js';
 import { applyActionMessage, makeActionMessage, outcomeSummary } from './game-message.js';
 import { chosenActions, forgetMatch, loadMatch, matchRecord, parseMatchRecord, playOn, reconcileActions, replayActions, saveMatch, startGame } from './match.js';
-import { createGameId, gameRoute, gameUrl, matchSeed } from './navigation.js';
+import { createGameId, gameRoute, gameUrl, matchSeed, rematchId } from './navigation.js';
 import { variantHref } from './variant-catalog.js';
 import { DEFAULT_VARIANT, VARIANT_LABELS, description, variantRules } from './variants.js';
 import { createChatMessage, parseChatMessage } from './chat.js';
@@ -130,6 +130,9 @@ const hearOpponent = document.querySelector('#hear-opponent');
 const peerAudio = document.querySelector('#peer-audio');
 const route = gameRoute(window.location.search);
 const variant = route?.variant ?? 'canonical';
+const matchClock = route?.clock ?? clockMode();
+// Here from a finished match, whose other player may be on the way.
+const isRematch = window.location.hash === '#rematch';
 const seed = route ? matchSeed(route.gameId) : 0;
 // Where the rail has no room beside the table, it is a sheet behind the dock.
 const sheetQuery = window.matchMedia('(max-width: 899px), (max-height: 520px)');
@@ -179,12 +182,13 @@ let offers = new Set();
 let clockAgreed = false;
 let rejoinTimer = null;
 let drawOffered = false;
+let rematchAsked = false;
 let resigning = false;
 let refused = false;
 // One line of news for the player, until they or the opponent act.
 let note = '';
 let lowTime = false;
-let clock = createClock(clockMode());
+let clock = createClock(matchClock);
 let clockSince = null;
 let clockTimer = null;
 let sound = soundSettings();
@@ -258,7 +262,7 @@ matchRail.addEventListener('keydown', (event) => {
 });
 copyInvite.addEventListener('click', copyInviteLink);
 cancelSearch.addEventListener('click', () => window.location.assign('./'));
-newOnline.addEventListener('click', () => window.location.assign(gameUrl(window.location.href, 'online', createGameId(), variant)));
+newOnline.addEventListener('click', () => window.location.assign(gameUrl(window.location.href, 'online', createGameId(), variant, matchClock)));
 botInstead.addEventListener('click', playBotInstead);
 waitingBot.addEventListener('click', playBotInstead);
 window.addEventListener('online', onConnectionChange);
@@ -345,7 +349,8 @@ function watchConnectionQuality() {
 
 function onConnectionChange() {
   if (navigator.onLine) {
-    if (mode === 'online' && !network && !matchOver()) { startOnlineSearch(route.gameId); return; }
+    // A match reloaded offline has not looked for its opponent yet.
+    if (mode === 'online' && !network && (rejoining || !matchOver())) { startOnlineSearch(route.gameId); return; }
     flushOutbox();
     if (mode === 'online') announce('You are back online.');
   }
@@ -425,8 +430,9 @@ async function startOnlineSearch(gameId) {
   stopNetwork();
   resetState('online', WHITE);
   showVariantRules();
-  inviteUrl.value = window.location.href;
-  drawInviteCode(window.location.href);
+  const [link] = window.location.href.split('#');
+  inviteUrl.value = link;
+  drawInviteCode(link);
   opponentLabel = 'Opponent';
   const saved = loadMatch(gameId);
   if (saved) {
@@ -573,7 +579,7 @@ function beginOnlineMatch(color) {
     humanColor = color;
     adoptGame([]);
     animatedPlies = 0;
-    clock = createClock(clockMode());
+    clock = createClock(matchClock);
     clockAgreed = color === WHITE;
     // White owns the clock choice; Black adopts whatever White announces.
     if (color === WHITE) {
@@ -837,7 +843,10 @@ function appendChatEvent(text) {
 }
 
 function receivePeerAction(message) {
-  if (mode !== 'online' || disconnected || matchOver() || position.turn === humanColor) return;
+  if (mode !== 'online' || disconnected || getResult(position) || position.turn === humanColor) return;
+  // A move played before they heard of the draw or the resignation: their board has it, so ours does too.
+  const late = ending;
+  if (late && !['draw', 'resign'].includes(late.reason)) return;
   try {
     const before = position;
     // The engine's own object for the action, not the peer's: the message
@@ -848,6 +857,11 @@ function receivePeerAction(message) {
     applyActionMessage(before, message);
     ({ position, history, timeline } = playOn({ position, history, timeline }, action, seed));
     lastAction = action;
+    if (late) {
+      // Mate was on their board first, and they keep it.
+      if (getResult(position)) ending = null;
+      return render();
+    }
     selection = null;
     reviewPly = null;
     note = '';
@@ -856,7 +870,7 @@ function receivePeerAction(message) {
     announceOpponentAction();
     render();
   } catch (error) {
-    failMatch(error);
+    if (!late) failMatch(error);
   }
 }
 
@@ -881,7 +895,7 @@ function resetState(nextMode, color) {
   resigning = false;
   refused = false;
   note = '';
-  clock = createClock(nextMode === 'online' ? clockMode() : 'untimed');
+  clock = createClock(nextMode === 'online' ? matchClock : 'untimed');
   clockSince = null;
   stopClockTicking();
   cursor = 0;
@@ -906,7 +920,17 @@ function resetState(nextMode, color) {
 }
 
 function startNewGame() {
+  if (mode === 'online') return startRematch();
   window.location.assign(gameUrl(window.location.href, mode ?? 'bot', createGameId(), variant));
+}
+
+/** Both presses lead to the same new room. Whoever has not pressed yet is told. */
+function startRematch() {
+  const next = `${gameUrl(window.location.href, 'online', rematchId(route.gameId), variant, clock.mode)}#rematch`;
+  if (!network?.matched) return window.location.assign(next);
+  try { network.sendControl({ kind: 'rematch' }); } catch { /* They left already. */ }
+  // Leaving at once would close the link before the message is out.
+  setTimeout(() => window.location.assign(next), 200);
 }
 
 async function copyInviteLink() {
@@ -1188,7 +1212,7 @@ function takeBack(player) {
 }
 
 function requestTakeback() {
-  if (takebackPending || matchOver() || !network?.matched || !pliesToUndo(history, timeline, humanColor)) return;
+  if (takebackPending || takebackAllowed || offers.has('takeback') || matchOver() || !network?.matched || !pliesToUndo(history, timeline, humanColor)) return;
   takebackPending = true;
   try {
     network.sendControl({ kind: 'takeback-request', ply: history.length });
@@ -1228,6 +1252,11 @@ function acceptDraw() {
 
 function receiveControl(payload) {
   if (payload?.kind === 'resume') return receiveResume(payload.match);
+  if (payload?.kind === 'rematch') {
+    rematchAsked = matchEnded();
+    render();
+    return;
+  }
   if (payload?.kind === 'clock') {
     // White sets it once, before anyone moves. Later it would refill a clock.
     if (clockAgreed || history.length) return;
@@ -1247,6 +1276,12 @@ function receiveControl(payload) {
     return;
   }
   if (payload?.kind === 'draw-accept' && drawOffered) { acceptDraw(); return; }
+  if (payload?.kind === 'draw-accept' && ending?.reason === 'resign' && ending.loser === humanColor) {
+    // They took our draw before our resignation reached them, and their screen says so.
+    ending = { reason: 'draw', loser: null };
+    render();
+    return;
+  }
   if (payload?.kind === 'draw-decline' && drawOffered) {
     drawOffered = false;
     note = 'They declined the draw.';
@@ -1278,6 +1313,9 @@ function receiveControl(payload) {
       if (network?.matched) network.sendControl({ kind: 'takeback-decline' });
       return;
     }
+    // Both asked at once. One question stands, White's: answering both would undo twice.
+    if (takebackPending && humanColor === WHITE) return;
+    takebackPending = false;
     offers.add('takeback');
     appendChatEvent('Opponent asks to undo');
     render();
@@ -1539,9 +1577,6 @@ function render() {
     cursor: keyboardActive ? squareAtCursor() : null,
     dragging: carry.dragged?.square, disabled: !canHumanAct(),
     mate: result?.reason === 'checkmate' && reviewPly === null ? kingSquare(shown, shown.turn) : undefined,
-    label: (square, occupant, warning) => occupant
-      ? `${occupant.owner} ${occupant.piece}, square ${square + 1}${warning ? `, in ${warning}` : ''}`
-      : `Empty square ${square + 1}`,
   });
   for (const button of board.querySelectorAll('.square')) button.dataset.name = squareName(Number(button.dataset.square));
   animateLastAction(shownAction, shown);
@@ -1564,6 +1599,7 @@ function changeSound(change) {
 }
 
 function turnLine() {
+  if (!cardStates.waiting.hidden && isRematch) return { tone: 'calm', title: 'Waiting for your opponent', more: 'The match starts when they press Rematch too.' };
   if (!cardStates.waiting.hidden) return { tone: 'calm', title: 'Send this link', more: 'The match starts when they open it or scan the code.' };
   if (!cardStates.expired.hidden) return { tone: 'calm', title: 'This game is no longer open', more: 'The link was already used, or it expired.' };
   const ended = outcomeSummary({ position, timeline, history, humanColor, ending });
@@ -1577,7 +1613,7 @@ function turnLine() {
   }
   if (ended) {
     return {
-      tone: 'end', title: ended.title, more: ended.detail,
+      tone: 'end', title: ended.title, more: rematchAsked ? 'Your opponent wants a rematch.' : ended.detail,
       actions: [{ label: mode === 'online' ? 'Rematch' : 'Play again', primary: true, run: startNewGame }],
     };
   }
@@ -1655,7 +1691,7 @@ function renderMoves() {
 /** What can be asked for now, in the rail and in the dock. */
 function renderControls() {
   const online = mode === 'online', over = matchEnded();
-  const canUndo = !disconnected && !rejoining && !ending && !takebackPending && !(online && over) &&
+  const canUndo = !disconnected && !rejoining && !ending && !takebackPending && !takebackAllowed && !offers.has('takeback') && !(online && over) &&
     pliesToUndo(history, timeline, humanColor) > 0;
   undoButton.disabled = dockUndo.disabled = !canUndo;
   setText(undoButton, online ? 'Ask to undo' : 'Undo');

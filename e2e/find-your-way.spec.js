@@ -143,7 +143,7 @@ test('a friend can be invited to any variant, with its rules and results on show
   await expect(setup.locator('#online-variant-rules')).toContainText('every enemy piece it attacks joins your side');
   await expect(setup.locator('.variant-results')).toContainText(/White wins \d+%/);
   await setup.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/game\.html\?game=[0-9a-f-]+&mode=online&variant=turncoat$/);
+  await expect(page).toHaveURL(/game\.html\?game=[0-9a-f-]+&mode=online&variant=turncoat&clock=untimed$/);
   await expect(page.locator('#waiting-rail [data-variant-name]')).toHaveText('Turncoat');
   await expect(page.locator('#waiting-rail [data-variant-text]')).toContainText('Nobody captures');
 });

@@ -160,8 +160,8 @@ export function orientedSquares(orientation = 'white') {
 }
 
 function defaultLabel(square, occupant, warning) {
-  return occupant ? `${occupant.owner} ${occupant.piece}, square ${square + 1}${warning ? `, in ${warning}` : ''}`
-    : `Empty square ${square + 1}`;
+  return occupant ? `${occupant.owner} ${occupant.piece} on ${squareCoordinate(square)}${warning ? `, in ${warning}` : ''}`
+    : `Empty square ${squareCoordinate(square)}`;
 }
 
 export function actionHighlights(action) {

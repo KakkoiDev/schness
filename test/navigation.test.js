@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGameId, gameRoute, gameUrl, launchIntent } from '../src/navigation.js';
+import { createGameId, gameRoute, gameUrl, launchIntent, rematchId } from '../src/navigation.js';
 
 test('every generated match id is a UUID v4', () => {
   const ids = new Set(Array.from({ length: 64 }, () => createGameId()));
@@ -36,4 +36,21 @@ test('the lobby ignores a launch it does not offer', () => {
 
 test('the browser\'s own UUID is used when it has one', () => {
   assert.equal(createGameId({ randomUUID: () => 'native' }), 'native');
+});
+
+test('the link carries the time control, and only one that exists', () => {
+  const id = '7e42a0a1-710c-4d91-b753-4a18d7fec92f';
+  const link = gameUrl('https://schness.com/', 'online', id, 'double-time', '10+0');
+  assert.equal(gameRoute(new URL(link).search).clock, '10+0');
+  assert.equal('clock' in gameRoute(`?game=${id}&mode=online&clock=99+9`), false);
+});
+
+test('two players work out the same next match, and the next is a match id too', () => {
+  const id = '7e42a0a1-710c-4d91-b753-4a18d7fec92f', seen = new Set([id]);
+  for (let next = rematchId(id), i = 0; i < 200; i += 1, next = rematchId(next)) {
+    assert.ok(gameRoute(`?game=${next}&mode=online`), next);
+    assert.equal(rematchId(next.toUpperCase()), rematchId(next));
+    assert.ok(!seen.has(next));
+    seen.add(next);
+  }
 });

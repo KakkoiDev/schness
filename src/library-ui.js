@@ -42,7 +42,14 @@ if (asked) openLab();
 $('#library-variant').value = COLLECTIONS[asked] ? asked : DEFAULT_VARIANT;
 buildBoard();
 bindControls();
-loadLibrary();
+openLibrary();
+
+async function openLibrary() {
+  try { await loadLibrary(); } catch (error) {
+    $('#library-summary').textContent = 'Games could not load. Reload the page to try again.';
+    console.error(error);
+  }
+}
 
 async function loadLibrary() {
   const variant = $('#library-variant').value;
@@ -86,7 +93,7 @@ function pick([id, name, words]) {
 
 function bindControls() {
   $('.library-filters').addEventListener('change', applyFilters);
-  $('#library-variant').addEventListener('change', loadLibrary);
+  $('#library-variant').addEventListener('change', openLibrary);
   $('#sort-games').addEventListener('change', applyFilters);
   $('#load-more').addEventListener('click', () => { shown += PAGE_SIZE; renderList(); });
   $('#replay-close').addEventListener('click', () => $('#replay-dialog').close());

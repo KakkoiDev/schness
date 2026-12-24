@@ -1,0 +1,113 @@
+{
+ "level": 7,
+ "gamesPerPlacement": 50,
+ "from": 40000,
+ "noise": 0.1,
+ "report": {
+  "checking": {
+   "average": 51.1,
+   "lowest": 24,
+   "highest": 78,
+   "whiteFirst": 44.5,
+   "blackFirst": 75,
+   "chooser": 60.5,
+   "median": 19,
+   "table": [
+    [
+     32,
+     40.5,
+     24,
+     42
+    ],
+    [
+     71,
+     77,
+     44.5,
+     78
+    ],
+    [
+     78,
+     44.5,
+     77,
+     71
+    ],
+    [
+     42,
+     24,
+     40.5,
+     32
+    ]
+   ]
+  },
+  "no-drop-mate": {
+   "average": 50.4,
+   "lowest": 36,
+   "highest": 66.5,
+   "whiteFirst": 39.5,
+   "blackFirst": 42,
+   "chooser": 46.5,
+   "median": 27,
+   "table": [
+    [
+     36,
+     46,
+     64,
+     51.5
+    ],
+    [
+     48.5,
+     51,
+     66.5,
+     39.5
+    ],
+    [
+     39.5,
+     66.5,
+     51,
+     48.5
+    ],
+    [
+     51.5,
+     64,
+     46,
+     36
+    ]
+   ]
+  },
+  "after-two-drops-each": {
+   "average": 55.1,
+   "lowest": 43,
+   "highest": 65,
+   "whiteFirst": 45,
+   "blackFirst": 65,
+   "chooser": 50,
+   "median": 23,
+   "table": [
+    [
+     64,
+     65,
+     43,
+     58.5
+    ],
+    [
+     64.5,
+     46,
+     47,
+     53
+    ],
+    [
+     53,
+     47,
+     46,
+     64.5
+    ],
+    [
+     58.5,
+     43,
+     65,
+     64
+    ]
+   ]
+  }
+ }
+}

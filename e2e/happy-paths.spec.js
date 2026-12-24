@@ -235,8 +235,8 @@ test('checked king has a visible labeled warning on the real game board', async 
     renderBoard(document.querySelector('#board'), createPosition({
       board, banks: { white: ['rook', 'bishop', 'knight'], black: ['bishop', 'knight'] }, turn: 'white',
     }), { checked: new Set([15]), label: (index, occupant) => occupant
-      ? `${occupant.owner} ${occupant.piece}, square ${index + 1}${index === 15 ? ', in check' : ''}`
-      : `Empty square ${index + 1}` });
+      ? `${occupant.owner} ${occupant.piece} on ${'abcd'[index % 4]}${4 - Math.floor(index / 4)}${index === 15 ? ', in check' : ''}`
+      : `Empty square ${'abcd'[index % 4]}${4 - Math.floor(index / 4)}` });
   });
   await expect(square).toHaveClass(/in-check/);
   await expect(square).toHaveAttribute('aria-label', /white king.*in check/);
@@ -674,4 +674,27 @@ test('every step of the rules fits the window', async ({ page }) => {
       if (step < 5) await page.locator('.rules-next').click();
     }
   }
+});
+
+test('the library says so when its games cannot load', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, serviceWorkers: 'block' });
+  const page = await context.newPage();
+  await page.route('**/data/*.json', (route) => route.abort());
+  await page.goto('/library.html');
+  await expect(page.locator('#library-summary')).toHaveText('Games could not load. Reload the page to try again.');
+  await context.close();
+});
+
+test('a refresh keeps the position that was brought to the arena', async ({ page }) => {
+  await page.goto('/library.html');
+  await page.locator('.library-pick').first().click();
+  await page.locator('#replay-dialog [data-step="last"]:visible').first().click();
+  await page.locator('#replay-dialog [data-step="previous"]:visible').first().click();
+  await page.locator('#replay-play-here').click();
+  await expect(page).toHaveURL(/position=library/);
+  await page.locator('#watch-board .piece').first().waitFor();
+  const kings = () => page.locator('#watch-board .piece[class*="king"]').count();
+  expect(await kings()).toBe(2);
+  await page.reload();
+  await expect(page.locator('#watch-board .piece[class*="king"]')).toHaveCount(2);
 });
