@@ -1,8 +1,11 @@
-import { BLACK, WHITE, applyAction, createInitialPosition, getResult } from './rules.js';
+import { BLACK, WHITE, getResult } from './rules.js';
+import { botRequest } from './arena.js';
+import { captureNotice } from './history.js';
+import { chosenActions, playOn, startGame } from './match.js';
+import { DEFAULT_VARIANT, variantRules } from './variants.js';
 import { refusedDrops, DROP_REFUSAL, actionAt, bankSelection, boardSelection, setupActionAt } from './interaction.js';
 import { createBoard, renderBoard, renderReserve } from './board-ui.js';
 import { tutorialHighlights } from './tutorial.js';
-import { difficultyDepth } from './settings.js';
 
 /**
  * The lobby is a board, not a picture of one. A 4×4 game has no setup worth a
@@ -25,7 +28,7 @@ export function initLobbyBoard() {
   const status = $('#lobby-status');
   let worker = createWorker();
 
-  let position = createInitialPosition();
+  let { position, history, timeline } = startGame(variantRules(DEFAULT_VARIANT));
   let selection = null;
   let thinking = false;
   let request = 0;
@@ -40,7 +43,7 @@ export function initLobbyBoard() {
     }
     thinking = false;
     failed = false;
-    position = createInitialPosition();
+    ({ position, history, timeline } = startGame(variantRules(DEFAULT_VARIANT)));
     selection = null;
     render();
   });
@@ -53,8 +56,9 @@ export function initLobbyBoard() {
     next.addEventListener('message', ({ data }) => {
       if (data.request !== request) return;
       if (data.error) return fail();
+      advance(data.action);
+      if (position.turn === BLACK && !getResult(position)) return askBot();
       thinking = false;
-      if (data.action) position = applyAction(position, data.action);
       render();
     });
     next.addEventListener('error', fail);
@@ -71,7 +75,7 @@ export function initLobbyBoard() {
     if (position.phase !== 'play') return;
     try {
       sessionStorage.setItem('schness-arena-position',
-        JSON.stringify({ board: position.board, turn: position.turn }));
+        JSON.stringify({ variant: DEFAULT_VARIANT, actions: chosenActions(history) }));
     } catch {
       return; // Private storage: the plain link still opens the arena.
     }
@@ -102,14 +106,22 @@ export function initLobbyBoard() {
   }
 
   function play(action) {
-    position = applyAction(position, action);
+    advance(action);
     selection = null;
     render();
-    if (getResult(position)) return;
+    if (getResult(position) || position.turn === WHITE) return;
     thinking = true;
+    askBot();
+  }
+
+  function advance(action) {
+    ({ position, history, timeline } = playOn({ position, history, timeline }, action, 0));
+  }
+
+  function askBot() {
     request += 1;
     render();
-    worker.postMessage({ position, depth: difficultyDepth('steady'), repetitionAversion: true, request });
+    worker.postMessage({ ...botRequest('level 3', timeline), request });
   }
 
   function canAct() { return !thinking && !failed && position.turn === WHITE && !getResult(position); }
@@ -135,10 +147,13 @@ export function initLobbyBoard() {
   function statusText() {
     if (failed) return 'The bot hit an error. Start again to retry.';
     const result = getResult(position);
-    if (result?.type === 'win') return result.winner === WHITE ? 'You win by checkmate.' : 'Black wins by checkmate.';
+    if (result?.type === 'win') return result.reason === 'repetition'
+      ? `${result.winner === WHITE ? 'Black' : 'White'} repeated a position three times and loses.`
+      : result.winner === WHITE ? 'You win by checkmate.' : 'Black wins by checkmate.';
     if (result) return 'A draw. Start again, or take it to the arena.';
     if (thinking) return 'Black is thinking…';
     if (position.phase !== 'play') return 'Place your king on rank 1 and the game runs.';
-    return 'Your move.';
+    return captureNotice(history, timeline) || (position.research.more ? 'Your turn: two actions.'
+      : history.at(-1).mover === WHITE ? 'One more action this turn.' : 'Your first turn has one action.');
   }
 }

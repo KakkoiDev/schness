@@ -1,9 +1,11 @@
 import { applyAction, BLACK, createInitialPosition, WHITE } from './rules.js';
 import { recordAction } from './history.js';
-import { decodeAction, matchesFilters, profilePairs, resultLabel, resultTone, sortGames } from './library.js';
+import { chosenActions } from './match.js';
+import { matchesFilters, decodeAction, profilePairs, resultLabel, resultTone, sortGames } from './library.js';
 import { createBoard, renderBoard, renderReserve } from './board-ui.js';
 import { initTheme } from './theme.js';
 import { initI18n } from './i18n.js';
+import { variantRules } from './variants.js';
 import { attachAnalysis } from './analysis-ui.js';
 
 initTheme();
@@ -12,6 +14,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
 
 const $ = (selector) => document.querySelector(selector);
 const PAGE_SIZE = 60;
+const COLLECTIONS = { 'double-time': './data/double-time-games.json', canonical: './data/games.json' };
 let library;
 let filtered = [];
 let shown = PAGE_SIZE;
@@ -32,12 +35,18 @@ bindControls();
 loadLibrary();
 
 async function loadLibrary() {
-  const response = await fetch('./data/games.json');
+  const variant = $('#library-variant').value;
+  const response = await fetch(COLLECTIONS[variant]);
   if (!response.ok) throw new Error(`Could not load games (${response.status})`);
-  library = await response.json();
+  const loaded = await response.json();
+  if (variant !== $('#library-variant').value) return;
+  library = { ...loaded, variant };
+  finalPositions.clear();
+  $('#filter-version').value = '';
+  $('#filter-version').closest('label').hidden = variant !== 'canonical';
   const profiles = [...new Set(library.games.flatMap(profilePairs).flatMap((pair) => pair.split(' vs ')))].sort();
   for (const id of ['#filter-white', '#filter-black']) {
-    $(id).append(...profiles.map((profile) => new Option(profile, profile)));
+    $(id).replaceChildren($(id).options[0], ...profiles.map((profile) => new Option(profile, profile)));
   }
   const decisive = library.games.filter((game) => game.result === 'w' || game.result === 'b').length;
   const average = library.games.reduce((sum, game) => sum + game.plies, 0) / library.uniqueGames;
@@ -45,12 +54,14 @@ async function loadLibrary() {
   $('#stat-records').textContent = library.records.toLocaleString();
   $('#stat-decisions').textContent = `${Math.round(decisive / library.uniqueGames * 100)}%`;
   $('#stat-length').textContent = average.toFixed(1);
-  $('#library-summary').textContent = `${library.duplicatesRemoved.toLocaleString()} repeated records collapsed by exact move sequence.`;
+  $('#library-summary').textContent = variant === 'double-time' ? 'Bots of levels 3 to 6 play each other. The first four actions of each game are random.'
+    : `${library.duplicatesRemoved.toLocaleString()} repeated records collapsed by exact move sequence.`;
   applyFilters();
 }
 
 function bindControls() {
   $('.library-filters').addEventListener('change', applyFilters);
+  $('#library-variant').addEventListener('change', loadLibrary);
   $('#sort-games').addEventListener('change', applyFilters);
   $('#load-more').addEventListener('click', () => { shown += PAGE_SIZE; renderList(); });
   $('#replay-close').addEventListener('click', () => $('#replay-dialog').close());
@@ -65,7 +76,7 @@ function bindControls() {
   });
   $('#replay-dialog').addEventListener('close', () => { pause(); replayAnalysis.stop(); });
   $('#replay-play-here').addEventListener('click', () => {
-    sessionStorage.setItem('schness-arena-position', JSON.stringify(timeline[ply]));
+    sessionStorage.setItem('schness-arena-position', JSON.stringify({ variant: library.variant, actions: chosenActions(history.slice(0, ply)) }));
     window.location.assign('./watch.html?position=library');
   });
 }
@@ -126,7 +137,7 @@ function gameCard(game) {
     ? pairs.join(' · ') : `${pairs[0]} · +${pairs.length - 1} more`;
 
   const length = document.createElement('small');
-  length.textContent = `${game.plies} plies · ${Math.ceil(game.plies / 2)} moves${game.sources.length > 1 ? ` · seen ${game.sources.length}×` : ''}`;
+  length.textContent = `${library.variant === 'double-time' ? `${game.plies} actions` : `${game.plies} plies · ${Math.ceil(game.plies / 2)} moves`}${game.sources.length > 1 ? ` · seen ${game.sources.length}×` : ''}`;
 
   lines.append(head, matchup, length);
   button.append(mini, lines);
@@ -139,7 +150,7 @@ const finalPositions = new Map();
 /** Replayed once per game, then remembered: filtering redraws the same cards. */
 function finalPosition(game) {
   if (finalPositions.has(game.id)) return finalPositions.get(game.id);
-  let position = createInitialPosition();
+  let position = createInitialPosition(variantRules(library.variant));
   for (const encoded of game.actions) position = applyAction(position, decodeAction(encoded));
   finalPositions.set(game.id, position);
   return position;
@@ -147,7 +158,7 @@ function finalPosition(game) {
 
 function openReplay(game) {
   currentGame = game;
-  timeline = [createInitialPosition()];
+  timeline = [createInitialPosition(variantRules(library.variant))];
   history = [];
   for (const encoded of game.actions) {
     const before = timeline.at(-1);

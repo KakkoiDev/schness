@@ -3,6 +3,7 @@ import {
 } from './rules.js';
 import { actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations } from './interaction.js';
 import { movedEnough } from './drag.js';
+import { DEFAULT_VARIANT, variantRules } from './variants.js';
 import { createBoard, pieceElement, renderBoard, renderReserve } from './board-ui.js';
 
 const LESSONS = {
@@ -10,8 +11,8 @@ const LESSONS = {
   // named squares, and a move that shows which way each side travels.
   board: { title: 'The board is 4 × 4', instruction: 'Files a–d, ranks 1–4. Move your king and watch it travel up the board; Black’s comes down.', coordinates: true },
   kings: { title: 'Place the kings', instruction: 'Put your king on any highlighted home-row square. Black will place theirs, then the game continues.' },
-  deploy: { title: 'Move or deploy', instruction: 'Move your king, or pick a reserve piece and deploy it. A deployment may not immediately check Black.' },
-  capture: { title: 'Nothing is lost', instruction: 'Capture the black knight with your rook. Watch it return to Black’s reserve, ready to come back.' },
+  deploy: { title: 'Two actions every turn', instruction: 'Act twice: move your king, deploy a reserve piece, or one of each. A deployment may not check Black.' },
+  capture: { title: 'You keep what you capture', instruction: 'Capture the black knight with your rook. It joins your reserve, so your second action can deploy it.' },
 };
 
 export function initTutorial({ autoStart = false } = {}) {
@@ -33,8 +34,9 @@ export function initTutorial({ autoStart = false } = {}) {
   $('#demo-restart').addEventListener('click', () => open(lesson, false));
   worker.addEventListener('message', ({ data }) => {
     if (data.request !== request) return;
-    thinking = false;
     if (data.action) position = applyAction(position, data.action);
+    if (position.turn === BLACK && !getResult(position)) return askMachine();
+    thinking = false;
     setFeedback(getResult(position) ? 'solved' : 'ready', getResult(position) ? resultText() : 'The machine moved. Your turn.');
     render();
   });
@@ -101,11 +103,17 @@ export function initTutorial({ autoStart = false } = {}) {
     selection = null;
     render();
     if (getResult(position)) return setFeedback('solved', resultText());
+    if (position.turn === WHITE) {
+      return setFeedback('correct', lesson === 'capture' && action.type === 'move' && action.to === 5
+        ? 'Captured — the knight is yours. Deploy it, or make another move.' : 'One more action this turn.');
+    }
     thinking = true;
+    setFeedback('correct', 'Legal move. The machine is replying…');
+    askMachine();
+  }
+
+  function askMachine() {
     request += 1;
-    setFeedback('correct', lesson === 'capture' && action.type === 'move' && action.to === 5
-      ? 'Captured — the knight is back in Black’s reserve. The machine is replying…'
-      : 'Legal move. The machine is replying…');
     render();
     worker.postMessage({ position, depth: 2, repetitionAversion: true, request });
   }
@@ -207,9 +215,11 @@ function rememberTutorial() {
 }
 
 export function lessonPosition(lesson) {
-  if (lesson === 'kings') return createInitialPosition();
+  const rules = variantRules(DEFAULT_VARIANT);
+  if (lesson === 'kings') return createInitialPosition(rules);
   const board = Array(16).fill(null);
-  board[1] = occupantOf(BLACK, 'king');
+  // In the corner, the capture on b3 gives no check, so the turn goes on.
+  board[lesson === 'capture' ? 3 : 1] = occupantOf(BLACK, 'king');
   board[13] = occupantOf(WHITE, 'king');
   if (lesson === 'capture') {
     board[5] = occupantOf(BLACK, 'knight');
@@ -220,5 +230,5 @@ export function lessonPosition(lesson) {
   const banks = lesson === 'board' ? { [WHITE]: [], [BLACK]: [] }
     : lesson === 'capture' ? { [WHITE]: ['bishop', 'knight'], [BLACK]: ['rook', 'bishop'] }
       : { [WHITE]: ['rook', 'bishop', 'knight'], [BLACK]: ['rook', 'bishop', 'knight'] };
-  return createPosition({ board, banks, turn: WHITE, phase: 'play' });
+  return createPosition({ board, banks, turn: WHITE, phase: 'play', rules, research: { ...createInitialPosition(rules).research, more: 1 } });
 }

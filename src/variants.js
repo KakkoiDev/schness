@@ -1,4 +1,4 @@
-// Shared presets for research and the opt-in Bot Arena; online matchmaking stays canonical.
+// The rulesets, for research, the Bot Arena and online matches.
 export const VARIANTS = Object.freeze({
   'permanent-loss-quiet': {allowCheckingDrops:false,experiment:'permanent-loss'},
   'permanent-loss-checking': {allowCheckingDrops:true,experiment:'permanent-loss'},
@@ -44,7 +44,7 @@ export function variantRules(id) {
 
 export function description(rules) {
   switch (rules.experiment) {
-    case 'double-time': return 'Two actions every turn: move, drop, or both. White’s very first turn has only one. Giving check ends your turn at once. Captured pieces join your reserve, and drops may not give check. Win by checkmate; repeating a position a third time loses.';
+    case 'double-time': return 'Two actions every turn: move, drop, or both. White’s very first turn has only one. Giving check ends your turn at once. You keep what you capture: it joins your reserve and does not go back to its owner. Drops may not give check. Win by checkmate; repeating a position a third time loses.';
     case 'turncoat': return 'Nobody captures. After you move a piece, every enemy piece it attacks joins your side, except the king. Drops turn nothing and may not give check. Win by checkmate.';
     case 'four-in-line': return 'Get all four of your pieces, king included, into one row, column or long diagonal to win. Checkmate wins too. Captures return to their owner, and drops may not give check.';
     case 'shove': return 'Captures shove. The taken piece is pushed one step further the same way, or one more jump for a knight. Off the board it is gone for good; onto another piece it returns to its owner’s reserve. Drops may not give check.';
@@ -103,9 +103,12 @@ export function resolveVariant(choice, random = Math.random) {
   if (!VARIANT_IDS.includes(choice)) throw new Error('Unknown game variant');
   return choice;
 }
+/** What a player gets without choosing. A match link with no variant is still Classic; see `gameRoute`. */
+export const DEFAULT_VARIANT = 'double-time';
+
 export function variantSettings(search) {
   const params = new URLSearchParams(search);
-  const id = resolveVariant(params.get('variant') ?? 'canonical');
+  const id = resolveVariant(params.get('variant') ?? DEFAULT_VARIANT);
   const seed = Number(params.get('seed') ?? 0);
   if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('Invalid variant seed');
   return { id, seed, rules: variantRules(id) };

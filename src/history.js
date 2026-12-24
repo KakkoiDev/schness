@@ -1,7 +1,7 @@
 import { BLACK, WHITE, getResult, isInCheck, opponent, positionKey } from './rules.js';
 import { colorName, pieceCode, pieceName, squareName } from './notation.js';
 
-/** Turns alternate strictly, so the first ply is always White's. */
+/** Who made a Classic ply. Other rulesets may not alternate, so entries carry their `mover`. */
 export function moverOfPly(ply) {
   return ply % 2 === 1 ? WHITE : BLACK;
 }
@@ -42,6 +42,7 @@ export function actionSentence(history, position, action) {
 export function recordAction(history, position, action, next) {
   return [...history, {
     ply: history.length + 1,
+    mover: position.turn,
     action,
     notation: actionNotation(position, action, next),
     note: actionNote(history, position, action),
@@ -50,38 +51,58 @@ export function recordAction(history, position, action, next) {
   }];
 }
 
-/** One row per move number: White's ply and Black's reply. */
+/** One row per move number: everything White did in a turn, then everything Black did. */
 export function pairMoves(history) {
   const rows = [];
+  let previous = null;
   for (const entry of history) {
-    const number = rows.length + 1;
-    if ((entry.mover ?? moverOfPly(entry.ply)) === WHITE) rows.push({ number, white: entry, black: null });
-    else if (rows.length && rows[rows.length - 1].black === null) rows[rows.length - 1].black = entry;
-    else rows.push({ number, white: null, black: entry });
+    const mover = entry.mover ?? moverOfPly(entry.ply);
+    if (!rows.length || (mover === WHITE && previous !== WHITE)) rows.push({ number: rows.length + 1, [WHITE]: [], [BLACK]: [] });
+    rows.at(-1)[mover].push(entry);
+    previous = mover;
   }
   return rows;
 }
 
 export function moveCount(history) {
-  return Math.ceil(history.length / 2);
+  return pairMoves(history).length;
 }
 
 export function deploymentCount(history) {
   return history.filter((entry) => entry.action.type === 'drop').length;
 }
 
+const moveText = ({ number, white, black }) => [`${number}.`, ...[white, black]
+  .map((turn) => turn.map(({ notation }) => notation).join('/'))].filter(Boolean).join(' ');
+
 export function gameText(history) {
-  return pairMoves(history)
-    .map(({ number, white, black }) => [`${number}.`, white?.notation, black?.notation].filter(Boolean).join(' '))
-    .join('  ');
+  return pairMoves(history).map(moveText).join('  ');
+}
+
+/** A whole game to keep or send. A slash joins the actions of one turn. */
+export function gameRecord({ variant, result, history }) {
+  return [`Schness · ${variant}`, result, '', ...pairMoves(history).map(moveText), ''].join('\n');
+}
+
+/** What the last player to act captured and kept, where captures do not go back to their owner. */
+export function captureNotice(history, timeline) {
+  const mover = history.at(-1)?.mover;
+  for (let index = history.length - 1; index >= 0 && history[index].mover === mover; index -= 1) {
+    const captured = timeline[index].board[history[index].action.to]?.piece;
+    const held = (position) => position.banks[mover].filter((piece) => piece === captured).length;
+    if (captured && held(timeline[index + 1]) > held(timeline[index])) return `${colorName(mover)} took a ${captured} and keeps it.`;
+  }
+  return '';
 }
 
 /**
  * How many plies to walk back so it is the given player's turn again, taking
  * at least one ply. Against the bot that is a full turn: their reply and ours.
+ * Zero when there is none, or when hidden armies have been shown since.
  */
 export function pliesToUndo(history, timeline, player) {
   for (let taken = 1; taken <= history.length; taken += 1) {
+    if (history[history.length - taken].dealt) return 0;
     const position = timeline[timeline.length - 1 - taken];
     if (position && position.turn === player) return taken;
   }

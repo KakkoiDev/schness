@@ -189,7 +189,7 @@ test('a mate by a piece that came from the reserve says it was deployed', () => 
   const ready = createPosition({ board: deployed.board, banks: { [WHITE]: [], [BLACK]: [] } });
   const after = applyAction(ready, mate);
   assert.equal(getResult(after)?.reason, 'checkmate');
-  const history = [{ action: drop }, { action: { type: 'move', from: 1, to: 0 } }, { action: mate }];
+  const history = [{ ply: 1, action: drop }, { ply: 2, action: { type: 'move', from: 1, to: 0 } }, { ply: 3, action: mate }];
   const detail = (entries) => outcomeSummary({ position: after, history: entries, humanColor: WHITE }).detail;
   assert.match(detail(history), /The deployed rook on c4 closed off the last square\. 2 moves, 1 deployments/);
   assert.match(detail([{ action: { type: 'place-king', to: 10 } }, ...history.slice(1)]), /The rook on c4/);

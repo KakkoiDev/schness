@@ -8,10 +8,12 @@ import { movedEnough } from './drag.js';
 import { createBoard, pieceElement, renderBoard, renderReserve } from './board-ui.js';
 import { initTheme } from './theme.js';
 import { initI18n } from './i18n.js';
+import { DEFAULT_VARIANT, variantRules } from './variants.js';
 
 initTheme();
 initI18n();
 const $ = (selector) => document.querySelector(selector);
+const COLLECTIONS = { 'double-time': './data/double-time-puzzles.json', canonical: './data/puzzles.json' };
 let corpus;
 let queue = [];
 let puzzle;
@@ -28,6 +30,7 @@ let suppressClick = false;
 let nextTimer;
 
 document.querySelectorAll('[name="puzzle-level"]').forEach((input) => input.addEventListener('change', changeLevels));
+$('#puzzle-variant').addEventListener('change', () => { savePreferences(); load(); });
 $('#puzzle-hide-depth').addEventListener('change', () => { savePreferences(); renderPrompt(); });
 $('#puzzle-auto-next').addEventListener('change', savePreferences);
 $('#puzzle-next').addEventListener('click', nextPuzzle);
@@ -40,9 +43,13 @@ load();
 
 async function load() {
   try {
-    const response = await fetch('./data/puzzles.json');
+    const variant = $('#puzzle-variant').value;
+    const response = await fetch(COLLECTIONS[variant]);
     if (!response.ok) throw new Error(`Puzzle collection unavailable (${response.status})`);
-    corpus = await response.json();
+    const loaded = await response.json();
+    if (variant !== $('#puzzle-variant').value) return;
+    corpus = { ...loaded, variant };
+    for (const input of document.querySelectorAll('[name="puzzle-level"]')) input.closest('label').hidden = !corpus.counts[input.value];
     resetQueue();
   } catch (error) {
     $('#puzzle-prompt').textContent = 'Puzzles are still being generated';
@@ -68,7 +75,7 @@ function nextPuzzle() {
   clearTimeout(nextTimer);
   if (!queue.length) return resetQueue();
   puzzle = queue.pop();
-  position = decodePuzzlePosition(puzzle.position);
+  position = decodePuzzlePosition(puzzle.position, variantRules(corpus.variant));
   attacker = position.turn;
   selection = null;
   chosenLine = null;
@@ -112,7 +119,7 @@ function tryAction(action) {
   let expected = chosenLine && decodeAction(chosenLine[lineIndex]);
   if (expected && actionKey(expected) !== actionKey(action)) {
     // The archive keeps one line per first move; any other move that still mates in time is as good.
-    const line = lineThrough(position, action, puzzle.mate - lineIndex / 2);
+    const line = lineThrough(position, action, puzzle.mate - history.filter(({ mover }) => mover === attacker).length);
     if (line) {
       chosenLine = [...chosenLine.slice(0, lineIndex), ...line.map(encodeAction)];
       expected = action;
@@ -127,6 +134,7 @@ function tryAction(action) {
   }
   apply(action);
   if (getResult(position)) return complete();
+  if (position.turn === attacker) return feedback('correct', 'Correct. One more action this turn.');
   feedback('correct', 'Correct. The opponent replies…');
   replyTimer = setTimeout(playReply, 550);
 }
@@ -134,7 +142,8 @@ function tryAction(action) {
 function playReply() {
   if (!chosenLine || lineIndex >= chosenLine.length) return;
   apply(decodeAction(chosenLine[lineIndex]));
-  feedback('correct', $('#puzzle-hide-depth').checked ? 'The defense moved. Keep calculating.' : `The defense moved. Continue the mate in ${puzzle.mate}.`);
+  if (position.turn !== attacker) { replyTimer = setTimeout(playReply, 550); return; }
+  feedback('correct', $('#puzzle-hide-depth').checked ? 'The defense moved. Keep calculating.' : `The defense moved. Continue the ${mateText()}.`);
 }
 
 function apply(action) {
@@ -148,7 +157,7 @@ function apply(action) {
 
 function complete() {
   finished = true;
-  feedback('solved', `Checkmate — mate in ${puzzle.mate} solved.${$('#puzzle-auto-next').checked ? ' Next puzzle coming…' : ''}`);
+  feedback('solved', `Checkmate — ${mateText()} solved.${$('#puzzle-auto-next').checked ? ' Next puzzle coming…' : ''}`);
   render();
   if ($('#puzzle-auto-next').checked) nextTimer = setTimeout(nextPuzzle, 1200);
 }
@@ -206,11 +215,16 @@ function feedback(state, message) {
 
 function renderPrompt() {
   if (!puzzle) return;
-  $('#puzzle-prompt').textContent = `${attacker === WHITE ? 'White' : 'Black'} to move · ${$('#puzzle-hide-depth').checked ? 'find the fastest mate' : `mate in ${puzzle.mate}`}`;
+  $('#puzzle-prompt').textContent = `${attacker === WHITE ? 'White' : 'Black'} to move · ${$('#puzzle-hide-depth').checked ? 'find the fastest mate' : mateText()}`;
+}
+
+/** Classic counts the solver's moves. Double time counts their actions, two to a turn. */
+function mateText() {
+  return `mate in ${puzzle.mate}${corpus.variant === 'double-time' ? puzzle.mate === 1 ? ' action' : ' actions' : ''}`;
 }
 
 function selectedLevels() {
-  return [...document.querySelectorAll('[name="puzzle-level"]:checked')].map((input) => Number(input.value));
+  return [...document.querySelectorAll('[name="puzzle-level"]:checked')].map((input) => Number(input.value)).filter((level) => !corpus || corpus.counts[level]);
 }
 
 function changeLevels(event) {
@@ -230,6 +244,7 @@ function loadPreferences() {
       const levels = normalizePuzzleLevels(saved.levels);
       document.querySelectorAll('[name="puzzle-level"]').forEach((input) => { input.checked = levels.includes(Number(input.value)); });
     }
+    $('#puzzle-variant').value = COLLECTIONS[saved?.variant] ? saved.variant : DEFAULT_VARIANT;
     $('#puzzle-hide-depth').checked = saved?.hideDepth === true;
     $('#puzzle-auto-next').checked = saved?.autoNext === true;
   } catch { /* Invalid local preferences fall back to the visible defaults. */ }
@@ -238,7 +253,8 @@ function loadPreferences() {
 function savePreferences() {
   try {
     localStorage.setItem('schness-puzzle-settings', JSON.stringify({
-      levels: selectedLevels(), hideDepth: $('#puzzle-hide-depth').checked, autoNext: $('#puzzle-auto-next').checked,
+      variant: $('#puzzle-variant').value,
+      levels: [...document.querySelectorAll('[name="puzzle-level"]:checked')].map((input) => Number(input.value)), hideDepth: $('#puzzle-hide-depth').checked, autoNext: $('#puzzle-auto-next').checked,
     }));
   } catch { /* The puzzle remains fully usable when storage is unavailable. */ }
 }

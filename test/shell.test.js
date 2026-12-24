@@ -94,7 +94,7 @@ test('checkmate puzzles are filtered, randomized, and played from verified data'
   for (const level of [1, 2, 3, 4]) assert.match(page, new RegExp(`name="puzzle-level" value="${level}"`));
   assert.match(page, /id="puzzle-hide-depth"/);
   assert.match(page, /id="puzzle-auto-next"/);
-  assert.match(ui, /fetch\('\.\/data\/puzzles\.json'\)/);
+  assert.match(ui, /canonical: '\.\/data\/puzzles\.json'/);
   assert.match(ui, /crypto\.getRandomValues/);
   assert.match(ui, /puzzle\.solutions\.find/);
   assert.match(ui, /beginBoardDrag/);
@@ -507,7 +507,7 @@ test('lobby and game are separate documents with rules and home navigation', asy
   assert.match(html, /Schness in four rules/);
   assert.equal([...html.matchAll(/<li><strong>/g)].length, 4);
   assert.doesNotMatch(html, /Two things that trip people up/);
-  assert.match(html, /A deployed piece may not immediately check the opposing king/);
+  assert.match(html, /A deployed piece may not give check/);
   assert.match(html, /class="rules-confirm btn"[^>]*>Start playing</);
   // The dialog says where it lives, so closing it is not a one-way door.
   assert.match(html, /You can reopen this from <strong>Rules<\/strong> in the header/);

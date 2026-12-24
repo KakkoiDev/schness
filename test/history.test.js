@@ -105,7 +105,7 @@ test('check and mate are marked in notation', () => {
 
 test('moves pair by number and render as game text', () => {
   const { history } = replay(OPENING);
-  assert.deepEqual(pairMoves(history).map((row) => [row.number, row.white.notation, row.black.notation]), [
+  assert.deepEqual(pairMoves(history).map((row) => [row.number, row.white[0].notation, row.black[0].notation]), [
     [1, '@Kb1', '@Kb4'],
     [2, '@Rc2', '@Nb3'],
   ]);
@@ -118,7 +118,7 @@ test('a half-finished move number leaves Black empty', () => {
   const { history } = replay(OPENING.slice(0, 3));
   const rows = pairMoves(history);
   assert.equal(rows.length, 2);
-  assert.equal(rows[1].black, null);
+  assert.deepEqual(rows[1].black, []);
   assert.equal(moveCount(history), 2);
 });
 

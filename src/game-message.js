@@ -64,6 +64,13 @@ export function outcomeSummary({
     };
   }
   const result = getResult(position);
+  if (result?.type === 'win' && WIN_COPY[result.reason]) {
+    const mine = result.winner === humanColor;
+    return {
+      ...WIN_COPY[result.reason], tone: mine ? 'win' : 'neutral',
+      headline: mine ? 'You win' : `${colorName(result.winner)} wins`,
+    };
+  }
   if (result?.type === 'win') {
     return result.winner === humanColor
       ? winSummary(position, history)
@@ -76,8 +83,20 @@ export function outcomeSummary({
       detail: 'The same position came up three times, so the game is drawn.',
     };
   }
+  if (result?.reason === 'setup-blocked') {
+    return {
+      eyebrow: 'Draw', headline: 'Setup blocked', tone: 'neutral',
+      detail: 'A piece had nowhere to go during setup, so the game is drawn.',
+    };
+  }
   return null;
 }
+
+/** Wins that are not checkmate. */
+export const WIN_COPY = Object.freeze({
+  'four-in-line': { eyebrow: 'Four in line', detail: 'All four pieces stood in one line.' },
+  repetition: { eyebrow: 'Repetition', detail: 'In Double time, whoever repeats a position a third time loses.' },
+});
 
 /**
  * The action the losing side could have played instead. Runs once, when the
@@ -111,17 +130,15 @@ function winSummary(position, history) {
 
 function lossSummary(position, timeline, history, humanColor) {
   const king = kingSquare(position, humanColor);
+  const lost = { eyebrow: 'Checkmate', headline: `${colorName(opponent(humanColor))} wins`, tone: 'neutral' };
   const where = king === null ? '' : ` on ${squareName(king)}`;
+  // Two actions deliver a Double time mate, and the search for a missed defence looks one ahead.
+  if (position.rules?.experiment === 'double-time') return { ...lost, detail: `Your king ran out of squares${where}.` };
   const missed = missedDefence(timeline, history, humanColor);
   const advice = missed
     ? ` ${describeDefence(missed, timeline[history.length - 2])} would have blocked it.`
     : ' Nothing on the board or in your reserve could have stopped it.';
-  return {
-    eyebrow: 'Checkmate',
-    headline: `${colorName(opponent(humanColor))} wins`,
-    tone: 'neutral',
-    detail: `Your king ran out of squares${where}.${advice}`,
-  };
+  return { ...lost, detail: `Your king ran out of squares${where}.${advice}` };
 }
 
 function stalemateSummary(position) {

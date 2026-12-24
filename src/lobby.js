@@ -3,6 +3,9 @@ import { clockMode, setClockMode } from './settings.js';
 import { initTheme } from './theme.js';
 import { initLobbyBoard } from './lobby-board.js';
 import { initI18n } from './i18n.js';
+import { variantOptions, variantResults } from './variant-picker.js';
+import { variantHref } from './variant-catalog.js';
+import { DEFAULT_VARIANT, description, variantRules } from './variants.js';
 
 initTheme();
 initI18n();
@@ -17,6 +20,16 @@ const installButton = document.querySelector('#install');
 let installPrompt = null;
 
 const onlineSetup = document.querySelector('#online-setup');
+const onlineVariant = document.querySelector('#online-variant');
+onlineVariant.append(...variantOptions());
+const invited = new URLSearchParams(location.search).get('variant');
+onlineVariant.value = variantRules(invited) ? invited : DEFAULT_VARIANT;
+onlineVariant.addEventListener('change', showOnlineVariant);
+showOnlineVariant();
+function showOnlineVariant() {
+  document.querySelector('#online-variant-rules').textContent = description(variantRules(onlineVariant.value));
+  document.querySelector('#online-variant-results').replaceChildren(variantResults(onlineVariant.value));
+}
 onlineButton.addEventListener('click', () => openOnlineSetup());
 /*
  * Online is a destination in the nav on every page, but the thing it opens is
@@ -44,7 +57,7 @@ document.querySelector('#online-setup-close').addEventListener('click', () => on
 document.querySelector('#online-setup-form').addEventListener('submit', (event) => {
   event.preventDefault();
   setClockMode(new FormData(event.currentTarget).get('clock') || 'untimed');
-  window.location.assign(gameUrl(window.location.href, 'online'));
+  window.location.assign(gameUrl(window.location.href, 'online', undefined, onlineVariant.value));
 });
 // Chrome offers installation through a menu most people never open. Taking
 // the event lets the lobby offer it in place; the button exists only while
@@ -90,7 +103,7 @@ function openShortcut() {
   if (!intent) return;
   if (intent === 'online' && !navigator.onLine) return;
   // replace, so Back leaves the app rather than bouncing off the shortcut.
-  window.location.replace(gameUrl(window.location.href, intent));
+  window.location.replace(intent === 'bot' ? variantHref(DEFAULT_VARIANT) : gameUrl(window.location.href, intent, undefined, DEFAULT_VARIANT));
 }
 
 function updateOnlineAvailability() {

@@ -35,6 +35,7 @@
       <div><strong id="stat-length">—</strong><span>average plies</span></div>
     </section>
     <form class="library-filters" aria-label="Filter games">
+      <label>Game variant <select id="library-variant" class="select"><option value="double-time">Double time</option><option value="canonical">Classic Schness</option></select></label>
       <label>White <select id="filter-white" class="select"><option value="">Any AI</option></select></label>
       <label>Black <select id="filter-black" class="select"><option value="">Any AI</option></select></label>
       <label>Result <select id="filter-result" class="select"><option value="">Any result</option><option value="w">White won</option><option value="b">Black won</option><option value="r">Threefold draw</option><option value="p">Ply-limit draw</option><option value="s">Stalemate</option></select></label>
@@ -66,7 +67,7 @@
     <dialog id="rules-dialog" class="rules-dialog is-full" aria-labelledby="rules-title">
     <div class="dialog-head">
       <div>
-        <p class="eyebrow">How to play</p>
+        <p class="eyebrow">How to play · Double time</p>
         <h2 id="rules-title">Schness in four rules</h2>
       </div>
       <form method="dialog"><button class="dialog-close btn" type="submit" aria-label="Close rules" data-variant="ghost">✕</button></form>
@@ -75,8 +76,8 @@
       <div class="rules-stepper" hidden><ol class="rules-progress"><li data-step="1"></li><li data-step="2"></li><li data-step="3"></li><li data-step="4"></li></ol><p class="rules-step-count" id="rules-step-count" role="status" aria-live="polite">Rule 1 of 4</p></div><ol class="rules-list">
         <li><strong>The board is 4 × 4</strong><span>Files a–d, ranks 1–4. White moves up the board, Black moves down.</span><button class="rule-demo-trigger btn" type="button" data-lesson="board" aria-controls="rules-demo" aria-label="Try the board" data-variant="ghost"><span>Try it →</span></button></li>
         <li><strong>Kings go down first</strong><span>White places their king anywhere on rank 1, then Black places theirs on rank 4. Play begins with White.</span><button class="rule-demo-trigger btn" type="button" data-lesson="kings" aria-controls="rules-demo" aria-label="Try placing the kings" data-variant="ghost"><span>Try it →</span></button></li>
-        <li><strong>Move or deploy</strong><span>On your turn, either move a piece on the board by normal chess rules, or take a piece from your reserve and place it on any empty square. A deployed piece may not immediately check the opposing king.</span><button class="rule-demo-trigger btn" type="button" data-lesson="deploy" aria-controls="rules-demo" aria-label="Try moving or deploying" data-variant="ghost"><span>Try it →</span></button></li>
-        <li><strong>Captures come back</strong><span>Capturing does not remove a piece. It goes to the reserve of the player who owned it, ready to be deployed again, so material never leaves the game. Win by checkmate.</span><button class="rule-demo-trigger btn" type="button" data-lesson="capture" aria-controls="rules-demo" aria-label="Try capturing a piece" data-variant="ghost"><span>Try it →</span></button></li>
+        <li><strong>Two actions every turn</strong><span>Move a piece as in chess, or deploy one from your reserve to any empty square. White’s first turn has one action. Giving check ends your turn. A deployed piece may not give check.</span><button class="rule-demo-trigger btn" type="button" data-lesson="deploy" aria-controls="rules-demo" aria-label="Try moving or deploying" data-variant="ghost"><span>Try it →</span></button></li>
+        <li><strong>You keep what you capture</strong><span>A captured piece changes sides. It joins your reserve, ready to be deployed as your own. Win by checkmate. Whoever repeats a position a third time loses.</span><button class="rule-demo-trigger btn" type="button" data-lesson="capture" aria-controls="rules-demo" aria-label="Try capturing a piece" data-variant="ghost"><span>Try it →</span></button></li>
       </ol>
       <div class="rules-practice">    <section id="rules-demo" class="rules-demo" aria-labelledby="demo-title" hidden>
       <div class="demo-heading"><div><p class="eyebrow">Playable rule</p><h2 id="demo-title">Place the kings</h2></div><button id="demo-close" hidden class="text-button btn" type="button" data-variant="ghost">Close</button></div>

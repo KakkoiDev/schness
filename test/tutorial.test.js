@@ -18,12 +18,14 @@ test('king tutorial marks every legal home-row square like the real game', () =>
   assert.deepEqual([...placements], [12, 13, 14, 15]);
 });
 
-test('the capture tutorial demonstrates a piece returning to its owner', () => {
+test('the capture tutorial gives the piece to its captor, with an action left to deploy it', () => {
   const position = lessonPosition('capture');
   const capture = legalActions(position).find((action) => action.type === 'move' && action.from === 9 && action.to === 5);
   assert.ok(capture);
   const after = applyAction(position, capture);
-  assert.ok(after.banks[BLACK].includes('knight'));
+  assert.ok(after.banks[WHITE].includes('knight'));
+  assert.equal(after.turn, WHITE);
+  assert.ok(legalActions(after).some((action) => action.type === 'drop' && action.piece === 'knight'));
   assert.equal(after.board[5].owner, WHITE);
   assert.equal(after.board[5].piece, 'rook');
 });

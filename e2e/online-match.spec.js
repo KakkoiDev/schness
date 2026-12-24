@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
  * Whole online matches between two tabs of one browser, over BroadcastChannel.
  * Relays are blocked so the only route is the one this file controls.
  */
-async function pair(browser, baseURL, { clock = null } = {}) {
+async function pair(browser, baseURL, { clock = null, variant = '' } = {}) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   await context.addInitScript(() => { window.WebSocket = class { constructor() { throw new Error('no relays'); } }; });
   if (clock) await context.addInitScript((mode) => localStorage.setItem('schness-clock', mode), clock);
@@ -15,7 +15,7 @@ async function pair(browser, baseURL, { clock = null } = {}) {
     expect(body).toContain('window.peer');
     await route.fulfill({ response, body });
   });
-  const url = new URL(`/game.html?game=${crypto.randomUUID()}&mode=online`, baseURL).href;
+  const url = new URL(`/game.html?game=${crypto.randomUUID()}&mode=online${variant && `&variant=${variant}`}`, baseURL).href;
   const pages = [await context.newPage(), await context.newPage()];
   for (const page of pages) await page.goto(url);
   for (const page of pages) await expect(page.locator('#board')).toBeVisible({ timeout: 20_000 });
@@ -283,5 +283,85 @@ test('running out of time ends the match once, the same way on both screens', as
   await click(match.white, '#human-bank .bank-piece');
   await expect(match.white.locator('#board .square.target')).toHaveCount(0);
   await expect(match.black.locator('#board .piece-white')).toHaveCount(1);
+  await match.context.close();
+});
+
+test('Double time gives each player two actions online, and one increment for the turn', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL, { clock: '3+2', variant: 'double-time' });
+  for (const page of [match.white, match.black]) await expect(page.locator('#match-rules')).toContainText('Two actions every turn');
+  await placeKings(match);
+  await deploy(match.white);
+  await expect(match.black.locator('#turn-detail')).toHaveText('First of two actions');
+  const seconds = async () => {
+    const [minutes, rest] = (await match.black.locator('#human-clock').textContent()).split(':').map(Number);
+    return minutes * 60 + rest;
+  };
+  const before = await seconds();
+  await deploy(match.black);
+  await expect(match.black.locator('#turn-detail')).toHaveText('Last action this turn');
+  expect(await seconds()).toBeLessThanOrEqual(before);
+  await expect(match.white.locator('#turn-title')).toHaveText('Opponent’s turn');
+  await deploy(match.black);
+  await expect(match.white.locator('#board .piece-black')).toHaveCount(3);
+  await expect(match.white.locator('#turn-title')).toHaveText(/Your turn|CHECK/);
+  await click(match.black, '#undo');
+  await expect(match.white.locator('.chat-event button', { hasText: 'Allow' })).toHaveCount(1);
+  await match.white.evaluate(() => [...document.querySelectorAll('.chat-event button')].find((button) => button.textContent === 'Allow').click());
+  for (const page of [match.white, match.black]) await expect(page.locator('#board .piece-black')).toHaveCount(2);
+  await expect(match.black.locator('#turn-detail')).toHaveText('Last action this turn');
+  await match.context.close();
+});
+
+test('hidden armies are the same on both screens, and a reload rejoins them', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL, { variant: 'hidden-quiet' });
+  await click(match.white, '#board .square.placement');
+  await expect(match.black.locator('#board .square.placement')).toHaveCount(4);
+  await click(match.black, '#board .square.placement');
+  const armies = (page) => page.locator('#board .square').evaluateAll((squares) => squares
+    .map((square) => `${square.dataset.square}:${square.getAttribute('aria-label')}`).filter((name) => !name.includes('Empty')).sort());
+  for (const page of [match.white, match.black]) await expect(page.locator('#board .piece')).toHaveCount(8);
+  expect(await armies(match.white)).toEqual(await armies(match.black));
+  const before = await armies(match.white);
+  await match.black.reload();
+  await expect(match.black.locator('#board .piece')).toHaveCount(8, { timeout: 30_000 });
+  await expect(match.white.locator('#card-reconnect')).toBeHidden({ timeout: 30_000 });
+  expect(await armies(match.black)).toEqual(before);
+  await match.context.close();
+});
+
+test('armies are set up by hand online', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL, { variant: 'setup-white-quiet' });
+  await placeKings(match);
+  await expect(match.white.locator('#turn-title')).toHaveText('Set up your army');
+  await deploy(match.white);
+  await expect(match.black.locator('#board .piece-white')).toHaveCount(2);
+  await deploy(match.black);
+  await expect(match.white.locator('#board .piece-black')).toHaveCount(2);
+  await match.context.close();
+});
+
+test('Double time says who keeps a captured rook, at the moment it is captured', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL, { variant: 'double-time' });
+  const { white, black } = match;
+  const at = (name) => `#board [data-square="${(4 - Number(name[1])) * 4 + 'abcd'.indexOf(name[0])}"]`;
+  const play = async (page, other, ...squares) => {
+    if (squares.length === 1) await click(page, '#human-bank .bank-piece');
+    for (const square of squares) await click(page, at(square));
+    await expect(other.locator(`${at(squares.at(-1))} .piece`)).toHaveCount(1);
+  };
+  await click(white, at('b1'));
+  await expect(black.locator('#board .square.placement')).toHaveCount(4);
+  await click(black, at('b4'));
+  await expect(white.locator('#board .piece-black')).toHaveCount(1);
+  await play(white, black, 'd2');
+  await play(black, white, 'd4');
+  await play(black, white, 'd4', 'd2');
+  await expect(white.locator('#turn-detail')).toHaveText('Black took a rook and keeps it.');
+  await expect(black.locator('#human-bank .bank-piece')).toHaveCount(3);
+  await expect(white.locator('#human-bank .bank-piece')).toHaveCount(2);
+  await play(white, black, 'b1', 'c1');
+  await play(white, black, 'c1', 'd2');
+  await expect(black.locator('#turn-detail')).toHaveText('White took a rook and keeps it.');
+  await expect(white.locator('#human-bank .bank-piece')).toHaveCount(3);
   await match.context.close();
 });

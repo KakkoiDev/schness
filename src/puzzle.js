@@ -1,5 +1,5 @@
 import {
-  BLACK, WHITE, applyLegalAction, createPosition, getResultUnchecked, legalActionsUnchecked, positionKey,
+  BLACK, WHITE, applyLegalAction, banksCaptures, createInitialPosition, createPosition, getResultUnchecked, legalActionsUnchecked, positionKey,
 } from './rules.js';
 
 const OCCUPANTS = [
@@ -56,26 +56,33 @@ export function lineThrough(position, action, moves) {
 }
 
 export function encodePuzzlePosition(position) {
+  const code = (owner, piece) => OCCUPANTS.findIndex((item) => item?.[0] === owner && item?.[1] === piece);
   return {
-    b: position.board.map((occupant) => OCCUPANTS.findIndex((item) => item?.[0] === occupant?.owner && item?.[1] === occupant?.piece)),
+    b: position.board.map((occupant) => code(occupant?.owner, occupant?.piece)),
     t: position.turn === WHITE ? 'w' : 'b',
+    // Where captures change sides, the board does not say who holds the rest.
+    ...(banksCaptures(position.rules) ? { r: [WHITE, BLACK].flatMap((owner) => position.banks[owner].map((piece) => code(owner, piece))) } : {}),
   };
 }
 
-export function decodePuzzlePosition(encoded) {
+/** Repetition history starts fresh, and in Double time so does the turn: both actions are left. */
+export function decodePuzzlePosition(encoded, rules) {
   const board = encoded.b.map((code) => {
     const item = OCCUPANTS[code];
     return item ? { owner: item[0], piece: item[1] } : null;
   });
   const banks = { [WHITE]: [], [BLACK]: [] };
-  for (const owner of [WHITE, BLACK]) {
+  if (encoded.r) for (const [owner, piece] of encoded.r.map((code) => OCCUPANTS[code])) banks[owner].push(piece);
+  else for (const owner of [WHITE, BLACK]) {
     for (const piece of ['rook', 'bishop', 'knight']) {
       if (!board.some((occupant) => occupant?.owner === owner && occupant.piece === piece)) banks[owner].push(piece);
     }
   }
   const turn = encoded.t === 'b' ? BLACK : WHITE;
-  const base = createPosition({ board, banks, turn, phase: 'play' });
-  return createPosition({ board, banks, turn, phase: 'play', repetitions: { [positionKey(base)]: 1 } });
+  const { research } = createInitialPosition(rules);
+  if ('more' in research) research.more = 1;
+  const base = createPosition({ board, banks, turn, phase: 'play', rules, research });
+  return createPosition({ board, banks, turn, phase: 'play', rules, research, repetitions: { [positionKey(base)]: 1 } });
 }
 
 /** True only if mate survives every legal defense. */

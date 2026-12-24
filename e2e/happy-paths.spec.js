@@ -1,4 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import { decodeAction } from '../src/library.js';
+import { actionKey } from '../src/rules.js';
 import { closeRules, openLesson } from './rules-dialog.js';
 
 const GAME_ID = '00000000-0000-4000-8000-000000000001';
@@ -23,7 +26,7 @@ test('lobby settings, language, theme, rules and online invitation', async ({ pa
   await expect(page.getByRole('dialog', { name: /Schness in four rules/ })).toBeVisible();
   await closeRules(page);
   await page.getByRole('button', { name: /Create an online game/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Choose a time control' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Set up your match' })).toBeVisible();
   await page.locator('#online-setup label:has(input[value="3+2"])').click();
   await expect(page.locator('#online-setup input[value="3+2"]')).toBeChecked();
   await page.getByRole('button', { name: 'Create invitation link' }).click();
@@ -52,16 +55,19 @@ test('the homepage opens the arena with visible training controls', async ({ pag
   await expect(page.locator('#watch-analysis-bar')).toBeVisible({ timeout: 20_000 });
 });
 
+/** The opening of Double time library game 1: White's king on b1 is in check. */
+async function handOverCheck(page) {
+  const { games } = JSON.parse(await readFile(new URL('../data/double-time-games.json', import.meta.url), 'utf8'));
+  await page.addInitScript((actions) => sessionStorage.setItem('schness-arena-position', JSON.stringify({ variant: 'double-time', actions })),
+    games.find(({ id }) => id === 1).actions.slice(0, 9).map((action) => actionKey(decodeAction(action))));
+}
+
 test('training warns the defender of forced mate before they move', async ({ page }) => {
   await page.goto('/');
-  await page.evaluate(() => sessionStorage.setItem('schness-arena-position', JSON.stringify({
-    turn: 'black', board: [
-      { owner: 'black', piece: 'rook' }, { owner: 'black', piece: 'king' }, null, null,
-      { owner: 'black', piece: 'knight' }, null, { owner: 'white', piece: 'rook' }, { owner: 'white', piece: 'bishop' },
-      null, { owner: 'white', piece: 'king' }, { owner: 'black', piece: 'bishop' }, null,
-      null, null, { owner: 'white', piece: 'knight' }, null,
-    ],
-  })));
+  // Archived game 20, with Black to move and no way out.
+  const { games } = JSON.parse(await readFile(new URL('../data/games.json', import.meta.url), 'utf8'));
+  await page.evaluate((actions) => sessionStorage.setItem('schness-arena-position', JSON.stringify({ variant: 'canonical', actions })),
+    games.find(({ id }) => id === 20).actions.slice(0, 21).map((action) => actionKey(decodeAction(action))));
   await page.goto('/watch.html?position=library');
   await page.locator('#human-side').selectOption('black');
   await page.locator('#watch-training summary').click();
@@ -199,7 +205,7 @@ test('checked king has a visible labeled warning on the real game board', async 
   expect(await square.evaluate((element) => getComputedStyle(element).boxShadow)).not.toBe('none');
   // The checkerboard rule has higher specificity on dark squares. Check both
   // colors: the original test only sampled a light square and missed the bug.
-  const darkSquare = page.locator('#board .square[data-square="14"]');
+  const darkSquare = page.locator('#board .square[data-square="13"]');
   await darkSquare.evaluate((element) => element.classList.add('in-check'));
   for (const theme of ['light', 'dark']) {
     await page.locator('html').evaluate((element, value) => { element.dataset.theme = value; }, theme);
@@ -239,16 +245,10 @@ async function installColorProbe(page) {
 
 test('a real checked position highlights its king in Bot Arena, not just the status', async ({ page }) => {
   await installColorProbe(page);
-  await page.addInitScript(() => {
-    const board = Array(16).fill(null);
-    board[0] = { owner: 'black', piece: 'king' };
-    board[10] = { owner: 'black', piece: 'rook' };
-    board[14] = { owner: 'white', piece: 'king' };
-    sessionStorage.setItem('schness-arena-position', JSON.stringify({ board, turn: 'white' }));
-  });
+  await handOverCheck(page);
   await page.goto('/watch.html?position=library');
   await expect(page.locator('#watch-status')).toContainText('CHECK');
-  const king = page.locator('#watch-board .square[data-square="14"]');
+  const king = page.locator('#watch-board .square[data-square="13"]');
   await expect(king).toHaveClass(/in-check/);
   await expect(king).toHaveAttribute('aria-label', /white king/);
   for (const theme of ['light', 'dark']) {
@@ -287,6 +287,11 @@ test('Bot Arena plays, reviews, edits and never scrolls the page for history', a
 test('game library filters and replays the full shared position with both reserves', async ({ page }) => {
   await page.goto('/library.html');
   await expect(page.locator('.library-game').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#library-variant')).toHaveValue('double-time');
+  await expect(page.locator('#filter-count')).toHaveText('638 unique games');
+  await expect(page.locator('#filter-version')).toBeHidden();
+  await page.locator('#library-variant').selectOption('canonical');
+  await expect(page.locator('#filter-count')).toHaveText('1,099 unique games');
   await page.locator('#filter-version').selectOption('Sharp v2');
   await expect(page.locator('#filter-count')).toContainText('unique');
   await page.locator('.library-game').first().click();
@@ -300,7 +305,19 @@ test('game library filters and replays the full shared position with both reserv
   await expect(page.locator('#replay-play-here')).toBeEnabled();
   await page.locator('#replay-play-here').click();
   await expect(page).toHaveURL(/watch\.html\?position=library/);
-  await expect(page.locator('#watch-board[data-schness-board="true"]')).toBeVisible();
+  await expect(page.locator('#watch-board .piece')).toHaveCount(2);
+  await expect(page.locator('#game-variant')).toHaveValue('canonical');
+});
+
+test('a Double time library game continues in the arena under its own rules', async ({ page }) => {
+  await page.goto('/library.html');
+  await page.locator('.library-game').first().click();
+  for (let step = 0; step < 4; step += 1) await page.locator('#replay-next').click();
+  await expect(page.locator('#replay-status')).toContainText('Ply 4');
+  const pieces = await page.locator('#replay-board .piece').count();
+  await page.locator('#replay-play-here').click();
+  await expect(page.locator('#game-variant')).toHaveValue('double-time');
+  await expect(page.locator('#watch-board .piece')).toHaveCount(pieces);
 });
 
 test('a finished archived mate says CHECKMATE on the king square, never just CHECK', async ({ page }) => {
@@ -320,10 +337,8 @@ test('puzzle mix, hidden depth, solution and next puzzle stay playable on mobile
   await page.goto('/puzzles.html');
   const board = page.locator('#puzzle-board[data-schness-board="true"]');
   await expect(board).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('#puzzle-top-reserve > *')).toHaveCount(3);
-  await expect(page.locator('#puzzle-bottom-reserve > *')).toHaveCount(3);
   await page.getByLabel('Mate 3').uncheck();
-  await page.getByLabel('Mate 4').uncheck();
+  await expect(page.getByLabel('Mate 4')).toBeHidden();
   await page.getByLabel('Hide mate depth').check();
   await expect(page.locator('#puzzle-prompt')).toContainText('find the fastest mate');
   await page.getByRole('button', { name: 'Solution' }).click();
@@ -369,11 +384,18 @@ test('the home page is already a game, and the arena inherits the position', asy
   await page.locator('#lobby-board .square.placement').first().click();
   // Black answers with its own king, from the same worker the match page runs.
   await expect(page.locator('#lobby-board .piece')).toHaveCount(2, { timeout: 15_000 });
-  await expect(page.locator('#lobby-status')).toHaveText('Your move.');
+  await expect(page.locator('#lobby-status')).toHaveText('Your first turn has one action.');
+  // Black's first turn has two actions, and the bot takes both before White is asked again.
+  await page.locator('#lobby-white-reserve button').first().click();
+  await page.locator('#lobby-board .square.target').first().click();
+  await expect(page.locator('#lobby-white-reserve button').first()).toBeEnabled({ timeout: 15_000 });
+  await expect(page.locator('#lobby-status')).toHaveText(/^(Your turn: two actions|Black took)/);
+  const shown = await page.locator('#lobby-board .piece').count();
   // "Take this position further" has to be true, not a slogan.
   await page.locator('#bot-arena').click();
   await expect(page).toHaveURL(/watch\.html\?position=library/);
-  await expect(page.locator('#watch-board .piece')).toHaveCount(2);
+  await expect(page.locator('#watch-board .piece')).toHaveCount(shown);
+  await expect(page.locator('#game-variant')).toHaveValue('double-time');
 });
 
 test('the rules never open themselves, even on a first visit', async ({ page }) => {
@@ -521,15 +543,9 @@ test('library cards lead with a colour and a position, and can be sorted', async
 test('check and checkmate are in Japanese on the Japanese site', async ({ page }) => {
   await installColorProbe(page);
   await page.addInitScript(() => localStorage.setItem('schness-language', 'ja'));
-  await page.addInitScript(() => {
-    const board = Array(16).fill(null);
-    board[0] = { owner: 'black', piece: 'king' };
-    board[10] = { owner: 'black', piece: 'rook' };
-    board[14] = { owner: 'white', piece: 'king' };
-    sessionStorage.setItem('schness-arena-position', JSON.stringify({ board, turn: 'white' }));
-  });
+  await handOverCheck(page);
   await page.goto('/watch.html?position=library');
-  const king = page.locator('#watch-board .square[data-square="14"]');
+  const king = page.locator('#watch-board .square[data-square="13"]');
   await expect(king).toHaveClass(/in-check/);
   // The word was `content: "CHECK"` in the stylesheet, where i18n cannot reach
   // it, so this board said CHECK to a Japanese player.

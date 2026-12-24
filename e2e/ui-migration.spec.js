@@ -92,7 +92,7 @@ test('Rules is available everywhere with an interactive board inside the modal',
     await expect(page.locator('#rules-dialog #demo-board .piece')).toHaveCount(2);
     await expect(page.locator('#rules-demo')).toHaveAttribute('data-coordinates', 'true');
     for (const [lesson, heading] of [['board', 'The board is 4 × 4'], ['kings', 'Kings go down first'],
-      ['deploy', 'Move or deploy'], ['capture', 'Captures come back']]) {
+      ['deploy', 'Two actions every turn'], ['capture', 'You keep what you capture']]) {
       await expect(page.locator('.rules-list li').filter({ has: page.locator(`[data-lesson="${lesson}"]`) })).toContainText(heading);
     }
     await openLesson(page, 'kings');

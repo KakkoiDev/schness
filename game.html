@@ -9,7 +9,7 @@
   <meta name="description" content="Play a match of Schness — compact chess on a 4×4 board.">
   <title>Game · Schness</title>
   <meta property="og:title" content="A game of Schness is waiting for you">
-  <meta property="og:description" content="Open the link to take the board. Compact chess on 4×4 — every captured piece comes back.">
+  <meta property="og:description" content="Open the link to take the board. Compact chess on 4×4 — choose your rules, send a link.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Schness">
   <meta property="og:image" content="https://schness.com/assets/social-card.png">
@@ -46,6 +46,7 @@
       <h1 class="visually-hidden">Your match</h1>
       <div class="match-actions">
         <a id="back-to-menu" class="text-button" href="./">← Home</a>
+        <a id="match-variant" class="text-button" href="#match-rules" data-variant-rules hidden><span data-variant-name></span></a>
         <div class="match-action-buttons"><button id="swap-side" class="text-button btn" type="button" hidden data-variant="ghost">Play Black</button><button id="reset" class="reset btn" type="button" data-variant="secondary">New game</button></div>
       </div>
       <section id="network-card" class="network-card" hidden>
@@ -53,6 +54,7 @@
           <p class="eyebrow"><span class="state-dot is-live" aria-hidden="true"></span>Waiting for opponent</p>
           <h2 id="waiting-headline">Send this link</h2>
           <p id="waiting-detail" class="card-body">The match starts the moment they open it. You play White.</p>
+          <p class="variant-rules" data-variant-rules hidden><strong data-variant-name></strong><span data-variant-text></span></p>
           <div class="link-row">
             <input id="invite-url" type="url" readonly aria-label="Match link" class="input">
             <button id="copy-invite" type="button" class="card-primary btn" data-variant="primary">Copy</button>
@@ -180,6 +182,7 @@
         </section>
       </div>
       <aside id="match-rail" class="match-rail">
+        <details id="match-rules" class="analysis-panel match-rules" data-variant-rules open hidden><summary data-variant-name></summary><p data-variant-text></p></details>
         <section class="moves">
           <div class="moves-header">
             <strong id="moves-title">Moves</strong>
@@ -314,7 +317,7 @@
   <dialog id="rules-dialog" class="rules-dialog is-full" aria-labelledby="rules-title">
     <div class="dialog-head">
       <div>
-        <p class="eyebrow">How to play</p>
+        <p class="eyebrow">How to play · Double time</p>
         <h2 id="rules-title">Schness in four rules</h2>
       </div>
       <form method="dialog"><button class="dialog-close btn" type="submit" aria-label="Close rules" data-variant="ghost">✕</button></form>
@@ -323,8 +326,8 @@
       <div class="rules-stepper" hidden><ol class="rules-progress"><li data-step="1"></li><li data-step="2"></li><li data-step="3"></li><li data-step="4"></li></ol><p class="rules-step-count" id="rules-step-count" role="status" aria-live="polite">Rule 1 of 4</p></div><ol class="rules-list">
         <li><strong>The board is 4 × 4</strong><span>Files a–d, ranks 1–4. White moves up the board, Black moves down.</span><button class="rule-demo-trigger btn" type="button" data-lesson="board" aria-controls="rules-demo" aria-label="Try the board" data-variant="ghost"><span>Try it →</span></button></li>
         <li><strong>Kings go down first</strong><span>White places their king anywhere on rank 1, then Black places theirs on rank 4. Play begins with White.</span><button class="rule-demo-trigger btn" type="button" data-lesson="kings" aria-controls="rules-demo" aria-label="Try placing the kings" data-variant="ghost"><span>Try it →</span></button></li>
-        <li><strong>Move or deploy</strong><span>On your turn, either move a piece on the board by normal chess rules, or take a piece from your reserve and place it on any empty square. A deployed piece may not immediately check the opposing king.</span><button class="rule-demo-trigger btn" type="button" data-lesson="deploy" aria-controls="rules-demo" aria-label="Try moving or deploying" data-variant="ghost"><span>Try it →</span></button></li>
-        <li><strong>Captures come back</strong><span>Capturing does not remove a piece. It goes to the reserve of the player who owned it, ready to be deployed again, so material never leaves the game. Win by checkmate.</span><button class="rule-demo-trigger btn" type="button" data-lesson="capture" aria-controls="rules-demo" aria-label="Try capturing a piece" data-variant="ghost"><span>Try it →</span></button></li>
+        <li><strong>Two actions every turn</strong><span>Move a piece as in chess, or deploy one from your reserve to any empty square. White’s first turn has one action. Giving check ends your turn. A deployed piece may not give check.</span><button class="rule-demo-trigger btn" type="button" data-lesson="deploy" aria-controls="rules-demo" aria-label="Try moving or deploying" data-variant="ghost"><span>Try it →</span></button></li>
+        <li><strong>You keep what you capture</strong><span>A captured piece changes sides. It joins your reserve, ready to be deployed as your own. Win by checkmate. Whoever repeats a position a third time loses.</span><button class="rule-demo-trigger btn" type="button" data-lesson="capture" aria-controls="rules-demo" aria-label="Try capturing a piece" data-variant="ghost"><span>Try it →</span></button></li>
       </ol>
       <div class="rules-practice">    <section id="rules-demo" class="rules-demo" aria-labelledby="demo-title" hidden>
       <div class="demo-heading"><div><p class="eyebrow">Playable rule</p><h2 id="demo-title">Place the kings</h2></div><button id="demo-close" hidden class="text-button btn" type="button" data-variant="ghost">Close</button></div>

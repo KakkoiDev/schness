@@ -1,0 +1,435 @@
+{
+ "level": 5,
+ "games": 400,
+ "opening": 4,
+ "cap": 200,
+ "results": {
+  "canonical": {
+   "white": 47,
+   "black": 35,
+   "draw": 318,
+   "reasons": {
+    "cap": 140,
+    "threefold-repetition": 178,
+    "checkmate": 82
+   },
+   "median": 139
+  },
+  "double-time": {
+   "white": 207,
+   "black": 193,
+   "draw": 0,
+   "reasons": {
+    "checkmate": 400
+   },
+   "median": 35
+  },
+  "turncoat": {
+   "white": 246,
+   "black": 67,
+   "draw": 87,
+   "reasons": {
+    "checkmate": 313,
+    "threefold-repetition": 66,
+    "stalemate": 21
+   },
+   "median": 23
+  },
+  "four-in-line": {
+   "white": 156,
+   "black": 97,
+   "draw": 147,
+   "reasons": {
+    "four-in-line": 191,
+    "threefold-repetition": 102,
+    "checkmate": 62,
+    "cap": 45
+   },
+   "median": 62
+  },
+  "over-the-edge": {
+   "white": 167,
+   "black": 52,
+   "draw": 181,
+   "reasons": {
+    "checkmate": 219,
+    "threefold-repetition": 154,
+    "cap": 27
+   },
+   "median": 32
+  },
+  "permanent-loss-quiet": {
+   "white": 123,
+   "black": 15,
+   "draw": 262,
+   "reasons": {
+    "cap": 90,
+    "checkmate": 138,
+    "threefold-repetition": 168,
+    "stalemate": 4
+   },
+   "median": 35
+  },
+  "permanent-loss-checking": {
+   "white": 179,
+   "black": 32,
+   "draw": 189,
+   "reasons": {
+    "cap": 50,
+    "checkmate": 211,
+    "threefold-repetition": 133,
+    "stalemate": 6
+   },
+   "median": 25
+  },
+  "capture-bank-3-quiet": {
+   "white": 276,
+   "black": 99,
+   "draw": 25,
+   "reasons": {
+    "checkmate": 375,
+    "stalemate": 3,
+    "threefold-repetition": 22
+   },
+   "median": 39
+  },
+  "capture-bank-3-checking": {
+   "white": 305,
+   "black": 51,
+   "draw": 44,
+   "reasons": {
+    "checkmate": 356,
+    "threefold-repetition": 44
+   },
+   "median": 17
+  },
+  "capture-bank-4-quiet": {
+   "white": 281,
+   "black": 102,
+   "draw": 17,
+   "reasons": {
+    "checkmate": 383,
+    "threefold-repetition": 16,
+    "stalemate": 1
+   },
+   "median": 35
+  },
+  "capture-bank-4-checking": {
+   "white": 285,
+   "black": 68,
+   "draw": 47,
+   "reasons": {
+    "checkmate": 353,
+    "threefold-repetition": 46,
+    "stalemate": 1
+   },
+   "median": 19
+  },
+  "capture-bank-5-quiet": {
+   "white": 281,
+   "black": 102,
+   "draw": 17,
+   "reasons": {
+    "checkmate": 383,
+    "threefold-repetition": 16,
+    "stalemate": 1
+   },
+   "median": 35
+  },
+  "capture-bank-5-checking": {
+   "white": 301,
+   "black": 79,
+   "draw": 20,
+   "reasons": {
+    "checkmate": 380,
+    "threefold-repetition": 20
+   },
+   "median": 19
+  },
+  "capture-bank-6-quiet": {
+   "white": 281,
+   "black": 102,
+   "draw": 17,
+   "reasons": {
+    "checkmate": 383,
+    "threefold-repetition": 16,
+    "stalemate": 1
+   },
+   "median": 35
+  },
+  "capture-bank-6-checking": {
+   "white": 301,
+   "black": 79,
+   "draw": 20,
+   "reasons": {
+    "checkmate": 380,
+    "threefold-repetition": 20
+   },
+   "median": 19
+  },
+  "home-half-check": {
+   "white": 117,
+   "black": 33,
+   "draw": 250,
+   "reasons": {
+    "checkmate": 150,
+    "threefold-repetition": 229,
+    "cap": 21
+   },
+   "median": 47
+  },
+  "distant-check": {
+   "white": 179,
+   "black": 21,
+   "draw": 200,
+   "reasons": {
+    "checkmate": 200,
+    "threefold-repetition": 182,
+    "cap": 18
+   },
+   "median": 36
+  },
+  "supported-check": {
+   "white": 324,
+   "black": 32,
+   "draw": 44,
+   "reasons": {
+    "checkmate": 356,
+    "threefold-repetition": 44
+   },
+   "median": 17
+  },
+  "countercheck-only": {
+   "white": 35,
+   "black": 29,
+   "draw": 336,
+   "reasons": {
+    "threefold-repetition": 202,
+    "cap": 134,
+    "checkmate": 64
+   },
+   "median": 128
+  },
+  "knight-check": {
+   "white": 32,
+   "black": 27,
+   "draw": 341,
+   "reasons": {
+    "threefold-repetition": 263,
+    "cap": 78,
+    "checkmate": 59
+   },
+   "median": 93
+  },
+  "bishop-check": {
+   "white": 24,
+   "black": 15,
+   "draw": 361,
+   "reasons": {
+    "cap": 95,
+    "threefold-repetition": 266,
+    "checkmate": 39
+   },
+   "median": 104
+  },
+  "rook-check": {
+   "white": 48,
+   "black": 16,
+   "draw": 336,
+   "reasons": {
+    "checkmate": 64,
+    "threefold-repetition": 335,
+    "cap": 1
+   },
+   "median": 29
+  },
+  "unrestricted": {
+   "white": 329,
+   "black": 69,
+   "draw": 2,
+   "reasons": {
+    "checkmate": 398,
+    "threefold-repetition": 2
+   },
+   "median": 13
+  },
+  "protected-recurring": {
+   "white": 258,
+   "black": 106,
+   "draw": 36,
+   "reasons": {
+    "checkmate": 364,
+    "threefold-repetition": 36
+   },
+   "median": 15
+  },
+  "protected-opening": {
+   "white": 281,
+   "black": 95,
+   "draw": 24,
+   "reasons": {
+    "checkmate": 376,
+    "threefold-repetition": 24
+   },
+   "median": 15
+  },
+  "first-turn-quiet": {
+   "white": 389,
+   "black": 5,
+   "draw": 6,
+   "reasons": {
+    "checkmate": 394,
+    "threefold-repetition": 6
+   },
+   "median": 13
+  },
+  "protected-first-turn": {
+   "white": 319,
+   "black": 37,
+   "draw": 44,
+   "reasons": {
+    "checkmate": 356,
+    "threefold-repetition": 42,
+    "cap": 2
+   },
+   "median": 15
+  },
+  "mutual-one": {
+   "white": 357,
+   "black": 28,
+   "draw": 15,
+   "reasons": {
+    "checkmate": 385,
+    "threefold-repetition": 15
+   },
+   "median": 15
+  },
+  "mutual-two": {
+   "white": 206,
+   "black": 92,
+   "draw": 102,
+   "reasons": {
+    "checkmate": 298,
+    "threefold-repetition": 102
+   },
+   "median": 31
+  },
+  "limited-check": {
+   "white": 69,
+   "black": 55,
+   "draw": 276,
+   "reasons": {
+    "cap": 103,
+    "threefold-repetition": 173,
+    "checkmate": 124
+   },
+   "median": 114
+  },
+  "cooldown": {
+   "white": 173,
+   "black": 53,
+   "draw": 174,
+   "reasons": {
+    "checkmate": 226,
+    "threefold-repetition": 163,
+    "cap": 11
+   },
+   "median": 41
+  },
+  "no-drop-mate": {
+   "white": 323,
+   "black": 68,
+   "draw": 9,
+   "reasons": {
+    "checkmate": 391,
+    "threefold-repetition": 9
+   },
+   "median": 19
+  },
+  "grace": {
+   "white": 290,
+   "black": 57,
+   "draw": 53,
+   "reasons": {
+    "checkmate": 347,
+    "threefold-repetition": 53
+   },
+   "median": 24
+  },
+  "quiet-return": {
+   "white": 42,
+   "black": 31,
+   "draw": 327,
+   "reasons": {
+    "threefold-repetition": 190,
+    "cap": 137,
+    "checkmate": 73
+   },
+   "median": 127
+  },
+  "setup-white-quiet": {
+   "white": 59,
+   "black": 37,
+   "draw": 304,
+   "reasons": {
+    "threefold-repetition": 190,
+    "cap": 114,
+    "checkmate": 96
+   },
+   "median": 118
+  },
+  "setup-white-checking": {
+   "white": 201,
+   "black": 90,
+   "draw": 109,
+   "reasons": {
+    "checkmate": 291,
+    "threefold-repetition": 108,
+    "cap": 1
+   },
+   "median": 33
+  },
+  "setup-black-quiet": {
+   "white": 35,
+   "black": 78,
+   "draw": 287,
+   "reasons": {
+    "threefold-repetition": 171,
+    "checkmate": 113,
+    "cap": 116
+   },
+   "median": 106
+  },
+  "setup-black-checking": {
+   "white": 48,
+   "black": 295,
+   "draw": 57,
+   "reasons": {
+    "checkmate": 343,
+    "threefold-repetition": 57
+   },
+   "median": 25
+  },
+  "hidden-quiet": {
+   "white": 46,
+   "black": 23,
+   "draw": 331,
+   "reasons": {
+    "cap": 125,
+    "checkmate": 69,
+    "threefold-repetition": 206
+   },
+   "median": 107
+  },
+  "hidden-checking": {
+   "white": 241,
+   "black": 53,
+   "draw": 106,
+   "reasons": {
+    "threefold-repetition": 106,
+    "checkmate": 294
+   },
+   "median": 31
+  }
+ }
+}

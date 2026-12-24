@@ -1,6 +1,7 @@
 # Schness
 
-Schness is a compact chess variant played on a 4×4 board. Each player owns a king, rook, bishop,
+Schness is a compact chess variant played on a 4×4 board. The site starts you in **Double time**: two
+actions every turn, and you keep what you capture. The original game below is called Classic. Each player owns a king, rook, bishop,
 and knight. The board starts empty; players place their kings on their home ranks, then alternate
 between moving a deployed piece and dropping a banked piece onto an empty square.
 
@@ -23,7 +24,8 @@ defer the entry to a later cleanup. A public development-log page is planned; th
 ## AI games and research
 
 Pick a ruleset on the **[Variants](https://schness.com/variants.html)** page, or open the
-**[Bot arena](https://schness.com/watch.html)** for every local AI mode. Each White and Black
+**[Bot arena](https://schness.com/watch.html)** for every local AI mode. Every ruleset can be played against the bot or
+with a friend online. Each White and Black
 seat can be You, level 1 to 10, or Deep. Level N looks N actions ahead. That makes the same board support human–AI, AI–AI, and
 local human play. Change the side-to-move seat to You to interrupt an AI and take over. Pause and
 review any earlier ply, then choose **Continue from here** to create a new variation. The position
@@ -92,6 +94,9 @@ starting kings. Rebuild it from downloaded artifacts with:
 ```sh
 npm run library:build -- --input 1:1:path/to/run1/games.jsonl --input 2:2:path/to/run2/games.jsonl
 ```
+
+The library and puzzle pages open on Double time: 638 bot games between levels 3 and 6, and 754 puzzles taken from
+them. Rebuild both with `node scripts/build-double-time-study.js --games 40`.
 
 The **[checkmate-puzzle workflow](../../actions/workflows/puzzles.yml)** reconstructs every distinct
 position in that corpus, walking each game from its final playable position back to the opening. A
