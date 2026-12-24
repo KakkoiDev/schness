@@ -1,3 +1,5 @@
+import { variantRules } from './variants.js';
+
 const GAME_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function createGameId(crypto = globalThis.crypto) {
@@ -15,16 +17,24 @@ export function gameRoute(search) {
   const gameId = params.get('game');
   const mode = params.get('mode');
   if (!GAME_ID.test(gameId ?? '') || !['bot', 'online'].includes(mode)) return null;
-  return { gameId, mode };
+  const variant = params.get('variant') ?? 'canonical';
+  if (!variantRules(variant)) return null;
+  return { gameId, mode, variant };
 }
 
-export function gameUrl(base, mode, gameId = createGameId()) {
+export function gameUrl(base, mode, gameId = createGameId(), variant = 'canonical') {
   const url = new URL('game.html', base);
   url.search = '';
   url.hash = '';
   url.searchParams.set('game', gameId);
   url.searchParams.set('mode', mode);
+  if (variant !== 'canonical') url.searchParams.set('variant', variant);
   return url.href;
+}
+
+/** Both players hold the match id, so both deal the same hidden armies from it. */
+export function matchSeed(gameId) {
+  return Number.parseInt(gameId.slice(0, 8), 16);
 }
 
 /**

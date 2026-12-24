@@ -1,8 +1,11 @@
 import { VARIANT_LABELS, description, variantRules } from './variants.js';
-import { TAGLINES, VARIANT_FAMILIES, variantHref } from './variant-catalog.js';
+import { TAGLINES, VARIANT_FAMILIES, inviteHref, variantHref } from './variant-catalog.js';
+import { RESULTS_NOTE } from './variant-results.js';
+import { variantResults } from './variant-picker.js';
 import { initTheme } from './theme.js';
 import { initI18n } from './i18n.js';
 
+document.querySelector('#results-note').textContent = RESULTS_NOTE;
 const [featured, ...families] = VARIANT_FAMILIES;
 document.querySelector('#new-games').append(...featured.ids.map(card));
 document.querySelector('#variant-families').append(...families.map((family) =>
@@ -20,11 +23,20 @@ function element(tag, className, ...content) {
 }
 
 function card(id) {
-  const link = element('a', 'variant-card btn', element('strong', '', VARIANT_LABELS[id]));
-  link.href = variantHref(id);
-  link.dataset.variant = 'secondary';
-  if (TAGLINES[id]) link.append(element('span', 'variant-tagline', TAGLINES[id]));
-  link.append(element('small', '', description(variantRules(id))));
+  const name = VARIANT_LABELS[id];
+  const bot = action('primary', 'Play the bot', `${name}: play the bot`, variantHref(id));
+  const friend = action('secondary', 'Invite a friend', `${name}: invite a friend`, inviteHref(id));
+  const node = element('article', 'variant-card', element('h3', '', name));
+  if (TAGLINES[id]) node.append(element('span', 'variant-tagline', TAGLINES[id]));
+  node.append(element('p', '', description(variantRules(id))), variantResults(id), element('div', 'variant-actions', bot, friend));
+  return node;
+}
+
+function action(variant, text, label, href) {
+  const link = element('a', 'btn', text);
+  link.dataset.variant = variant;
+  link.setAttribute('aria-label', label);
+  link.href = href;
   return link;
 }
 

@@ -152,7 +152,7 @@ dialog :is(.replay-panel, .dialog-body, .dialog-head, .dialog-foot) { padding: 1
 .puzzle-toggles input { flex: 0 0 auto; margin-top: .2rem; }
 .watch-status, .position-help, .online-setup-note { line-height: 1.5; }
 .watch-controls .btn, .puzzle-actions .btn { width: 100%; }
-.arena-quiet .btn, .arena-primary.btn { width: 100%; }
+.arena-primary.btn { width: 100%; }
 #watch-training summary, #training-panel summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 640; }
 .watch-moves .btn { min-height: 44px; padding: .4rem .6rem; font-size: .8rem; }
 .library-game.btn { display: grid; grid-template-columns: auto minmax(0,1fr); justify-content: stretch; height: auto; text-align: left; padding: 1rem; }
@@ -259,6 +259,7 @@ body .rules-dialog { width: min(64rem, calc(100vw - 2rem)); max-height: calc(100
 .rules-practice .demo-layout {
   grid-template-columns:minmax(0,1fr) minmax(14rem,1fr);
   grid-template-areas:"stage instruction" "stage panel";
+  grid-template-rows:auto 1fr;
 }
 .rules-practice .demo-layout > #demo-instruction { grid-area:instruction; margin:0 0 .75rem; }
 .rules-practice .demo-layout > .demo-stage { grid-area:stage; }
@@ -349,7 +350,40 @@ body .rules-dialog .dialog-body { grid-template-columns:minmax(14rem,.8fr) minma
 .coordinate-option { display:flex; align-items:center; gap:.5rem; min-height:44px; font-size:.8rem; color:var(--muted); }
 .coordinate-option .coordinate-toggle { margin:0; }
 
-.variant-card.btn { display:grid; align-content:start; justify-content:stretch; gap:.25rem; padding:1rem 1.125rem; border-radius:var(--radius-card); text-align:left; }
-.variant-card.btn strong { font-size:1rem; }
+.variant-card { display:flex; flex-direction:column; gap:.25rem; padding:1rem 1.125rem; border:1px solid var(--line); border-radius:var(--radius-card); background:var(--surface); text-align:left; }
+.variant-card h3 { margin:0; font-size:1rem; font-weight:640; }
+.variant-card p { margin:0; color:var(--muted); font-size:.875rem; line-height:1.5; }
+.variant-card .variant-results { margin-top:auto; padding-top:.5rem; }
+.variant-actions { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-top:.5rem; }
+.variant-actions .btn { min-width:0; padding-inline:.5rem; }
+.variant-results { display:grid; gap:.25rem; margin-top:.5rem; }
+.variant-results small { color:var(--muted); font-size:.8125rem; line-height:1.5; font-variant-numeric:tabular-nums; }
+.result-bar { display:flex; height:.5rem; overflow:hidden; border:1px solid var(--muted); border-radius:var(--radius-control); }
+.result-bar i { flex:0 1 0; }
+.result-bar .is-white { background:var(--evaluation-light); }
+.result-bar .is-draw { background:color-mix(in srgb, var(--evaluation-light) 50%, var(--evaluation-dark)); }
+.result-bar .is-black { background:var(--evaluation-dark); }
+.online-setup-note { margin:.75rem 0; }
+.variant-choice { display:grid; grid-template-columns:minmax(0,1fr); gap:.35rem; margin-top:1rem; font-size:.875rem; }
+.online-setup .variant-description { margin-top:.5rem; }
+.variant-rules { display:grid; gap:.25rem; margin:.75rem 0; line-height:1.5; }
+.variant-rules span, .match-rules p { color:var(--muted); font-size:.875rem; font-weight:400; }
+.variant-rules[hidden] { display:none; }
+.variant-choice .select { box-sizing:border-box; width:100%; }
+.match-rail > .match-rules.analysis-panel { margin:0; padding:.75rem .875rem; }
+.match-rules summary { min-height:44px; align-content:center; }
+.match-rail .coordinate-option { padding-inline:.875rem; }
+
+/* Training is a section of the arena panel, not a card inside it. */
+.watch-panel > #watch-training.analysis-panel { padding:.25rem 0 0; border:0; border-top:1px solid var(--hairline); border-radius:0; background:none; }
+#watch-training summary { justify-content:space-between; }
+#watch-training summary::after { content:"+"; color:var(--muted); }
+#watch-training[open] summary::after { content:"\2212"; }
+
+/* The tutorial's status is a line in its panel, not a card inside a card. */
+#demo-feedback { grid-template-columns:auto 1fr; min-height:1.5rem; gap:.5rem; padding:0; border:0; outline:0; background:none; color:var(--ink); font-size:.9375rem; }
+#demo-feedback > span { width:1.25rem; font-size:.75rem; }
+#demo-feedback[data-state="ready"] > span { width:.5rem; background:var(--accent); color:transparent; font-size:0; }
+.variant-card.btn > strong { font-size:1rem; }
 .variant-card.btn small { color:var(--muted); font-size:.875rem; font-weight:400; line-height:1.5; }
 .variant-card .variant-tagline { color:var(--accent-text); }

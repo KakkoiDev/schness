@@ -1,5 +1,6 @@
-import { WHITE, BLACK, actionKey, applyAction, createInitialPosition, getResult, legalActions } from './rules.js';
-import { recordAction, moverOfPly } from './history.js';
+import { WHITE, BLACK, actionKey, applyAction, createInitialPosition, getResult, kingSquare, legalActions } from './rules.js';
+import { recordAction } from './history.js';
+import { hiddenSetupPlacements } from './tournament.js';
 import { CLOCK_PRESETS, isClockReport } from './clock.js';
 
 /**
@@ -12,28 +13,48 @@ import { CLOCK_PRESETS, isClockReport } from './clock.js';
 const MAX_PLIES = 2000;
 const storageKey = (gameId) => `schness-match-${gameId}`;
 
+export function startGame(rules) {
+  const position = createInitialPosition(rules);
+  return { position, history: [], timeline: [position] };
+}
+
+/** One action onto a game. Hidden armies are dealt from `seed` once both kings are down. */
+export function playOn(game, action, seed) {
+  const played = addPly(game, action);
+  const { position } = played;
+  if (position.phase !== 'setup' || !position.rules.hiddenSetup) return played;
+  const armies = hiddenSetupPlacements({ [WHITE]: kingSquare(position, WHITE), [BLACK]: kingSquare(position, BLACK) }, seed);
+  return armies[WHITE].flatMap((drop, slot) => [drop, armies[BLACK][slot]])
+    .reduce((dealt, drop) => addPly(dealt, drop, { dealt: true }), played);
+}
+
+function addPly({ position, history, timeline }, action, extra = {}) {
+  const next = applyAction(position, action);
+  const recorded = recordAction(history, position, action, next);
+  Object.assign(recorded.at(-1), extra);
+  return { position: next, history: recorded, timeline: [...timeline, next] };
+}
+
 /** Rebuilds a game from action keys. Throws on the first illegal one. */
-export function replayActions(keys) {
-  let position = createInitialPosition();
-  let history = [];
-  const timeline = [position];
-  for (const key of keys) {
-    const action = getResult(position) ? null
-      : legalActions(position).find((candidate) => actionKey(candidate) === key);
+export function replayActions(keys, rules, seed) {
+  return keys.reduce((game, key) => {
+    const action = getResult(game.position) ? null
+      : legalActions(game.position).find((candidate) => actionKey(candidate) === key);
     if (!action) throw new Error('The saved match contains an illegal move.');
-    const next = applyAction(position, action);
-    history = recordAction(history, position, action, next);
-    timeline.push(next);
-    position = next;
-  }
-  return { position, history, timeline };
+    return playOn(game, action, seed);
+  }, startGame(rules));
+}
+
+/** The action keys a player chose; dealt armies follow from the seed. */
+export function chosenActions(history) {
+  return history.filter(({ dealt }) => !dealt).map(({ action }) => actionKey(action));
 }
 
 export function matchRecord({ color, history, clock }) {
   return {
     v: 1,
     color,
-    actions: history.map(({ action }) => actionKey(action)),
+    actions: chosenActions(history),
     clock: { mode: clock.mode, [WHITE]: clock[WHITE], [BLACK]: clock[BLACK] },
   };
 }
@@ -55,12 +76,13 @@ export function parseMatchRecord(value) {
  * longer record wins only by a single move made by the player who holds it:
  * that is a move the other side never received.
  */
-export function reconcileActions(mine, theirs, myColor) {
+export function reconcileActions(mine, theirs, myColor, rules, seed) {
   const [short, long] = mine.length <= theirs.length ? [mine, theirs] : [theirs, mine];
   if (long.length - short.length > 1 || short.some((key, ply) => key !== long[ply])) return null;
   if (long.length === short.length) return mine;
   const holder = long === mine ? myColor : myColor === WHITE ? BLACK : WHITE;
-  return moverOfPly(long.length) === holder ? long : null;
+  const { history } = replayActions(long, rules, seed);
+  return history.findLast(({ dealt }) => !dealt).mover === holder ? long : null;
 }
 
 export function saveMatch(gameId, record, storage = globalThis.sessionStorage) {

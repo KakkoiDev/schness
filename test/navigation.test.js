@@ -14,7 +14,7 @@ test('game URLs keep the app path but create an isolated game route', () => {
     gameUrl('https://schness.com/?old=value#fragment', 'online', id),
     `https://schness.com/game.html?game=${id}&mode=online`,
   );
-  assert.deepEqual(gameRoute(`?game=${id}&mode=online`), { gameId: id, mode: 'online' });
+  assert.deepEqual(gameRoute(`?game=${id}&mode=online`), { gameId: id, mode: 'online', variant: 'canonical' });
 });
 
 test('the lobby ignores malformed or unsupported game routes', () => {

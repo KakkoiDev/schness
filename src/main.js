@@ -1,16 +1,19 @@
 import { botRequest as botSearch } from './arena.js';
 import {
   BANK_PIECES, BLACK, KING, WHITE,
-  actionKey, applyAction, attackersOf, createInitialPosition, getResult, isInCheck, kingSquare,
+  actionKey, attackersOf, banksCaptures, getResult, isInCheck, kingSquare,
   legalActions, opponent,
 } from './rules.js';
 import { colorName, pieceName, squareName } from './notation.js';
-import { gameText, moveCount, pairMoves, pliesToUndo, recordAction } from './history.js';
+import { captureNotice, gameRecord, moveCount, pairMoves, pliesToUndo } from './history.js';
 import { isCursorKey, moveCursor, readEntry } from './keyboard.js';
 import { refusedDrops, DROP_REFUSAL, actionAt, bankSelection, boardSelection, destinations, setupActionAt, setupDestinations } from './interaction.js';
-import { applyActionMessage, makeActionMessage, outcomeSummary } from './game-message.js';
-import { forgetMatch, loadMatch, matchRecord, parseMatchRecord, reconcileActions, replayActions, saveMatch } from './match.js';
-import { createGameId, gameRoute, gameUrl } from './navigation.js';
+import { resultLabel } from './watch.js';
+import { WIN_COPY, applyActionMessage, makeActionMessage, outcomeSummary } from './game-message.js';
+import { chosenActions, forgetMatch, loadMatch, matchRecord, parseMatchRecord, playOn, reconcileActions, replayActions, saveMatch, startGame } from './match.js';
+import { createGameId, gameRoute, gameUrl, matchSeed } from './navigation.js';
+import { variantHref } from './variant-catalog.js';
+import { VARIANT_LABELS, description, variantRules } from './variants.js';
 import { createChatMessage, parseChatMessage } from './chat.js';
 import {
   MEDIA_REASONS, connectionSummary, nextDegradation, onAirLabel, onAirTitle,
@@ -137,10 +140,12 @@ const peerVideo = document.querySelector('#peer-video');
 const hearOpponent = document.querySelector('#hear-opponent');
 const peerAudio = document.querySelector('#peer-audio');
 const route = gameRoute(window.location.search);
+const variant = route?.variant ?? 'canonical';
+const seed = route ? matchSeed(route.gameId) : 0;
 const mobileChatQuery = window.matchMedia('(max-width: 899px)');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-let position = createInitialPosition();
+let { position } = startGame(variantRules(variant));
 let humanColor = WHITE;
 let mode = null;
 let selection = null;
@@ -259,9 +264,9 @@ matchRail.addEventListener('keydown', (event) => {
 });
 copyInvite.addEventListener('click', copyInviteLink);
 cancelSearch.addEventListener('click', () => window.location.assign('./'));
-newOnline.addEventListener('click', () => window.location.assign(gameUrl(window.location.href, 'online', createGameId())));
-botInstead.addEventListener('click', () => window.location.assign(gameUrl(window.location.href, 'bot', createGameId())));
-waitingBot.addEventListener('click', () => window.location.assign(gameUrl(window.location.href, 'bot', createGameId())));
+newOnline.addEventListener('click', () => window.location.assign(gameUrl(window.location.href, 'online', createGameId(), variant)));
+botInstead.addEventListener('click', playBotInstead);
+waitingBot.addEventListener('click', playBotInstead);
 claimWin.addEventListener('click', () => {
   if (endMatch({ reason: 'left', loser: opponent(humanColor) })) showCard(null);
 });
@@ -411,6 +416,20 @@ function tickReconnect() {
   if (left === 0) stopReconnectCountdown();
 }
 
+/** The arena is where the bot plays every other ruleset. */
+function playBotInstead() {
+  window.location.assign(variant === 'canonical' ? gameUrl(window.location.href, 'bot') : variantHref(variant));
+}
+
+/** Both players read what they are about to play: on the waiting card, then beside the board. */
+function showVariantRules() {
+  for (const element of document.querySelectorAll('[data-variant-rules]')) {
+    element.hidden = variant === 'canonical';
+    element.querySelector('[data-variant-name]').textContent = VARIANT_LABELS[variant];
+  }
+  for (const text of document.querySelectorAll('[data-variant-text]')) text.textContent = description(variantRules(variant));
+}
+
 function startBotMatch() {
   stopNetwork();
   resetState('bot', WHITE);
@@ -421,6 +440,7 @@ function startBotMatch() {
 async function startOnlineSearch(gameId) {
   stopNetwork();
   resetState('online', WHITE);
+  showVariantRules();
   board.closest('.play-area').hidden = true;
   // resetState already rendered, so the rail needs telling directly here.
   matchRail.hidden = true;
@@ -592,7 +612,7 @@ function beginOnlineMatch(color) {
 
 /** Puts a whole game on the board from its action keys. */
 function adoptGame(keys) {
-  ({ position, history, timeline } = replayActions(keys));
+  ({ position, history, timeline } = replayActions(keys, variantRules(variant), seed));
   lastAction = history.at(-1)?.action ?? null;
   selection = null;
   animatedPlies = history.length;
@@ -611,12 +631,12 @@ function receiveResume(payload) {
   if (!theirs || resumeHeard || matchEnded()) return;
   resumeHeard = true;
   const fresh = !history.length;
-  const mine = history.map(({ action }) => actionKey(action));
+  const mine = chosenActions(history);
   try {
     // An ended match is never kept, so nobody honest still holds one.
-    if (fresh && getResult(replayActions(theirs.actions).position)) throw new Error('The saved match is already over.');
+    if (fresh && getResult(replayActions(theirs.actions, variantRules(variant), seed).position)) throw new Error('The saved match is already over.');
     const agreed = fresh ? theirs.actions
-      : theirs.color === humanColor ? null : reconcileActions(mine, theirs.actions, humanColor);
+      : theirs.color === humanColor ? null : reconcileActions(mine, theirs.actions, humanColor, variantRules(variant), seed);
     if (!agreed) throw new Error('The two saved boards do not match.');
     if (agreed !== mine) adoptGame(agreed);
     if (fresh) humanColor = opponent(theirs.color);
@@ -895,9 +915,8 @@ function receivePeerAction(message) {
     // then failed every `===` against a square from here on.
     const wanted = actionKey(message.action);
     const action = legalActions(before).find((candidate) => actionKey(candidate) === wanted);
-    position = applyActionMessage(before, message);
-    history = recordAction(history, before, action, position);
-    timeline.push(position);
+    applyActionMessage(before, message);
+    ({ position, history, timeline } = playOn({ position, history, timeline }, action, seed));
     lastAction = action;
     selection = null;
     reviewPly = null;
@@ -912,7 +931,7 @@ function receivePeerAction(message) {
 
 function resetState(nextMode, color) {
   botRequest += 1;
-  position = createInitialPosition();
+  ({ position, history, timeline } = startGame(variantRules(variant)));
   humanColor = color;
   mode = nextMode;
   selection = null;
@@ -922,8 +941,6 @@ function resetState(nextMode, color) {
   unreadMessages = 0;
   lastAction = null;
   failure = null;
-  history = [];
-  timeline = [position];
   reviewPly = null;
   animatedPlies = 0;
   ending = null;
@@ -958,7 +975,7 @@ function resetState(nextMode, color) {
 }
 
 function startNewGame() {
-  window.location.assign(gameUrl(window.location.href, mode ?? 'bot', createGameId()));
+  window.location.assign(gameUrl(window.location.href, mode ?? 'bot', createGameId(), variant));
 }
 
 async function copyInviteLink() {
@@ -1081,7 +1098,7 @@ function announceOpponentAction() {
   if (!entry) return;
   const result = getResult(position);
   if (result?.type === 'win') {
-    announce(`${entry.sentence}. Checkmate — ${result.winner === humanColor ? 'you win' : 'you lose'}.`);
+    announce(`${entry.sentence}. ${WIN_COPY[result.reason]?.eyebrow ?? 'Checkmate'} — ${result.winner === humanColor ? 'you win' : 'you lose'}.`);
     return;
   }
   if (result?.type === 'draw') {
@@ -1095,12 +1112,12 @@ function announceOpponentAction() {
     announce(`${entry.sentence}. Your king is in check${from}.`);
     return;
   }
-  announce(`${entry.sentence}. Your turn.`);
+  announce(`${entry.sentence}.${position.turn === humanColor ? ' Your turn.' : ''}`);
 }
 
 function onSquare(square) {
   if (!canHumanAct()) return;
-  if (position.phase !== 'play') {
+  if (placingKing()) {
     const action = setupActionAt(position, square);
     if (action) play(action);
     return;
@@ -1114,7 +1131,7 @@ function onSquare(square) {
 }
 
 function selectBank(piece) {
-  if (!canHumanAct() || position.phase !== 'play') return;
+  if (!canHumanAct() || placingKing()) return;
   selection = selection?.type === 'bank' && selection.piece === piece ? null : bankSelection(piece);
   render();
 }
@@ -1129,7 +1146,7 @@ function beginBoardDrag(event, button) {
 }
 
 function beginBankDrag(event, piece) {
-  if (!event.isPrimary || !canHumanAct() || position.phase !== 'play') return;
+  if (!event.isPrimary || !canHumanAct() || placingKing()) return;
   pointerDrag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
     pieceRect: event.currentTarget.querySelector('.piece')?.getBoundingClientRect(),
     selection: bankSelection(piece), sourcePiece: piece, owner: humanColor, piece };
@@ -1242,6 +1259,10 @@ function cancelBot() {
   thinking = false;
   worker.terminate();
   worker = createWorker();
+}
+
+function placingKing() {
+  return position.phase.startsWith('place-');
 }
 
 function canHumanAct() {
@@ -1421,9 +1442,15 @@ function resign() {
   }
 }
 
+/** How the match ended, for the copied record. */
+function outcomeText() {
+  if (ending?.loser) return `${colorName(opponent(ending.loser))} wins`;
+  return ending ? 'Draw' : resultLabel(getResult(position)) || 'In progress';
+}
+
 async function copyGameText() {
-  const text = gameText(history);
-  if (!text) return;
+  if (!history.length) return;
+  const text = gameRecord({ variant: VARIANT_LABELS[variant], result: outcomeText(), history });
   try {
     await navigator.clipboard.writeText(text);
     flashLabel(copyGame, 'Copied', 'Copy game');
@@ -1452,9 +1479,7 @@ function commit(action) {
   const before = position;
   const mover = before.turn;
   const captured = action.type === 'move' && Boolean(before.board[action.to]);
-  position = applyAction(before, action);
-  history = recordAction(history, before, action, position);
-  timeline.push(position);
+  ({ position, history, timeline } = playOn({ position, history, timeline }, action, seed));
   lastAction = action;
   selection = null;
   reviewPly = null;
@@ -1487,7 +1512,8 @@ function playCue(action, captured) {
 function chargeClock(mover, report = null) {
   if (!isTimed(clock)) return;
   if (clockSince !== null) clock = spend(clock, mover, Date.now() - clockSince);
-  clock = addIncrement(clock, mover);
+  // In Double time a player acts twice; the increment is for the turn.
+  if (position.turn !== mover) clock = addIncrement(clock, mover);
   clock = adoptReport(clock, mover, report);
   clockSince = getResult(position) ? null : Date.now();
   renderClocks();
@@ -1591,8 +1617,8 @@ function render() {
     analyzedPosition = null;
     trainingAnalysis.refresh();
   }
-  const placingKing = position.phase !== 'play' && canHumanAct();
-  const targets = placingKing ? setupDestinations(position) : destinations(position, selection);
+  const choosingKing = placingKing() && canHumanAct();
+  const targets = choosingKing ? setupDestinations(position) : destinations(position, selection);
   const result = getResult(position);
   const shown = displayedPosition();
   const last = actionHighlights(reviewPly === null ? lastAction : history[reviewPly - 1]?.action ?? null);
@@ -1608,7 +1634,7 @@ function render() {
   renderBoard(board, shown, {
     selected: selection?.type === 'board' ? selection.square : null, targets,
     refused: canHumanAct() ? refusedDrops(position, selection) : new Set(),
-    placements: placingKing ? targets : new Set(), last, checked,
+    placements: choosingKing ? targets : new Set(), last, checked,
     cursor: keyboardActive ? squareAtCursor() : null,
     dragging: pointerDrag?.active ? pointerDrag.sourceSquare : null, disabled: !canHumanAct(),
     mate: result?.reason === 'checkmate' && reviewPly === null ? kingSquare(shown, shown.turn) : undefined,
@@ -1652,7 +1678,7 @@ function renderTurnCard(result) {
   reviewCard.hidden = reviewPly === null;
   reviewTitle.textContent = reviewPly === 0
     ? 'Reviewing · before the first move'
-    : `Reviewing · move ${Math.ceil((reviewPly ?? 0) / 2)} of ${moveCount(history)}`;
+    : `Reviewing · move ${moveCount(history.slice(0, reviewPly ?? 0))} of ${moveCount(history)}`;
   deselectButton.hidden = !selection || !canHumanAct();
 }
 
@@ -1715,7 +1741,7 @@ function renderMoves() {
     const label = document.createElement('span');
     label.setAttribute('role', 'cell');
     label.textContent = `${number}.`;
-    row.append(label, moveCell(white, shownPly), moveCell(black, shownPly));
+    row.append(label, turnCell(white, shownPly), turnCell(black, shownPly));
     return row;
   }));
   lastMoveText.textContent = shownPly === 0
@@ -1729,10 +1755,14 @@ function renderMoves() {
   resignButton.disabled = !history.length || matchEnded();
 }
 
-function moveCell(entry, shownPly) {
+function turnCell(entries, shownPly) {
   const cell = document.createElement('span');
   cell.setAttribute('role', 'cell');
-  if (!entry) return cell;
+  cell.append(...entries.map((entry) => moveButton(entry, shownPly)));
+  return cell;
+}
+
+function moveButton(entry, shownPly) {
   const button = document.createElement('button');
   button.className = 'move-cell';
   button.type = 'button';
@@ -1742,8 +1772,7 @@ function moveCell(entry, shownPly) {
   button.setAttribute('aria-label', `${entry.notation}. ${entry.note}`);
   button.classList.toggle('is-current', entry.ply === shownPly);
   button.addEventListener('click', () => goToPly(entry.ply));
-  cell.append(button);
-  return cell;
+  return button;
 }
 
 /**
@@ -1756,7 +1785,7 @@ function renderBank(container, owner, interactive, shown) {
     interactive,
     selected: selection?.type === 'bank' ? selection.piece : null,
     dragging: pointerDrag?.active ? pointerDrag.sourcePiece : null,
-    disabled: !interactive || !canHumanAct() || position.phase !== 'play',
+    disabled: !interactive || !canHumanAct() || placingKing(),
     isDisabled: (piece) => !legalActions(position).some((action) => action.type === 'drop' && action.piece === piece),
     onSelect: (piece) => { if (!suppressClick) selectBank(piece); }, onPointerDown: beginBankDrag,
   });
@@ -1876,7 +1905,7 @@ function turnCardContent(result) {
   }
   if (result?.type === 'win') {
     return {
-      title: 'Checkmate',
+      title: WIN_COPY[result.reason]?.eyebrow ?? 'Checkmate',
       detail: result.winner === humanColor ? 'You win.' : 'Your opponent wins.',
       waiting: true,
     };
@@ -1886,6 +1915,9 @@ function turnCardContent(result) {
   }
   if (result?.reason === 'threefold-repetition') {
     return { title: 'Draw', detail: 'The same position came up three times.', waiting: true };
+  }
+  if (result?.reason === 'setup-blocked') {
+    return { title: 'Draw', detail: 'A piece had nowhere to go during setup.', waiting: true };
   }
   if (thinking) {
     return {
@@ -1897,6 +1929,9 @@ function turnCardContent(result) {
   }
   if (position.turn !== humanColor) {
     return { title: 'Opponent’s turn', detail: 'Waiting for their move.', waiting: true, pending: true };
+  }
+  if (position.phase === 'setup') {
+    return { title: 'Set up your army', detail: 'Place a reserve piece where it gives no check.', waiting: false };
   }
   if (position.phase !== 'play') {
     return {
@@ -1926,6 +1961,10 @@ function playDetail() {
     return `${pieceName(selection.piece)} from your reserve is selected. ` +
       'Drop it on a marked empty square, or pick a piece on the board to move instead.';
   }
+  if (position.rules?.experiment === 'double-time') {
+    return captureNotice(history, timeline) || (position.research.more ? 'First of two actions' : 'Last action this turn');
+  }
+  if (banksCaptures(position.rules)) return captureNotice(history, timeline);
   // Nothing to say: "Your turn" over a board you can read is the whole message.
   // The standing rules belong in the rules dialog, not on every single turn.
   return '';

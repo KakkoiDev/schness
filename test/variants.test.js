@@ -18,8 +18,5 @@ test('random variants choose complete known presets and links retain the resolve
 test('replay columns respect actual movers when Black starts normal play after setup', () => {
   const entries=[{ply:1,mover:'white'},{ply:2,mover:'black'},{ply:3,mover:'black'},{ply:4,mover:'white'}];
   const rows=pairMoves(entries);
-  assert.equal(rows[0].white,entries[0]);assert.equal(rows[0].black,entries[1]);
-  assert.equal(rows[1].white,null);assert.equal(rows[1].black,entries[2]);
-  assert.equal(rows[2].white,entries[3]);
-  assert.deepEqual(rows.map(r=>r.number),[1,2,3]);
+  assert.deepEqual(rows,[{number:1,white:[entries[0]],black:[entries[1],entries[2]]},{number:2,white:[entries[3]],black:[]}]);
 });

@@ -2,9 +2,8 @@ import {
   BANK_PIECES, BLACK, KING, WHITE, applyAction, createInitialPosition, getResult, isInCheck,
 } from './rules.js';
 import { variantRules, VARIANT_LABELS, resolveVariant, description, variantSettings } from './variants.js';
-import { VARIANT_FAMILIES } from './variant-catalog.js';
 import { hiddenSetupPlacements } from './tournament.js';
-import { pairMoves, recordAction } from './history.js';
+import { captureNotice, gameRecord, pairMoves, recordAction } from './history.js';
 import { refusedDrops, DROP_REFUSAL, actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations } from './interaction.js';
 import { buildEditedPosition, botRequest, humanSeatControllers, putEditorPiece } from './arena.js';
 import { movedEnough } from './drag.js';
@@ -13,6 +12,7 @@ import { initTheme } from './theme.js';
 import { initI18n, translateText } from './i18n.js';
 import { attachAnalysis } from './analysis-ui.js';
 import { resultLabel, sideName } from './watch.js';
+import { variantOptions, variantResults } from './variant-picker.js';
 
 initTheme();
 initI18n();
@@ -84,12 +84,7 @@ function loadImportedPosition() {
 
 function bindControls() {
   const variantSelect = $('#game-variant');
-  variantSelect.replaceChildren(new Option('Random variant', 'random'), ...VARIANT_FAMILIES.map(({ title, ids }) => {
-    const group = document.createElement('optgroup');
-    group.label = translateText(title);
-    group.append(...ids.map((id) => new Option(VARIANT_LABELS[id], id)));
-    return group;
-  }));
+  variantSelect.replaceChildren(new Option('Random variant', 'random'), ...variantOptions());
   variantSelect.value = variantChoice;
   variantSelect.addEventListener('change', () => { variantChoice = variantSelect.value; restart(); });
   $('#human-side').addEventListener('change', () => {
@@ -115,6 +110,8 @@ function bindControls() {
   $('#watch-last').addEventListener('click', () => reviewTo(history.length));
   $('#watch-live').addEventListener('click', goLive);
   $('#watch-branch').addEventListener('click', branchHere);
+  $('#watch-copy').addEventListener('click', copyMoves);
+  $('#watch-download').addEventListener('click', downloadMoves);
   $('#watch-auto').addEventListener('click', () => {
     aisPaused = !aisPaused;
     cancelSearch();
@@ -309,6 +306,7 @@ function buildBoard(element, editor) {
 function render() {
   const position = current();
   $('#variant-description').textContent = `${translateText(VARIANT_LABELS[chosenVariant])} · ${translateText(description(position.rules))}${chosenVariant === 'canonical' ? '' : ` ${translateText('Experimental rules.')}`}`;
+  $('#variant-results').replaceChildren(variantResults(chosenVariant));
   if (position !== analyzedPosition) {
     analyzedPosition = position;
     trainingAnalysis.refresh();
@@ -354,7 +352,8 @@ function render() {
     eyebrow = 'Check';
     status.textContent = 'CHECK — defend your king';
   } else {
-    status.textContent = `${sideName(position.turn)} to move · ${yours ? 'Your seat' : controller(position.turn)}`;
+    status.textContent = captureNotice(history, timeline)
+      || `${sideName(position.turn)} to move · ${yours ? 'Your seat' : controller(position.turn)}`;
   }
   if (position.rules.experiment === 'double-time' && position.phase === 'play' && !result && ['Your move', 'White to move', 'Black to move'].includes(eyebrow)) {
     eyebrow = position.research.more ? 'First of two actions' : 'Last action this turn';
@@ -454,7 +453,7 @@ function renderMoves() {
     const number = document.createElement('span');
     number.setAttribute('role', 'cell');
     number.textContent = String(row.number);
-    line.append(number, moveCell(row.white), moveCell(row.black));
+    line.append(number, turnCell(row.white), turnCell(row.black));
     return line;
   }));
   const currentMove = moves.querySelector('.is-current');
@@ -466,22 +465,43 @@ function renderMoves() {
   }
 }
 
-function moveCell(entry) {
-  if (!entry) {
-    const blank = document.createElement('span');
-    blank.setAttribute('role', 'cell');
-    return blank;
-  }
+function turnCell(entries) {
+  const cell = document.createElement('span');
+  cell.setAttribute('role', 'cell');
+  cell.append(...entries.map(moveButton));
+  return cell;
+}
+
+function moveButton(entry) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.setAttribute('role', 'cell');
   button.className = entry.ply === reviewIndex ? 'arena-move is-current' : 'arena-move';
   button.textContent = entry.notation;
   button.addEventListener('click', () => reviewTo(entry.ply));
   return button;
 }
 
+function movesFile() {
+  return gameRecord({ variant: VARIANT_LABELS[chosenVariant], result: resultLabel(getResult(live())) || 'In progress', history });
+}
+
+async function copyMoves() {
+  const button = $('#watch-copy');
+  const copied = await navigator.clipboard.writeText(movesFile()).then(() => true, () => false);
+  button.textContent = copied ? 'Copied' : 'Copy failed';
+  setTimeout(() => { button.textContent = 'Copy moves'; }, 2000);
+}
+
+function downloadMoves() {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([movesFile()], { type: 'text/plain' }));
+  link.download = `schness-${chosenVariant}-${new Date().toISOString().slice(0, 10)}.txt`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
 function renderControls() {
+  for (const id of ['#watch-copy', '#watch-download']) $(id).disabled = !history.length;
   const seat = controller(WHITE) === 'human' ? WHITE : controller(BLACK) === 'human' ? BLACK : 'watch';
   $('#human-side').value = seat;
   // A strength control exists for each side that actually has a bot on it.

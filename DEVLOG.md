@@ -2377,3 +2377,39 @@ match and Study beside the board.
 
 **Next.** Watch someone new look for Double time without help, on a real phone. Then decide whether the library
 should open on short decisive games instead of recording order, and whether online matches should offer variants.
+
+## 2026-12-24 — Is Double time the best game here, and can every variant be played with a friend?
+
+**Question.** Players see forty rulesets and no reason to pick one. How often does each side win, and which rulesets
+make decisive games that favour neither side?
+
+**Evidence.** `scripts/measure-variant-results.js`: 400 games per ruleset, level 5 against itself, four random opening
+actions, stopped at 200 actions and then counted as a draw. Full counts in `research/variant-results-l5.json`.
+
+| ruleset | White | draw | Black |
+|---|---|---|---|
+| Double time | 207 | 0 | 193 |
+| Four in line | 156 | 147 | 97 |
+| Turncoat | 246 | 87 | 67 |
+| Over the edge | 167 | 181 | 52 |
+| Classic | 47 | 318 | 35 |
+
+Double time is the only ruleset with fewer than half its games drawn and White's score within five points of 50%.
+Every other ruleset drawn less than a quarter of the time gives one side at least 69%. Of Classic's draws, 140 are
+games stopped at 200 actions, not repetitions. The capture-bank presets with 4, 5 and 6 slots and quiet drops gave
+identical counts, so this test cannot tell them apart.
+This is one bot at one depth. An earlier run of Double time at depth 6 with free openings gave White 57%.
+It says nothing about which game people enjoy.
+
+**Alternatives.** Reusing the rates in `docs/`: they come from different bots, depths and openings, so they cannot be
+compared with each other. Hiding variants from online play until they are tuned: it would keep the best measured game
+away from the people who could judge it. Agreeing on rules inside a match: a new message to negotiate, where the
+invitation link already reaches both players.
+
+**Decision.** Show the measured results wherever a variant is chosen, with how they were measured. Every variant can be
+played online, named in the link. Classic stays the default.
+A player reported a missing rook in Double time: their opponent had captured and kept it, which is the rule, but
+nothing on screen said so. The turn line now does. Moves can be copied or downloaded, one turn per cell.
+
+**Next.** Ten Double time games between people, asking after each whether they want another. Then decide whether it
+should replace Classic as the default, and whether the duplicate capture-bank presets should go.

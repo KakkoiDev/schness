@@ -46,6 +46,7 @@
       <h1 class="visually-hidden">Your match</h1>
       <div class="match-actions">
         <a id="back-to-menu" class="text-button" href="./">← Home</a>
+        <a id="match-variant" class="text-button" href="#match-rules" data-variant-rules hidden><span data-variant-name></span></a>
         <div class="match-action-buttons"><button id="swap-side" class="text-button btn" type="button" hidden data-variant="ghost">Play Black</button><button id="reset" class="reset btn" type="button" data-variant="secondary">New game</button></div>
       </div>
       <section id="network-card" class="network-card" hidden>
@@ -53,6 +54,7 @@
           <p class="eyebrow"><span class="state-dot is-live" aria-hidden="true"></span>Waiting for opponent</p>
           <h2 id="waiting-headline">Send this link</h2>
           <p id="waiting-detail" class="card-body">The match starts the moment they open it. You play White.</p>
+          <p class="variant-rules" data-variant-rules hidden><strong data-variant-name></strong><span data-variant-text></span></p>
           <div class="link-row">
             <input id="invite-url" type="url" readonly aria-label="Match link" class="input">
             <button id="copy-invite" type="button" class="card-primary btn" data-variant="primary">Copy</button>
@@ -180,6 +182,7 @@
         </section>
       </div>
       <aside id="match-rail" class="match-rail">
+        <details id="match-rules" class="analysis-panel match-rules" data-variant-rules open hidden><summary data-variant-name></summary><p data-variant-text></p></details>
         <section class="moves">
           <div class="moves-header">
             <strong id="moves-title">Moves</strong>

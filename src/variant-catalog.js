@@ -2,7 +2,7 @@
 export const VARIANT_FAMILIES = Object.freeze([
   { id: 'new', title: 'New games', blurb: 'The same pieces and board, a different game.',
     ids: ['double-time', 'turncoat', 'four-in-line', 'over-the-edge'] },
-  { id: 'classic', title: 'Classic', blurb: 'The game on the home page and in online matches.', ids: ['canonical'] },
+  { id: 'classic', title: 'Classic', blurb: 'The original game, the one on the home page.', ids: ['canonical'] },
   { id: 'captures', title: 'Captured pieces', blurb: 'Keep what you take, or lose it for good.',
     ids: ['permanent-loss-quiet', 'permanent-loss-checking',
       ...[3, 4, 5, 6].flatMap((size) => [`capture-bank-${size}-quiet`, `capture-bank-${size}-checking`])] },
@@ -23,4 +23,9 @@ export const TAGLINES = Object.freeze({
 
 export function variantHref(id) {
   return `./watch.html?variant=${id}`;
+}
+
+/** Opens the invitation dialog with this variant chosen. */
+export function inviteHref(id) {
+  return `./index.html?variant=${id}#online`;
 }

@@ -91,6 +91,7 @@
       </div>
       <div class="arena-rules">
         <p id="variant-description" class="variant-description" role="status"></p>
+        <div id="variant-results"></div>
         <a id="all-variants" href="./variants.html">See every variant →</a>
       </div>
       <aside class="watch-panel">
@@ -104,10 +105,12 @@
           <button id="watch-live" type="button" class="btn arena-live" data-variant="secondary">Live</button>
         </div>
         <div id="watch-moves" class="arena-moves" data-empty="No moves yet." role="table" aria-label="Move transcript"></div>
-        <div class="arena-quiet">
-          <button id="watch-edit" type="button" class="btn" data-variant="ghost">Edit this position</button>
-          <button id="watch-branch" type="button" class="btn" data-variant="ghost">Branch from here</button>
-          <button id="watch-auto" type="button" aria-pressed="false" class="btn" data-variant="ghost">Pause the bots</button>
+        <div class="arena-tools">
+          <button id="watch-copy" type="button" class="btn" data-variant="secondary">Copy moves</button>
+          <button id="watch-download" type="button" class="btn" data-variant="secondary">Download</button>
+          <button id="watch-edit" type="button" class="btn" data-variant="secondary">Edit this position</button>
+          <button id="watch-branch" type="button" class="btn" data-variant="secondary">Branch from here</button>
+          <button id="watch-auto" type="button" aria-pressed="false" class="btn" data-variant="secondary">Pause the bots</button>
         </div>
         <details class="analysis-panel" id="watch-training">
           <summary>Training tools</summary>

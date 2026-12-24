@@ -32,15 +32,16 @@ Four documents, deliberately separate:
 - **`game.html` + `src/main.js`** — one match. Everything about playing lives here.
 - **`watch.html` + `src/watch-ui.js`** — an AI-vs-AI spectator. It keeps at most ten worker-computed
   moves ahead of the displayed position; advancing consumes one and triggers one replacement.
-- **`variants.html` + `src/variants-ui.js`** — every ruleset with its rules, each a link into the arena.
+- **`variants.html` + `src/variants-ui.js`** — every ruleset with its rules and
+  measured results, each with a link into the arena and a link to an online invitation.
 
 `src/` splits into three layers, and the split is the main thing to preserve:
 
 | layer | modules | property |
 |---|---|---|
-| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `variant-catalog` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
+| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
-| **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `board-ui` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
+| **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `board-ui` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
 Board squares, piece images, and reserve trays have one owner: `board-ui.js`. Game,
 arena, tutorial, puzzle, and library callers supply their positions and interaction
@@ -874,7 +875,7 @@ provides a slow reference path, and `test/bot.test.js` checks cached and uncache
 `variantRules(id)`. Turncoat and Over the edge change squares other than the action's own two, so the
 pin and evasion shortcuts in move generation do not hold for them; `RESHAPING` in `rules.js` sends them
 through a try-every-action path, and `makeSearchAction` records the extra squares so undo is exact. A
-new rule of that kind must join `RESHAPING`, or the bot will play illegal moves. Arena only.
+new rule of that kind must join `RESHAPING`, or the bot will play illegal moves.
 
 In Double time **`position.turn` does not always change after an action**. `research.more` is how many
 more actions the player to move has after this one; it is part of the repetition key. Code that needs
@@ -1196,6 +1197,24 @@ previously deployed. No-drop-mate rejects a checking drop only when no legal rep
 Private home-rank armies are independently sampled before reveal; saved six-drop serialization
 is for replay, never a sequence of informed setup choices. Hidden setup is not strategic AI.
 
+### Every variant is playable online (2026-12-24)
+
+The invitation link carries the ruleset: `game.html?game=<id>&mode=online&variant=<id>`. A link with no
+variant is Classic, so old links keep their meaning; an unknown variant is not a game. Both players
+derive everything from that link and nothing about the rules is negotiated over the wire.
+
+- **Hidden armies are seeded from the match id** (`matchSeed`), so both screens deal the same ones.
+  Change how the seed or `hiddenSetupPlacements` works and two builds deal different armies.
+- **Dealt drops are not sent.** `playOn` adds them to the history marked `dealt`; `chosenActions` leaves
+  them out of what is reconciled, and `replayActions` deals them again. Undo stops at them.
+- **A turn is not an action.** History entries carry `mover`, and `pairMoves` puts every action of one
+  turn in one cell. The clock adds its increment only when the turn passes.
+- **A build older than this ignores `variant`** and plays Classic, so the two boards disagree at the first
+  action one of them refuses. Reloading the old page fixes it.
+
+`variant-results.js` holds bot-against-bot counts copied from `research/variant-results-l5.json`; a test
+compares them. Changing a ruleset makes its row stale: run `scripts/measure-variant-results.js` again.
+
 ### Opt-in playable variants (2026-10-24)
 
 `variants.js` is the shared pure preset registry for Actions and the Bot Arena. The arena offers
@@ -1208,8 +1227,7 @@ entry for every ruleset. Setup uses reserve controls and only quiet legal drops;
 private armies are sampled before their replay serialization. A replay cannot branch halfway
 through a hidden reveal. Actual movers drive replay columns when Black moves twice across the
 setup boundary. Position editing resets to canonical, since an arbitrary board lacks historical
-variant rights. Online invitations and the homepage's inline game remain canonical for now;
-experimental rules are opt-in Bot Arena play, not matchmaking. Theme concepts and the Lab army
+variant rights. The homepage's inline game remains canonical. Theme concepts and the Lab army
 builder are proposals, not shipped visuals or dynamic geometry.
 
 ### Spatial and piece-specific checking research (2026-10-24)
@@ -1234,7 +1252,7 @@ the shared reserve UI displays multiplicity with badges. No provenance identity 
 identical copies with identical rights are interchangeable and bank multiplicity is hashed.
 Capture-bank snapshots reject overfull banks. Tournament rule text explicitly records capture policy.
 Research wave 4 tests all four capacities with/without checking drops; see
-`docs/capture-bank-experiments.md`. Existing default and online rules remain canonical.
+`docs/capture-bank-experiments.md`. The default rules remain canonical.
 
 Capture presets value held material at full base piece value in search (capture-material-v1);
 classic evaluation is preserved. Games and aggregate manifests record the evaluation policy.
@@ -1436,3 +1454,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-23: A puzzle accepts any move that still forces mate in the promised number of moves (`lineThrough` in `puzzle.js`). `data/puzzles.json` stores one line per winning first move, so following it literally told the solver of 247 of the 989 mate-in-2-to-4 puzzles that a correct later move "does not force checkmate". The archive is a hint, the proof decides.
 - 2026-12-23: Regression tests were chosen by breaking the code, not by line coverage: one operator at a time in the pure modules, and named breaks in the page scripts, keeping a test only if it fails for the break it is about. `e2e/controls.spec.js` covers the bot game, puzzles, arena editor and library controls that no test touched. Not covered: microphone and camera with real tracks, the install prompt, and a link over WebRTC.
 - 2026-12-24: One front door. `variants.html` and a Variants destination, home cards under Start a match and Study, a grouped arena menu, and an arena board sized to the window. The lobby no longer opens Rules itself: its handler named an undefined variable and threw on every click, hidden because `rules-modal` opens the dialog too. CACHE v140.
+- 2026-12-24: Online matches offer every variant, named in the invitation link, and each variant shows its rules and its measured bot results wherever it can be chosen. The move list groups a turn's actions, says who keeps a captured piece, and can be copied or downloaded.

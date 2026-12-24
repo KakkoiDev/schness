@@ -24,7 +24,7 @@ test('Double time is reachable from the nav, through the variants page', async (
   await page.goto('/puzzles.html');
   await page.locator('.site-nav').getByRole('link', { name: 'Variants' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose your variant');
-  const card = page.getByRole('link', { name: /Double time/ });
+  const card = page.getByRole('link', { name: 'Double time: play the bot' });
   await expect(card).toBeInViewport();
   await card.click();
   await inDoubleTime(page);
@@ -32,11 +32,11 @@ test('Double time is reachable from the nav, through the variants page', async (
 
 test('the variants page links to every ruleset the arena can play', async ({ page }) => {
   await page.goto('/variants.html');
-  await expect(page.locator('main a[href*="variant=double-time"]')).toBeVisible();
+  await expect(page.locator('main a[href*="watch.html?variant=double-time"]')).toBeVisible();
   const { offered, playable } = await page.evaluate(async () => {
     const { VARIANT_IDS } = await import('/src/variants.js');
     return { playable: ['random', ...VARIANT_IDS].sort(),
-      offered: [...document.querySelectorAll('main a[href*="variant="]')]
+      offered: [...document.querySelectorAll('main a[href*="watch.html?variant="]')]
         .map((link) => new URL(link.href).searchParams.get('variant')).sort() };
   });
   expect(offered).toEqual(playable);
@@ -98,4 +98,29 @@ test('home offers a match and study beside the board on a wide window', async ({
   for (const door of ['#lobby-board', '#bot-arena', '#play-online', '#double-time', '#choose-variant', '.mode[data-open-rules]']) {
     await expect(page.locator(door)).toBeInViewport({ ratio: 1 });
   }
+});
+
+test('a friend can be invited to any variant, with its rules and results on show', async ({ page }) => {
+  await page.goto('/variants.html');
+  await expect(page.locator('.result-bar').first().locator('i').first()).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await page.getByRole('link', { name: 'Turncoat: invite a friend' }).click();
+  const setup = page.locator('#online-setup');
+  await expect(setup).toBeVisible();
+  await expect(setup.locator('#online-variant')).toHaveValue('turncoat');
+  await expect(setup.locator('#online-variant-rules')).toContainText('every enemy piece it attacks joins your side');
+  await expect(setup.locator('.variant-results')).toContainText(/White wins \d+%/);
+  await setup.locator('button[type="submit"]').click();
+  await expect(page).toHaveURL(/game\.html\?game=[0-9a-f-]+&mode=online&variant=turncoat$/);
+  await expect(page.locator('#card-waiting [data-variant-name]')).toHaveText('Turncoat');
+  await expect(page.locator('#card-waiting [data-variant-text]')).toContainText('Nobody captures');
+});
+
+test('the arena exports the game', async ({ page }) => {
+  await page.goto('/watch.html?variant=double-time');
+  await expect(page.locator('#watch-download')).toBeDisabled();
+  await page.locator('#watch-board .square.placement').first().click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#watch-download').click()]);
+  expect(download.suggestedFilename()).toMatch(/^schness-double-time-\d{4}-\d\d-\d\d\.txt$/);
+  const { readFile } = await import('node:fs/promises');
+  expect(await readFile(await download.path(), 'utf8')).toMatch(/^Schness · Double time\nIn progress\n\n1\. @Ka1/);
 });
