@@ -143,6 +143,7 @@ const JA = new Map(Object.entries({
   'No forced mate within four moves for either side.': 'どちらにも4手以内の確定した詰みは見つかりませんでした。',
   'White has mate': '白に詰みあり', 'Black has mate': '黒に詰みあり',
   'Evaluation incomplete': '形勢解析は未完了', 'Analysis unavailable.': '解析を利用できません。',
+  'Pause between bot moves': 'ボットの手の間に少し待つ',
   'Training tools': '練習ツール', 'Online match': 'オンライン対局', 
   'Time per player': '各プレイヤーの持ち時間', 
   'Create invitation link': '招待リンクを作る', 'Close online setup': '対局設定を閉じる',

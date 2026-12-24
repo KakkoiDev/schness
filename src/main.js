@@ -22,10 +22,11 @@ import { searchMessage } from './matchmaking.js';
 import { actionHighlights, checkedSquares, createBoard, renderBoard, renderReserve, setBoardOrientation } from './board-ui.js';
 import { animateAction } from './motion.js';
 import { createCarry } from './carry.js';
+import { createPace } from './pace.js';
 import { pipMarks, turnWords } from './turn-line.js';
 import { moveRows, plainCell, renderPips, scrollToCurrent, setText } from './table-ui.js';
 import {
-  botDifficulty, clockMode, setBotDifficulty,
+  botDifficulty, botPause, clockMode, setBotDifficulty, setBotPause,
   setSoundSettings, soundSettings,
 } from './settings.js';
 import {
@@ -45,6 +46,9 @@ const trainingPanel = document.querySelector('#training-panel');
 const botLevel = document.querySelector('#bot-level');
 botLevel.value = botDifficulty();
 botLevel.addEventListener('change', () => { setBotDifficulty(botLevel.value); render(); });
+const pauseSwitch = document.querySelector('#bot-pause');
+pauseSwitch.checked = botPause();
+pauseSwitch.addEventListener('change', () => setBotPause(pauseSwitch.checked));
 const trainingAnalysis = attachAnalysis({
   toggles: { mate: document.querySelector('#training-mate'), advantage: document.querySelector('#training-advantage') },
   bar: document.querySelector('#training-bar'), fill: document.querySelector('#training-fill'),
@@ -135,6 +139,7 @@ let mode = null;
 let selection = null;
 let thinking = false;
 let botRequest = 0;
+const pace = createPace();
 let worker = createWorker();
 let network = null;
 let searchTimer = null;
@@ -936,7 +941,7 @@ function stopNetwork() {
 
 function createWorker() {
   const next = new Worker('./src/bot-worker.js', { type: 'module' });
-  next.addEventListener('message', onBotMessage);
+  next.addEventListener('message', pace.hold(onBotMessage));
   next.addEventListener('error', () => {
     thinking = false;
     botFailed = true;
@@ -1470,6 +1475,7 @@ function requestBotMove() {
   const request = ++botRequest;
   render();
   // The worker keeps slower devices fluid even at the deeper setting.
+  pace.asked();
   worker.postMessage({ ...botSearch(botDifficulty(), timeline), request });
 }
 
@@ -1671,7 +1677,7 @@ function renderControls() {
   reviewButton.hidden = dockReview.hidden = !over || !history.length;
   copyGame.disabled = !history.length;
   setText(dockMore, over ? 'Moves' : 'More');
-  botLevel.hidden = swapSideButton.hidden = online;
+  botLevel.hidden = swapSideButton.hidden = pauseSwitch.parentElement.hidden = online;
   setText(swapSideButton, humanColor === WHITE ? 'Play Black' : 'Play White');
 }
 

@@ -8,9 +8,10 @@ import { captureNotice, gameRecord, pairMoves, recordAction } from './history.js
 import { refusedDrops, DROP_REFUSAL, actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations } from './interaction.js';
 import { buildEditedPosition, botRequest, humanSeatControllers, putEditorPiece } from './arena.js';
 import { createCarry } from './carry.js';
+import { createPace } from './pace.js';
 import { animateAction } from './motion.js';
 import { createBoard, pieceElement, renderBoard, renderReserve as renderPieceReserve } from './board-ui.js';
-import { botDifficulty, setBotDifficulty } from './settings.js';
+import { botDifficulty, botPause, setBotDifficulty, setBotPause } from './settings.js';
 import { initTheme } from './theme.js';
 import { initI18n, translateText } from './i18n.js';
 import { attachAnalysis } from './analysis-ui.js';
@@ -25,6 +26,7 @@ const $ = (selector) => document.querySelector(selector);
 const board = $('#watch-board');
 const status = $('#watch-status');
 const moves = $('#watch-moves');
+const pace = createPace();
 let worker = null;
 let chosenVariant = DEFAULT_VARIANT;
 let variantChoice = DEFAULT_VARIANT;
@@ -51,7 +53,6 @@ let request = 0;
 let thinking = false;
 let aisPaused = false;
 let searchError = '';
-let nextMoveTimer;
 let editorBoard = [];
 let editorPiece = { owner: WHITE, piece: KING };
 const trainingAnalysis = attachAnalysis({
@@ -98,6 +99,8 @@ function bindControls() {
   variantSelect.replaceChildren(new Option('Random variant', 'random'), ...variantOptions());
   variantSelect.value = variantChoice;
   $('#black-level').value = botDifficulty();
+  $('#bot-pause').checked = botPause();
+  $('#bot-pause').addEventListener('change', () => setBotPause($('#bot-pause').checked));
   variantSelect.addEventListener('change', () => { variantChoice = variantSelect.value; restart(); });
   $('#human-side').addEventListener('change', () => {
     const seats = humanSeatControllers($('#human-side').value, controller(WHITE), controller(BLACK));
@@ -165,7 +168,6 @@ function cancelSearch() {
   if (thinking) dropWorker();
   searchError = '';
   thinking = false;
-  clearTimeout(nextMoveTimer);
 }
 
 function dropWorker() {
@@ -176,7 +178,7 @@ function dropWorker() {
 function botWorker() {
   if (worker) return worker;
   worker = new Worker('./src/bot-worker.js', { type: 'module' });
-  worker.addEventListener('message', receiveBotMove);
+  worker.addEventListener('message', pace.hold(receiveBotMove));
   worker.addEventListener('error', (event) => {
     dropWorker();
     receiveBotMove({ data: { error: event.message || 'the bot could not start', request } });
@@ -193,21 +195,21 @@ function receiveBotMove({ data }) {
     return render();
   }
   if (!data.action || aisPaused || reviewIndex !== history.length || controller(live().turn) === 'human') return render();
-  playAction(data.action, true);
+  playAction(data.action);
 }
 
 function scheduleBot() {
-  clearTimeout(nextMoveTimer);
   const position = live();
   const search = botRequest(controller(position.turn), timeline);
   if (aisPaused || thinking || reviewIndex !== history.length || getResult(position) || !search) return render();
   thinking = true;
   request += 1;
   render();
+  pace.asked();
   botWorker().postMessage({ ...search, request });
 }
 
-function playAction(action, botMoved = false) {
+function playAction(action) {
   const before = live(), carried = carry.holding;
   const after = applyAction(before, action);
   history = recordAction(history, before, action, after);
@@ -228,10 +230,7 @@ function playAction(action, botMoved = false) {
   selection = null;
   render();
   animateAction(board, { action, before, after, carried, banks: { [WHITE]: $('#white-reserve'), [BLACK]: $('#black-reserve') } });
-  if (!getResult(after) && controller(after.turn) !== 'human') {
-    if (botMoved) nextMoveTimer = setTimeout(scheduleBot, 700);
-    else scheduleBot();
-  }
+  if (!getResult(after) && controller(after.turn) !== 'human') scheduleBot();
 }
 
 function humanToAct() {

@@ -41,7 +41,7 @@ Four documents, deliberately separate:
 |---|---|---|
 | **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `turn-line` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
-| **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `table-ui` `board-ui` `pictures` `carry` `motion` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
+| **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `table-ui` `pace` `board-ui` `pictures` `carry` `motion` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
 The piece under the pointer has one owner too: `carry.js` drags it, and lets a chosen piece or an
 unplaced king follow the mouse. Boards call its `refresh()` at the end of every render.
@@ -236,6 +236,11 @@ at a draw and after a resignation, and a finished game must not sit there pulsin
 is coming. For the same reason `matchOver()` decides `active-player`: checking only `getResult` left
 the on-move marker lit after a resignation or a lost opponent, which was invisible while the marker
 was a still dot and wrong the moment it started to pulse.
+
+`pace.js` holds a bot's answer until 0.8 seconds after it was asked, on the home board, the match and
+the arena, so each of its actions can be followed. Thinking time counts towards it. The player can
+turn it off beside the bot level; the browser remembers. Every bot request on a board a person
+watches goes through it, and nothing else may add a delay of its own.
 
 `motion.js` shows an action on every playable board. A captured piece flies, solid, for 0.7 seconds to
 the reserve that takes it in, and its slot stays empty until it lands. The first version took 0.3
