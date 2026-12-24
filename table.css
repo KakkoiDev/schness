@@ -370,3 +370,6 @@ body .rules-dialog { box-sizing:border-box; width:min(100vw - 2rem, 54rem); max-
   .lesson { --board:min(20rem, 100svh - 96px); grid-template-columns:var(--board) minmax(0,1fr); grid-template-rows:1fr auto; gap:8px 24px; padding:8px 16px; }
   .lesson .gt { grid-row:1 / span 2; }
 }
+
+/* Home hides what is under its board until this file is here; see scripts/write-first-paint.js. */
+.gp #home > .rail, .gp .site-foot { visibility:visible; }

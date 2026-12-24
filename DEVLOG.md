@@ -8,6 +8,23 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — The first board, instantly
+
+**Question.** The owner still found the wait for the board far too long. What is left?
+
+**Evidence.** Chromium, compressed responses, CPU four times slower. Time until the board and all pieces show:
+
+| Link | Live site (v153) | Board in the page (v156) | And its styles (v157) |
+|---|---|---|---|
+| 1.6 Mbps, 300 ms | 4.1 s | 1.5 s | 0.5 s |
+| 9 Mbps, 70 ms | 1.1 s | 0.4 s | 0.3 s |
+
+The page's first byte takes 0.3 s and 0.07 s of that. Playable: 3.5, 3.4 and 3.1 to 3.3 s on the slow link.
+
+**Decision.** The page carries what the board needs, taken from the style sheets by a script and checked by a test.
+
+**Next.** Playing sooner means fewer or smaller scripts. Home loads 36.
+
 ## 2026-12-24 — What if a drop could give check in Double time?
 
 **Question.** Check ends the turn anyway. What happens if the check may come from a dropped piece? The same idea

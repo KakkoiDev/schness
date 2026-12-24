@@ -267,7 +267,8 @@ fast, and the next one throws the element away mid-flight.
 GitHub Pages cannot set headers, so it is a `<meta http-equiv>` on `index.html` and `game.html`, and
 the two must agree. `default-src 'self'` with `connect-src 'self' wss:` for the relays (a scheme, not
 hostnames — the relay list is append-only), `worker-src 'self'` for the bot, `media-src` for peer
-streams, no `unsafe-inline` anywhere. The app never needed inline anything: there is no `innerHTML`,
+streams, no `unsafe-inline` anywhere. The one inline thing is home's first-paint style, allowed by its hash on that
+page only. There is no `innerHTML`,
 no inline `<script>`, no inline handler, and `test/security.test.js` fails the moment one appears.
 
 Verified in Chromium: a bot game plays under it with the service worker active and the module worker
@@ -749,10 +750,17 @@ a bot game and for an online game with clocks.
 nothing to hide, so below 900px it follows the table (`data-flow`) instead of becoming a sheet, and the
 dock holds Hint, Answer and Skip. Only a page with a `.gh-room` hides the site links on a phone.
 
-### A first visit does not wait for scripts to see the board
+### Home's header and board arrive with the page
 
-`index.html` holds the opening board, both reserves and "Loading the game" as plain markup, disabled until
-`lobby-board.js` draws over it. `e2e/first-visit.spec.js` fails if the two differ. Every page lists all its
+`index.html` alone draws them: the opening board, both reserves with their pieces as inline SVG, "Loading the
+game", and the style rules they need in one `<style>`, 12 KB in all when compressed. The style sheets and
+`update.js` are linked **below the board**, because a link or script above it would hold it back.
+**After changing how the header or board looks, run `node scripts/write-first-paint.js`** (needs Chromium). It
+copies the rules from the real sheets and writes their hash into the page's `style-src`; do not edit them by
+hand. `e2e/first-visit.spec.js` loads the page with nothing else and compares it with the finished one.
+`lobby-board.js` leaves the drawn reserves alone until its own images are decoded, or the pieces blink.
+
+Every page lists all its
 scripts as `modulepreload` links, so they are fetched together and not one import level at a time. **After
 changing an import, run `node scripts/write-preloads.js`**; `test/preloads.test.js` fails until you do.
 
@@ -1472,3 +1480,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: A result on a phone is no longer cut at the top and bottom. The browser's own bars leave about 660px of height, the board narrows to fit, and the filled turn line narrowed with it. It now keeps the window's width. The dock, the settings and the editor's palettes do the same. Rejected: a taller line, which takes the height from the board. CACHE v155.
 - 2026-12-24: The opening board is in the page itself, and scripts are preloaded. A first visit on a slow phone link had shown an empty board for over three seconds, waiting for a chain of imports and not for the engine. Rejected: a bundler, which would be the first build step. CACHE v156.
 - 2026-12-24: Double time keeps quiet drops. Letting a drop give check is fair from random openings (White 50 to 53% over 4,600 games) but halves the game to about 20 actions, ends six games in ten with a dropped piece, and swings between 30% and 51% for White when bots choose their openings. `scripts/measure-drop-checks.js` repeats it.
+- 2026-12-24: Home's board and pieces show with the HTML itself. Putting them in the page (v156) still left them waiting for 300 KB of style sheets. Rejected: inlining every sheet, which would triple the page, and `unsafe-inline`. CACHE v157.
