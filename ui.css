@@ -135,21 +135,21 @@ body .dialog-close.btn { width: 44px; height: 44px; padding: 0; flex: 0 0 44px; 
 .lobby-page .rules-full.btn { width: 100%; margin-top: 1.25rem; }
 
 /* Panels share surfaces and spacing without changing each mode's layout. */
-.watch-panel, .puzzle-settings, .library-stats, .library-filters, .analysis-panel, .arena-turn,
+.watch-panel, .library-stats, .library-filters, .analysis-panel, .arena-turn,
 .demo-panel, .network-card, .result-card {
   border-color: var(--line);
   border-radius: var(--radius-card);
   background-color: var(--surface);
   box-shadow: none;
 }
-.game :is(.watch-panel, .demo-panel, .puzzle-settings, .library-filters, .analysis-panel, .network-card, .result-card),
+.game :is(.watch-panel, .demo-panel, .library-filters, .analysis-panel, .network-card, .result-card),
 dialog :is(.replay-panel, .dialog-body, .dialog-head, .dialog-foot) { padding: 1.25rem; }
 .library-stats { padding: 1rem; }
-/* Mobile puzzle-panel is display:contents: its settings need their own inset. */
-.puzzle-settings { box-sizing: border-box; }
-.puzzle-page .puzzle-actions { padding: .75rem; }
-.puzzle-toggles label { gap: .5rem; align-items: flex-start; }
-.puzzle-toggles input { flex: 0 0 auto; margin-top: .2rem; }
+.puzzle-toggles input { flex: 0 0 auto; }
+/* On a phone the puzzle panel is display:contents, so its settings are a card of their own. */
+@media (max-width: 760px) {
+  .puzzle-panel .puzzle-settings { padding: 1rem; border-radius: var(--radius-card); background-color: var(--surface); }
+}
 .watch-status, .position-help, .online-setup-note { line-height: 1.5; }
 .watch-controls .btn, .puzzle-actions .btn { width: 100%; }
 .arena-primary.btn { width: 100%; }
@@ -173,7 +173,7 @@ dialog h2 { line-height: 1.25; }
 @media (max-width: 480px) {
   body .header-actions .btn { font-size: .72rem; padding-inline: .5rem; }
   .lobby-page header { margin-bottom: 2rem; }
-  .game :is(.watch-panel, .demo-panel, .puzzle-settings, .library-filters, .analysis-panel, .network-card, .result-card),
+  .game :is(.watch-panel, .demo-panel, .library-filters, .analysis-panel, .network-card, .result-card),
   dialog :is(.replay-panel, .dialog-body, .dialog-head, .dialog-foot) { padding: 1rem; }
   .library-stats { padding: 1rem; }
   .puzzle-page .puzzle-actions { padding: .75rem; }

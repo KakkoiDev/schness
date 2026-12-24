@@ -64,7 +64,6 @@ function resetQueue() {
   if (!queue.length) {
     $('#puzzle-prompt').textContent = 'Choose at least one puzzle type';
     feedback('wrong', 'At least one mate depth must stay selected.');
-    $('#puzzle-progress').textContent = '';
     return;
   }
   nextPuzzle();
@@ -84,8 +83,7 @@ function nextPuzzle() {
   finished = false;
   buildBoard();
   renderPrompt();
-  feedback('ready', 'Find the forced checkmate.');
-  $('#puzzle-progress').textContent = `${queue.length + 1} puzzles left in this shuffle`;
+  feedback('ready', `${queue.length + 1} puzzles left in this shuffle`);
   $('#puzzle-sources').replaceChildren(...puzzle.sources.slice(0, 30).map(([game, ply]) => textElement(`Game #${game}, after ply ${ply}`)));
   render();
 }
@@ -209,7 +207,7 @@ function renderSeat(place, owner, name, interactive) {
 function feedback(state, message) {
   const card = $('#puzzle-feedback');
   card.dataset.state = state;
-  $('#puzzle-feedback-icon').textContent = { ready: '●', correct: '✓', solved: '✓', wrong: '×', revealed: '→' }[state];
+  $('#puzzle-feedback-icon').textContent = { correct: '✓', solved: '✓', wrong: '×', revealed: '→' }[state] ?? '';
   $('#puzzle-status').textContent = message;
 }
 

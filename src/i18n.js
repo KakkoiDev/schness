@@ -242,7 +242,7 @@ const JA = new Map(Object.entries({
   'Move transcript': '棋譜', 'Experiment provenance': '実験データ', 'Tactics': 'タクティクス', 'Find the checkmate': 'チェックメイトを見つけよう',
   'Puzzle mix': '問題の組み合わせ', 'Include': '出題する問題', 'Mate 1': '1手詰め', 'Mate 2': '2手詰め', 'Mate 3': '3手詰め', 'Mate 4': '4手詰め',
   'Hide mate depth': '詰み手数を隠す', 'Auto-next when solved': '正解後に自動で次へ', 'Loading verified puzzles…': '検証済みパズルを読み込み中…',
-  'Find the forced checkmate.': '必至のチェックメイトを見つけてください。', 'Solution': '答え', 'Played line': '進行', 'Source positions': '出典局面',
+  'Solution': '答え', 'Played line': '進行', 'Source positions': '出典局面',
   'Copied': 'コピーしました', 'Copy failed': 'コピーできませんでした', 'Select link': 'リンクを選択', 'Unavailable while offline': 'オフラインでは利用できません',
   'Pause': '一時停止', 'Resume AIs': 'AIを再開', 'Starting position': '開始局面', 'Ask to undo': '待ったをお願い', 'Review moves': '棋譜を見る', 'See that move': 'その手を見る',
   'Message your opponent…': '相手にメッセージ…', 'Voice connected.': '音声がつながりました。', 'Audio is on.': '音声はオンです。', 'Audio is off.': '音声はオフです。',
