@@ -45,11 +45,12 @@ test('the variants page links to every ruleset the arena can play', async ({ pag
   await expect(family.getByRole('link').first()).toBeVisible();
 });
 
-test('the arena menu is grouped, new games first, and links to the full list', async ({ page }) => {
+test('the arena menu is grouped, games first with Classic among them, and links to the full list', async ({ page }) => {
   await page.goto('/watch.html');
   const groups = page.locator('#game-variant optgroup');
-  await expect(groups).toHaveCount(5);
+  await expect(groups).toHaveCount(4);
   await expect(groups.first().locator('option').first()).toHaveText('Double time');
+  await expect(groups.first().locator('option')).toHaveText(['Double time', 'Turncoat', 'Four in line', 'Over the edge', 'Classic']);
   await page.locator('#all-variants').click();
   await expect(page).toHaveURL(/variants\.html$/);
 });
@@ -104,7 +105,7 @@ test('home speaks of one game; Classic is a card among the variants', async ({ p
   await page.goto('/');
   await expect(page.locator('#menu')).not.toContainText('Classic');
   await page.locator('#choose-variant').click();
-  await expect(page.getByRole('link', { name: 'Classic Schness: play the bot' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Classic: play the bot' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'More variants' })).toBeVisible();
 });
 

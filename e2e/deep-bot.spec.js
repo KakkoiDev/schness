@@ -47,19 +47,25 @@ test('every arena variant offers Deep', async ({ page }) => {
   }
 });
 
-test('the bot game plays Deep by default, and a chosen level is kept', async ({ page }) => {
-  const url = '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot';
-  const asked = page.waitForRequest('**/assets/deep.wasm');
-  await page.goto(url);
-  await expect(page.locator('#bot-level')).toHaveValue('deep');
-  await page.locator('#board .square.placement').first().click();
-  await asked;
-  await expect(page.locator('#board .piece-black')).toHaveCount(1);
+test('every bot starts at level 3, and the last level chosen is remembered on every page', async ({ page }) => {
+  const match = '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot';
+  await page.goto(match);
+  await expect(page.locator('#bot-level')).toHaveValue('level 3');
+  await page.goto('/watch.html');
+  await expect(page.locator('#black-level')).toHaveValue('level 3');
+  await page.goto(match);
   // On a phone the level sits in the sheet behind More.
+  await page.locator('#board .square.placement').first().click();
+  await expect(page.locator('#board .piece-black')).toHaveCount(1);
   if (!await page.locator('#bot-level').isVisible()) await page.locator('#dock-more').click();
   await page.locator('#bot-level').selectOption('level 2');
   await page.reload();
   await expect(page.locator('#bot-level')).toHaveValue('level 2');
+  await page.goto('/watch.html');
+  await expect(page.locator('#black-level')).toHaveValue('level 2');
+  await page.locator('#black-level').selectOption('level 4');
+  await page.goto(match);
+  await expect(page.locator('#bot-level')).toHaveValue('level 4');
   await page.locator('#board .square.placement').first().click();
   await expect(page.locator('#board .piece-black')).toHaveCount(1);
 });

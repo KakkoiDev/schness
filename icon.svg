@@ -1,15 +1,13 @@
-<svg viewBox="-24 0 148 148" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schness">
-  <!-- The board with a 2x2 corner missing, and that block outside it: material
-       leaves the board and comes straight back. No letterform, so no font
-       dependency and no tile to give an edge to something that has none.
-       The presentation attributes carry the light theme on their own; the
+<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schness">
+  <!-- Two hooks: two equal sides, one turned half a turn, together an S. Drawn paths, so no font is needed.
+       The corners are round because a square S reads as a 5. The attributes carry the light theme; the
        stylesheet only swaps them where a dark tab would swallow the ink. -->
   <style>
     @media (prefers-color-scheme: dark) {
-      .board { fill: #EEE9DB }
-      .chip { fill: #F0794C }
+      .ink { fill: #EEE9DB }
+      .ember { fill: #F0794C }
     }
   </style>
-  <path class="board" fill="#131A16" d="M8 52H48V100H96V140a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V60a8 8 0 0 1 8-8Z"/>
-  <rect class="chip" fill="#B23E18" x="52" y="0" width="48" height="48" rx="6"/>
+  <path class="ink" fill="#131A16" d="M14 0H6A4 4 0 0 0 2 4V6A4 4 0 0 0 6 10H8V6H6V4H14Z"/>
+  <path class="ember" fill="#B23E18" d="M2 16H10A4 4 0 0 0 14 12V10A4 4 0 0 0 10 6H8V10H10V12H2Z"/>
 </svg>

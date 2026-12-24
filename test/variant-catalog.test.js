@@ -8,11 +8,11 @@ import { translateText } from '../src/i18n.js';
 const PAGES = ['index.html', 'game.html', 'watch.html', 'variants.html', 'library.html', 'puzzles.html'];
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('every variant is in exactly one family, and the new games come first', () => {
+test('every variant is in exactly one family, and the games come first', () => {
   assert.deepEqual(VARIANT_FAMILIES.flatMap(({ ids }) => ids).sort(), [...VARIANT_IDS].sort());
-  assert.deepEqual([...VARIANT_FAMILIES[0].ids].sort(), Object.keys(HOUSE_VARIANTS).sort());
+  assert.deepEqual([...VARIANT_FAMILIES[0].ids].sort(), [...Object.keys(HOUSE_VARIANTS), 'canonical'].sort());
   assert.equal(VARIANT_FAMILIES[0].ids[0], 'double-time');
-  assert.deepEqual(Object.keys(TAGLINES).sort(), Object.keys(HOUSE_VARIANTS).sort());
+  assert.deepEqual(Object.keys(TAGLINES).sort(), [...VARIANT_FAMILIES[0].ids].sort());
   assert.equal(variantHref('double-time'), './watch.html?variant=double-time');
 });
 

@@ -24,7 +24,7 @@ export const LEVELS = 10;
 export const BOT_LEVELS = Object.freeze([...Array.from({ length: LEVELS }, (_, i) => `level ${i + 1}`), 'deep']);
 /** The depths of the JavaScript bot: tournaments, the lobby demo, and the fallback. */
 export const AI_DEPTHS = Object.freeze({ learning: 2, steady: 3, sharp: 4 });
-const DEFAULT_DIFFICULTY = 'deep';
+const DEFAULT_DIFFICULTY = 'level 3';
 const DIFFICULTY_KEY = 'schness-difficulty';
 const CLOCK_KEY = 'schness-clock';
 const SOUND_KEY = 'schness-sound';

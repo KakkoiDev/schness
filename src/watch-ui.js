@@ -8,7 +8,9 @@ import { captureNotice, gameRecord, pairMoves, recordAction } from './history.js
 import { refusedDrops, DROP_REFUSAL, actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations } from './interaction.js';
 import { buildEditedPosition, botRequest, humanSeatControllers, putEditorPiece } from './arena.js';
 import { createCarry } from './carry.js';
+import { animateAction } from './motion.js';
 import { createBoard, pieceElement, renderBoard, renderReserve as renderPieceReserve } from './board-ui.js';
+import { botDifficulty, setBotDifficulty } from './settings.js';
 import { initTheme } from './theme.js';
 import { initI18n, translateText } from './i18n.js';
 import { attachAnalysis } from './analysis-ui.js';
@@ -95,6 +97,7 @@ function bindControls() {
   const variantSelect = $('#game-variant');
   variantSelect.replaceChildren(new Option('Random variant', 'random'), ...variantOptions());
   variantSelect.value = variantChoice;
+  $('#black-level').value = botDifficulty();
   variantSelect.addEventListener('change', () => { variantChoice = variantSelect.value; restart(); });
   $('#human-side').addEventListener('change', () => {
     const seats = humanSeatControllers($('#human-side').value, controller(WHITE), controller(BLACK));
@@ -134,6 +137,7 @@ function bindControls() {
   $('#position-apply').addEventListener('click', applyEditor);
   for (const select of [$('#white-level'), $('#black-level')]) {
     select.addEventListener('change', () => {
+      setBotDifficulty(select.value);
       cancelSearch();
       selection = null;
       goLive(false);
@@ -204,7 +208,7 @@ function scheduleBot() {
 }
 
 function playAction(action, botMoved = false) {
-  const before = live();
+  const before = live(), carried = carry.holding;
   const after = applyAction(before, action);
   history = recordAction(history, before, action, after);
   Object.assign(history[history.length - 1], { mover: before.turn, phase: before.phase });
@@ -223,6 +227,7 @@ function playAction(action, botMoved = false) {
   reviewIndex = history.length;
   selection = null;
   render();
+  animateAction(board, { action, before, after, carried, banks: { [WHITE]: $('#white-reserve'), [BLACK]: $('#black-reserve') } });
   if (!getResult(after) && controller(after.turn) !== 'human') {
     if (botMoved) nextMoveTimer = setTimeout(scheduleBot, 700);
     else scheduleBot();

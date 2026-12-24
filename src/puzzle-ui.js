@@ -6,6 +6,7 @@ import { normalizePuzzleLevels, puzzlePool } from './puzzle-settings.js';
 import { colorName } from './notation.js';
 import { playOn } from './match.js';
 import { createCarry } from './carry.js';
+import { animateAction } from './motion.js';
 import { createBoard, renderBoard, renderReserve } from './board-ui.js';
 import { pipMarks, puzzleWords } from './turn-line.js';
 import { moveRows, plainCell, renderPips, setText } from './table-ui.js';
@@ -135,8 +136,10 @@ function tryAction(action) {
 
 /** Plays the next action of the chosen line. */
 function playNext() {
-  game = playOn(game, decodeAction(chosenLine[game.history.length]));
+  const { position: before } = game, carried = carry.holding, action = decodeAction(chosenLine[game.history.length]);
+  game = playOn(game, action);
   render();
+  animateAction(board, { action, before, after: game.position, carried, banks: { [attacker]: $('#puzzle-you-bank'), [opponent(attacker)]: $('#puzzle-opp-bank') } });
 }
 
 function playReply() {

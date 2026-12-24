@@ -86,9 +86,9 @@ test('the bot game takes back a full turn and can be reviewed without changing i
   const kings = await boardOf(page, '#board');
   await page.locator('#human-bank .bank-piece').first().click();
   await page.locator('#board .square.target').first().click();
-  await expect(page.locator('#board .piece-white')).toHaveCount(2);
+  // Count moves, not pieces: the bot may take the piece at once.
+  await expect.poll(() => page.locator('.rail .move-cell').count()).toBeGreaterThan(3);
   await expect(page.locator('#undo')).toBeEnabled({ timeout: 15_000 });
-  await expect.poll(() => page.evaluate(() => document.querySelectorAll('#board .piece').length)).toBeGreaterThan(2);
   await expect(page.locator('#human-bank .bank-piece').first()).toBeEnabled({ timeout: 15_000 });
   const live = await boardOf(page, '#board');
   // On a phone the review buttons sit in the sheet behind More.

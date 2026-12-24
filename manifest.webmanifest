@@ -23,7 +23,7 @@
       "sizes": "390x844",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "A match in progress, with the king in check"
+      "label": "A match against the bot on a phone"
     },
     {
       "src": "./assets/shot-wide.png",

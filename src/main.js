@@ -5,7 +5,7 @@ import {
   legalActions, opponent,
 } from './rules.js';
 import { colorName, squareName } from './notation.js';
-import { capturedInto, gameRecord, keptCapture, moveCount, pliesToUndo } from './history.js';
+import { gameRecord, keptCapture, moveCount, pliesToUndo } from './history.js';
 import { isCursorKey, moveCursor, readEntry } from './keyboard.js';
 import { refusedDrops, actionAt, bankSelection, boardSelection, destinations, setupActionAt, setupDestinations } from './interaction.js';
 import { resultLabel } from './watch.js';
@@ -19,7 +19,8 @@ import {
   MEDIA_REASONS, connectionSummary, nextDegradation, onAirLabel, onAirTitle,
 } from './communication.js';
 import { searchMessage } from './matchmaking.js';
-import { actionHighlights, checkedSquares, createBoard, pieceElement, renderBoard, renderReserve, setBoardOrientation } from './board-ui.js';
+import { actionHighlights, checkedSquares, createBoard, renderBoard, renderReserve, setBoardOrientation } from './board-ui.js';
+import { animateAction } from './motion.js';
 import { createCarry } from './carry.js';
 import { pipMarks, turnWords } from './turn-line.js';
 import { moveRows, plainCell, renderPips, scrollToCurrent, setText } from './table-ui.js';
@@ -127,7 +128,6 @@ const variant = route?.variant ?? 'canonical';
 const seed = route ? matchSeed(route.gameId) : 0;
 // Where the rail has no room beside the table, it is a sheet behind the dock.
 const sheetQuery = window.matchMedia('(max-width: 899px), (max-height: 520px)');
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let { position } = startGame(variantRules(variant));
 let humanColor = WHITE;
@@ -1502,7 +1502,8 @@ function render() {
   const targets = choosingKing ? setupDestinations(position) : destinations(position, selection);
   const result = getResult(position);
   const shown = displayedPosition();
-  const last = actionHighlights(reviewPly === null ? lastAction : history[reviewPly - 1]?.action ?? null);
+  const shownAction = reviewPly === null ? lastAction : history[reviewPly - 1]?.action ?? null;
+  const last = actionHighlights(shownAction);
   setBoardOrientation(board, humanColor);
   // Nothing to undo, resign or read while a match is still being set up.
   table.hidden = matchRail.hidden = dock.hidden = glance.hidden = !networkCard.hidden;
@@ -1523,7 +1524,7 @@ function render() {
       : `Empty square ${square + 1}`,
   });
   for (const button of board.querySelectorAll('.square')) button.dataset.name = squareName(Number(button.dataset.square));
-  animateLastAction(last, shown);
+  animateLastAction(shownAction, shown);
   renderBank(opponentBank, opponent(humanColor), false, shown);
   renderBank(humanBank, humanColor, true, shown);
   renderStrips();
@@ -1705,96 +1706,15 @@ function renderBank(container, owner, interactive, shown) {
 }
 
 /**
- * Motion on the board is always a copy of a piece, never the piece itself. The
- * board is rebuilt on every render — and renders come thick and fast, the bot
- * starting to think triggers one — so anything animating inside a square gets
- * thrown away mid-flight. It looks like it works and nothing moves. The copy
- * is parked on the frame, which a render leaves alone.
- */
-function releaseGhost(owner, piece, start, frame) {
-  const origin = frame.getBoundingClientRect();
-  const ghost = document.createElement('div');
-  ghost.className = 'square piece-ghost';
-  ghost.style.width = `${start.width}px`;
-  ghost.style.height = `${start.height}px`;
-  ghost.style.left = `${start.left - origin.left}px`;
-  ghost.style.top = `${start.top - origin.top}px`;
-  ghost.append(pieceElement(owner, piece));
-  frame.append(ghost);
-  return ghost;
-}
-
-function flyGhost(ghost, dx, dy, { duration, easing, shrink = false }) {
-  const landed = { transform: `translate(${dx}px, ${dy}px)${shrink ? ' scale(.42)' : ''}` };
-  if (shrink) landed.opacity = '0';
-  const travel = ghost.animate([{ transform: 'none', opacity: '1' }, landed], { duration, easing });
-  const clear = () => ghost.remove();
-  travel.finished.then(clear, clear);
-  return travel;
-}
-
-/** Where a piece sits before this ply, which is the only place to learn what
- * was standing on the square that just got taken. */
-function positionBeforeLastPly() {
-  return timeline[history.length - 1];
-}
-
-/**
- * A captured piece travels to the reserve that takes it in: the capturer's in
- * Double time, its owner's in Classic. Seeing it land teaches whose it is now.
- */
-function returnCapturedPiece(last, frame) {
-  if (last.from === null) return;                    // a deployment takes nothing
-  const victim = positionBeforeLastPly()?.board[last.to];
-  if (!victim) return;
-  const square = board.querySelector(`#square-${visualOf(last.to)}`);
-  const taker = capturedInto(history, timeline);
-  if (!square || !taker) return;
-  const bank = taker === humanColor ? humanBank : opponentBank;
-
-  const start = square.getBoundingClientRect();
-  const end = bank.getBoundingClientRect();
-  const ghost = releaseGhost(victim.owner, victim.piece, start, frame);
-  flyGhost(
-    ghost,
-    (end.left + end.width / 2) - (start.left + start.width / 2),
-    (end.top + end.height / 2) - (start.top + start.height / 2),
-    { duration: 300, easing: 'cubic-bezier(.4,0,.2,1)', shrink: true },
-  );
-}
-
-/** A piece that teleports reads as a redraw; the same move over 150ms reads
- * as a move. The real piece waits under a class on its square — a square
- * survives a render, so the hiding holds however often the board redraws. */
-function slideMovedPiece(last, shown, frame) {
-  if (last.from === null) return;
-  const from = board.querySelector(`#square-${visualOf(last.from)}`);
-  const to = board.querySelector(`#square-${visualOf(last.to)}`);
-  const occupant = shown.board[last.to];
-  if (!from || !to || !occupant) return;
-
-  const start = from.getBoundingClientRect();
-  const end = to.getBoundingClientRect();
-  const ghost = releaseGhost(occupant.owner, occupant.piece, start, frame);
-  to.classList.add('is-sliding');
-  flyGhost(ghost, end.left - start.left, end.top - start.top,
-    { duration: 150, easing: 'cubic-bezier(.2,.7,.3,1)' })
-    .finished.then(() => to.classList.remove('is-sliding'),
-                   () => to.classList.remove('is-sliding'));
-}
-
-/**
- * Guarded three ways, because a render happens for many reasons other than a
- * move: only on the live board, only when the history actually grew, and never
- * when motion is unwelcome.
+ * Guarded twice, because a render happens for many reasons other than a
+ * move: only on the live board, and only when the history actually grew.
  */
 function animateLastAction(last, shown) {
   const grew = history.length > animatedPlies;
   animatedPlies = history.length;
-  if (!grew || reviewPly !== null || last.to === null) return;
-  if (reducedMotion.matches) return;
-  const frame = board.closest('.board-frame');
-  if (!frame) return;
-  returnCapturedPiece(last, frame);
-  slideMovedPiece(last, shown, frame);
+  if (!grew || reviewPly !== null) return;
+  animateAction(board, {
+    action: last, before: timeline[history.length - 1], after: shown, carried: carry.holding,
+    banks: { [humanColor]: humanBank, [opponent(humanColor)]: opponentBank },
+  });
 }

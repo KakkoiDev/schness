@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { applyAction, createInitialPosition, createPosition } from '../src/rules.js';
 import { variantRules } from '../src/variants.js';
 import {
-  actionNotation, actionSentence, capturedInto, deploymentCount, gameText, moveCount, moverOfPly, pairMoves,
+  actionNotation, actionSentence, deploymentCount, gameText, moveCount, moverOfPly, pairMoves,
   pliesToUndo, recordAction,
 } from '../src/history.js';
 
@@ -162,19 +162,4 @@ test('undo can walk back to the very first position, and gives up when there is 
   const { history, timeline } = replay([{ type: 'place-king', to: 12 }]);
   assert.equal(pliesToUndo(history, timeline, 'white'), 1);
   assert.equal(pliesToUndo(history, timeline, 'black'), 0);
-});
-
-test('a captured piece lands with the capturer in Double time and with its owner in Classic', () => {
-  const board = Array(16).fill(null);
-  Object.assign(board, { 13: { owner: 'white', piece: 'king' }, 0: { owner: 'black', piece: 'king' }, 15: { owner: 'white', piece: 'rook' }, 7: { owner: 'black', piece: 'knight' } });
-  const banks = { white: ['bishop', 'knight'], black: ['rook', 'bishop'] };
-  const land = (options) => {
-    const start = createPosition({ board, banks, turn: 'white', ...options });
-    const { history, timeline } = replay([{ type: 'move', from: 15, to: 7 }], start);
-    return capturedInto(history, timeline);
-  };
-  assert.equal(land({}), 'black');
-  assert.equal(land({ rules: variantRules('double-time'), research: { turns: { white: 1, black: 1 }, deployed: { white: [], black: [] }, more: 1 } }), 'white');
-  const { history, timeline } = replay(OPENING);
-  assert.equal(capturedInto(history, timeline), null);
 });

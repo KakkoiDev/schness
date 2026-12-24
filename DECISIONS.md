@@ -41,7 +41,7 @@ Four documents, deliberately separate:
 |---|---|---|
 | **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `turn-line` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
-| **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `table-ui` `board-ui` `carry` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
+| **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `table-ui` `board-ui` `carry` `motion` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
 The piece under the pointer has one owner too: `carry.js` drags it, and lets a chosen piece or an
 unplaced king follow the mouse. Boards call its `refresh()` at the end of every render.
@@ -113,9 +113,8 @@ backwards for a long time while the lobby stated it correctly, on the same site.
 grew and the capturer's did not, and only then checks the pages agree. If the engine ever changes,
 that test tells you the prose needs rewriting too.
 
-The capture animation states the same rule: the taken piece flies to **its owner's** tray, so your
-capture visibly travels away from you. Sending it to the capturer would teach the wrong game, and a
-test pins the destination to `victim.owner`.
+The capture animation states the same rule: the taken piece flies to whichever reserve gained it, so
+a player sees who holds it now.
 
 ---
 
@@ -238,11 +237,15 @@ is coming. For the same reason `matchOver()` decides `active-player`: checking o
 the on-move marker lit after a resignation or a lost opponent, which was invisible while the marker
 was a still dot and wrong the moment it started to pulse.
 
-Both board animations fly **a copy** parked on `.board-frame`; the move also hides the real piece
-with a class on its **square**. Animating the piece element itself does not work: renders come thick and
-fast — the bot starting to think triggers one — and the next render throws the element away
-mid-flight. It looks like it works (the class appears, `animate()` returns an object) and nothing
-moves. Guarded by `test/shell.test.js`.
+`motion.js` shows an action on every playable board. A captured piece flies, solid, for 0.7 seconds to
+the reserve that takes it in, and its slot stays empty until it lands. The first version took 0.3
+seconds, faded as it went and existed only on the match page, so the flight ran and nobody saw it.
+`e2e/motion.spec.js` measures opacity and path on every frame. A piece the player carried by hand
+does not slide again.
+
+What flies is **a copy** on the page; the real piece is hidden with a class on its **square**, or a
+mark on its **reserve**. Animating the piece element itself does not work: renders come thick and
+fast, and the next one throws the element away mid-flight.
 
 ### Both pages carry a Content-Security-Policy
 
@@ -603,25 +606,21 @@ sizes, `--piece-color` and four-way `text-shadow` outlines that drew nothing at 
 Chessnut, unmodified, and `THIRD_PARTY_NOTICES.md` says why that is a decision rather than an
 oversight.
 
-### The mark is the rule, drawn
+### The mark is two hooks
 
-One path and one rect: the board with a 2×2 corner missing, and that block sitting outside it.
-Material leaves the board and comes straight back — the one rule Schness has that no other chess
-variant does — and it is the only thing in the product that says so without words.
+Two equal paths, one turned half a turn from the other: the two sides of the board, and together an S.
+Chosen by Cyril on 2026-12-24 from eight drawings; it replaced the board with its corner missing.
 
-- **No letterform.** It was an Arial "S" in a rounded tile, so the installed PWA icon was whatever
-  the OS decided Arial was. The tile only existed to give an edge to a letterform; the mark has its
-  own, so **it never goes back inside a tile**.
-- **The chip stays outside the board.** Tucking it into the notch to save space deletes the point.
-- **No checkerboard inside the frame** — squares turn to mush below 32px.
-- **The header and the favicon are the same two colours.** They used to disagree: a `#e96f4b` dot
-  beside a `#7d3f6d` accent. The header mark is inline SVG using `var(--ink)` and `var(--accent)`;
-  `icon.svg` carries the same two hexes as presentation attributes, with a `prefers-color-scheme`
-  block that only swaps them so an ink board does not vanish on a dark browser tab.
-  `test/i18n.test.js` reads the hexes out of `icon.svg` and checks they are the tokens.
-- Rendered and read at 96, 48, 32 and 16px in Chromium: the 4-unit gap survives at 16px because the
-  chip is offset diagonally from the notch corner, so the dedicated 16px asset the brief allowed for
-  is not needed. **Not checked on a non-retina display** — nothing here can.
+- **Drawn paths, no font.** An earlier letter mark was set in Arial, so the installed icon was
+  whatever the system decided Arial was.
+- **The corners are round** because a square S reads as a 5.
+- **Drawn on a 16 by 16 grid**, so the favicon is the logo itself.
+- **The header and the favicon are the same two colours.** The header mark is inline SVG using
+  `var(--ink)` and `var(--accent)`; `icon.svg` carries the same two hexes, with a
+  `prefers-color-scheme` block so ink does not vanish on a dark tab. `test/i18n.test.js` checks it.
+- **The app icons sit on paper**, and the maskable one has a wider margin for round masks.
+
+Nobody has searched for similar trademarks.
 
 ### The scale is three radii, two elevations and two weights
 
@@ -777,8 +776,8 @@ opponent's move and is clipped, not removed. An offer in the talk log is a recor
 
 `pipMarks` draws one mark per action beside whoever is on move: left, used, or lost to a check. The
 label says the same in words, because shape and colour alone reach nobody using a screen reader.
-A captured piece flies to the reserve that takes it in, which `capturedInto` reads off the position:
-the capturer's in Double time, its owner's in Classic.
+A captured piece flies to the reserve that gained it: the capturer's in Double time, its owner's in
+Classic.
 
 ### The call never outranks the game
 
@@ -913,7 +912,7 @@ It plays every bot level in the bot game and the Bot Arena. **Level N searches N
 each action with an empty table: leftovers would let it see further than its number and change its moves, so
 "level 5" would stop meaning one thing. A 10-second stop exists only to protect a slow device. "Deep" has no
 depth limit; it uses one second, keeps its table, and **its moves are not reproducible**. The bot game stores
-its level and defaults to Deep.
+its level and defaults to level 3. The last level chosen on any page is the one every page uses.
 
 If the engine cannot load, or `engineRules` returns null for the ruleset, the JavaScript bot answers, at most
 four deep. Learning, Steady and Sharp are that bot's depths 2, 3 and 4, and remain the names in tournament
@@ -984,7 +983,7 @@ Honest list of what is not done and what cannot be checked from a sandbox:
 
 Newest first. One line per decision that changed how the app behaves.
 
-- Bot levels are search depths, 1 to 10, plus Deep; the bot game has a level select and defaults to Deep.
+- Bot levels are search depths, 1 to 10, plus Deep; the bot game has a level select. It defaulted to Deep until 2026-12-24, now level 3.
 - Deep knows every preset.
 - Deep, a time-limited engine, joins the Bot Arena, and so does Double time (DEVLOG, 2026-12-23).
 - Three house variants join the Bot Arena; "no repeats" was tried and dropped (DEVLOG, 2026-12-23).
@@ -1064,8 +1063,6 @@ Newest first. One line per decision that changed how the app behaves.
 - One board: a 6px ink frame and the real two-tone palette everywhere, square states drawn on top
   rather than by repainting, pieces at 82%, and the dead Unicode glyph path removed.
 
-- The mark is the board with its corner missing and that block outside it — no letterform, no tile,
-  and the favicon and the header finally agree on two colours.
 
 - One token system: ember accent doubling as the focus ring, three radii, two elevations, two
   weights, one font stack with the Japanese faces appended. `docs/DESIGN-PASS.md` is the brief.
@@ -1464,3 +1461,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: Pressing a piece chooses it, so its moves show on the press, not on the click or once a drag starts. `carry.js` ignores the click that ends that press; without that, the click puts a reserve piece straight back.
 - 2026-12-24: The front page speaks of one game, Double time, and does not name Classic. Classic is a card on the Variants page, and still a choice in every variant menu, the puzzles and the library. Reason: a newcomer had two rule sets to compare before learning either.
 - 2026-12-24: The match page is the designer's game table (`table.css`, `turn-line.js`): turn line, strip, board, strip, always whole in the window, with a rail or a dock. The turn line replaced the result overlay, the reconnect and joined cards, the connection strip and the review card, and it asks for draws, undos and resignation. A phone therefore sees a draw offer. The puzzle page uses the same table. The arena, home and replay boards still have their old layouts.
+- 2026-12-24: Every bot starts at level 3, or at the last level chosen, kept in this browser under `schness-difficulty`. Deep is the hardest opponent and was the first one a newcomer met. Classic is a card among the other games, named like them, with no family or badge of its own.

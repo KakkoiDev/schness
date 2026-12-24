@@ -6,6 +6,8 @@ import { DEFAULT_VARIANT, variantRules } from './variants.js';
 import { refusedDrops, DROP_REFUSAL, actionAt, bankSelection, boardSelection, setupActionAt } from './interaction.js';
 import { createCarry } from './carry.js';
 import { createBoard, renderBoard, renderReserve } from './board-ui.js';
+import { animateAction } from './motion.js';
+import { botDifficulty } from './settings.js';
 import { tutorialHighlights } from './tutorial.js';
 
 /**
@@ -121,21 +123,23 @@ export function initLobbyBoard() {
 
   function play(action) {
     advance(action);
-    selection = null;
-    render();
     if (getResult(position) || position.turn === WHITE) return;
     thinking = true;
     askBot();
   }
 
   function advance(action) {
+    const before = position, carried = carry.holding;
     ({ position, history, timeline } = playOn({ position, history, timeline }, action, 0));
+    selection = null;
+    render();
+    animateAction(board, { action, before, after: position, carried, banks: { [WHITE]: $('#lobby-white-reserve'), [BLACK]: $('#lobby-black-reserve') } });
   }
 
   function askBot() {
     request += 1;
     render();
-    worker.postMessage({ ...botRequest('level 3', timeline), request });
+    worker.postMessage({ ...botRequest(botDifficulty(), timeline), request });
   }
 
   function canAct() { return !thinking && !failed && position.turn === WHITE && !getResult(position); }
