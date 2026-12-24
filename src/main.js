@@ -1,6 +1,6 @@
 import { botRequest as botSearch } from './arena.js';
 import {
-  BANK_PIECES, WHITE,
+  BANK_PIECES, BLACK, WHITE,
   actionKey, attackersOf, getResult, isInCheck, kingSquare,
   legalActions, opponent,
 } from './rules.js';
@@ -13,6 +13,7 @@ import { applyActionMessage, makeActionMessage, outcomeSummary } from './game-me
 import { chosenActions, forgetMatch, loadMatch, matchRecord, parseMatchRecord, playOn, reconcileActions, replayActions, saveMatch, startGame } from './match.js';
 import { createGameId, gameRoute, gameUrl, matchSeed } from './navigation.js';
 import { variantHref } from './variant-catalog.js';
+import { boardResult, createKeeper } from './saved-games.js';
 import { VARIANT_LABELS, description, variantRules } from './variants.js';
 import { createChatMessage, parseChatMessage } from './chat.js';
 import {
@@ -134,6 +135,7 @@ const seed = route ? matchSeed(route.gameId) : 0;
 const sheetQuery = window.matchMedia('(max-width: 899px), (max-height: 520px)');
 
 let { position } = startGame(variantRules(variant));
+const keeper = createKeeper();
 let humanColor = WHITE;
 let mode = null;
 let selection = null;
@@ -589,7 +591,20 @@ function adoptGame(keys) {
   animatedPlies = history.length;
 }
 
+/** The game as it stands, in the player's own list in the library. */
+function keepGame() {
+  // A reload goes on with an online match, so its entry follows from the match. Both seats may share a browser.
+  if (mode === 'online' && !keeper.id) keeper.begin(`${route.gameId}-${humanColor}`);
+  const other = mode === 'online' ? 'Opponent' : botDifficulty().replace(/^./, (letter) => letter.toUpperCase());
+  const ended = ending ? { [WHITE]: 'b', [BLACK]: 'w' }[ending.loser] ?? 'd' : boardResult(position);
+  keeper.keep({
+    variant, seed, actions: chosenActions(history), result: ended,
+    white: humanColor === WHITE ? 'You' : other, black: humanColor === BLACK ? 'You' : other,
+  });
+}
+
 function rememberMatch() {
+  if (!matchEnded()) keepGame();
   if (mode !== 'online' || matchEnded()) return;
   // Before pairing the board is empty while the saved match still waits.
   if (!history.length) { if (network?.matched) forgetMatch(route.gameId); return; }
@@ -859,6 +874,7 @@ function resetState(nextMode, color) {
   ({ position, history, timeline } = startGame(variantRules(variant)));
   humanColor = color;
   mode = nextMode;
+  keeper.begin();
   selection = null;
   thinking = false;
   disconnected = false;
@@ -1103,6 +1119,7 @@ function settleMatch() {
   if (thinking) cancelBot();
   if (disconnected) stopNetwork();
   if (mode === 'online') forgetMatch(route.gameId);
+  keepGame();
 }
 
 /** A peer that breaks the rules ends the match with nobody losing it. */
@@ -1648,6 +1665,8 @@ function renderControls() {
   resignButton.disabled = !history.length || resigning || rejoining;
   reviewButton.hidden = dockReview.hidden = !over || !history.length;
   copyGame.disabled = !history.length;
+  // Only after the match: a link out of a live one would leave the opponent.
+  document.querySelector('#your-games').hidden = !matchEnded();
   setText(dockMore, over ? 'Moves' : 'More');
   botLevel.hidden = swapSideButton.hidden = pauseSwitch.parentElement.hidden = online;
   setText(swapSideButton, humanColor === WHITE ? 'Play Black' : 'Play White');

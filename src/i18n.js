@@ -273,7 +273,11 @@ const JA = new Map(Object.entries({
   'Deploy your bishop from the reserve to the highlighted square.': '持ち駒のビショップを光っているマスへ配置してください。',
   // The turn line and what stands round it. The Japanese is the designer's draft: a native reader has not checked it.
   // Home, the variants page, the library and sound. Also the designer's draft.
-  'Watch a game': '対局を見る', 'Three good ones to start with.': 'まずはこの3局から。', 'All games': 'すべての対局', 'About this collection': 'この棋譜について',
+  'Watch a game': '対局を見る', 'Three good ones to start with': 'まずはこの3局から',
+  'Your games': 'あなたの対局', 'Upload': 'アップロード', 'Download all': 'すべてダウンロード', 'Unfinished': '途中', 'Where you stopped': '中断した局面',
+  'Delete': '削除', 'Delete for good?': '完全に削除しますか？', 'Saved in this browser as you play.': '対局は自動的にこのブラウザに保存されます。',
+  'Every game you play is saved here, in this browser.': '対局するたびに、このブラウザに保存されます。',
+  'No game found. Upload a file made with Download.': '棋譜が見つかりません。「ダウンロード」で作ったファイルを選んでください。', 'All games': 'すべての対局', 'About this collection': 'この棋譜について',
   'The shortest': '最短の対局', 'The longest': '最長の対局', 'The best comeback': '最大の逆転', 'Down four pieces, then mate.': '4駒差から逆転の詰み。',
   'Checkmate after 9 actions.': '9回の行動で詰み。', '167 actions.': '167回の行動。', 'Final position': '終局図',
   'Play sounds': '音を鳴らす', 'Listen': '試聴', 'Listen: Move': '試聴：移動', 'Listen: Capture': '試聴：駒を取る', 'Listen: Drop': '試聴：配置', 'Listen: Check': '試聴：王手',
@@ -400,7 +404,9 @@ const PATTERNS = [
   [/^Turn (\d+) of (\d+)$/, '$2手番中 $1手番目'],
   [/^Talk: (.*)$/, (_, text) => `チャット：${translateText(text, 'ja')}`],
   [/^Match started · (.*)$/, '対局開始・$1'],
-  [/^Level (\d) vs Level (\d)$/, 'レベル$1 対 レベル$2'], [/^Level (\d)$/, 'レベル$1'],
+  [/^(You|Opponent|Deep|Level \d+) vs (You|Opponent|Deep|Level \d+)$/, (_, white, black) => `${translateText(white, 'ja')} 対 ${translateText(black, 'ja')}`],
+  [/^(?:(\d+) games? added\.)? ?(?:(\d+) already here\.)? ?(?:(\d+) could not be read\.)? ?(?:(\d+) did not fit: this browser has no space left\.)?$/,
+    (_, added, known, refused, full) => [added && `${added}局を追加しました。`, known && `${known}局はすでにあります。`, refused && `${refused}局は読み込めませんでした。`, full && `${full}局は空き容量が足りず保存できませんでした。`].filter(Boolean).join('')], [/^Level (\d)$/, 'レベル$1'],
   [/^Bot vs bot: White wins (\d+)% · Draw (\d+)% · Black wins (\d+)%$/, 'ボット同士：白勝ち $1%・引き分け $2%・黒勝ち $3%'],
   [/^Measured over ([\d,]+) games of the level (\d+) bot against itself, .*$/, 'レベル$2のボット同士による$1局の結果です。最初の4手は無作為に選んでいます。200手で決着しない対局は引き分けに数えます。人間同士の結果は異なります。'],
   [/^(White|Black) took a (rook|bishop|knight) and keeps it\.$/, (_, side, piece) => `${side === 'White' ? '白' : '黒'}が${pieceJa(piece)}を取り、自分の持ち駒にしました。`],

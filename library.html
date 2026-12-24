@@ -28,9 +28,21 @@
       </div>
     </header>
     <div class="library-heading">
-      <div><h1>Watch a game</h1><p>Three good ones to start with.</p></div>
+      <div><h1>Watch a game</h1></div>
     </div>
-    <section id="picks" class="library-picks" aria-label="Three good ones to start with."></section>
+    <section id="yours" class="yours" aria-labelledby="yours-title">
+      <div class="yours-head">
+        <h2 id="yours-title">Your games</h2>
+        <button id="yours-upload" class="btn" type="button" data-variant="secondary">Upload</button>
+        <button id="yours-download" class="btn" type="button" data-variant="secondary" hidden>Download all</button>
+        <input id="yours-file" type="file" accept=".txt,text/plain" multiple hidden>
+      </div>
+      <p id="yours-note" class="quiet" aria-live="polite"></p>
+      <div id="yours-list" class="game-library-list"></div>
+      <button id="yours-more" class="library-more btn" type="button" hidden data-variant="secondary">Show more</button>
+    </section>
+    <h2 id="picks-title">Three good ones to start with</h2>
+    <section id="picks" class="library-picks" aria-labelledby="picks-title"></section>
     <h2>All games</h2>
     <form class="library-filters" aria-label="Filter games">
       <label>Game variant <select id="library-variant" class="select"><option value="double-time">Double time</option><option value="canonical">Classic</option></select></label>
@@ -109,11 +121,13 @@
         <div class="row">
           <button id="replay-auto" type="button" aria-pressed="false" class="btn" data-variant="secondary">Play it through</button>
           <button id="replay-copy" type="button" class="btn" data-variant="secondary">Copy moves</button>
+          <button id="replay-download" type="button" class="btn" data-variant="secondary" hidden>Download</button>
+          <button id="replay-delete" type="button" class="btn" data-variant="secondary" hidden>Delete</button>
           <label class="check"><input id="replay-advantage" type="checkbox"> Show estimated advantage</label>
         </div>
         <p id="replay-score" class="analysis-score" aria-live="polite" hidden></p>
         <p id="replay-warning" hidden></p>
-        <details class="tools"><summary>Where it was played</summary><div id="replay-sources" class="replay-sources quiet"></div></details>
+        <details id="replay-origin" class="tools"><summary>Where it was played</summary><div id="replay-sources" class="replay-sources quiet"></div></details>
       </aside>
     </div>
   </dialog>

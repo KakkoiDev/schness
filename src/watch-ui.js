@@ -3,7 +3,8 @@ import {
 } from './rules.js';
 import { DEFAULT_VARIANT, variantRules, VARIANT_LABELS, resolveVariant, description, variantSettings } from './variants.js';
 import { hiddenSetupPlacements } from './tournament.js';
-import { replayActions } from './match.js';
+import { chosenActions } from './match.js';
+import { boardResult, createKeeper, gamesFile, replaySaved } from './saved-games.js';
 import { gameRecord, moveCount, recordAction } from './history.js';
 import { refusedDrops, actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations } from './interaction.js';
 import { boardInventory, buildEditedPosition, botRequest, humanSeatControllers, putEditorPiece } from './arena.js';
@@ -48,6 +49,9 @@ try {
 }
 let timeline = [createInitialPosition(variantRules(chosenVariant))];
 let history = [];
+/** What came before the moves shown here: the actions of a game taken over, or a board drawn by hand. */
+let origin = { actions: [] };
+const keeper = createKeeper();
 let reviewIndex = 0;
 let selection = null;
 let request = 0;
@@ -67,7 +71,13 @@ const trainingAnalysis = attachAnalysis({
 let analyzedPosition = null;
 
 const imported = loadImportedPosition();
-if (imported) { timeline = [imported.position]; chosenVariant = variantChoice = imported.variant; }
+if (imported) {
+  timeline = [imported.position];
+  chosenVariant = variantChoice = imported.saved.variant;
+  variantSeed = imported.saved.seed ?? 0;
+  origin = { actions: imported.saved.actions, setup: imported.saved.setup };
+  keeper.begin(imported.saved.id);
+}
 
 const carry = createCarry({
   board,
@@ -84,14 +94,16 @@ createBoard(board, {
   onPointerDown: (event, square) => carry.pickUp(event, boardSelection(square)),
 });
 bindControls();
+if (imported?.saved.side) takeSeat(imported.saved.side);
 render();
+if (imported?.saved.side) scheduleBot();
 
 function loadImportedPosition() {
   if (new URLSearchParams(location.search).get('position') !== 'library') return null;
   try {
     const saved = JSON.parse(sessionStorage.getItem('schness-arena-position'));
     sessionStorage.removeItem('schness-arena-position');
-    return { variant: saved.variant, position: replayActions(saved.actions, variantRules(saved.variant), 0).position };
+    return { saved, position: replaySaved(saved).position };
   } catch {
     return null;
   }
@@ -106,9 +118,7 @@ function bindControls() {
   $('#bot-pause').addEventListener('change', () => setBotPause($('#bot-pause').checked));
   variantSelect.addEventListener('change', () => { variantChoice = variantSelect.value; restart(); });
   $('#human-side').addEventListener('change', () => {
-    const seats = humanSeatControllers($('#human-side').value, controller(WHITE), controller(BLACK));
-    $('#white-level').value = seats.white;
-    $('#black-level').value = seats.black;
+    takeSeat($('#human-side').value);
     /*
      * Taking a seat mid-game restarts, because the moves so far were somebody
      * else's. Before the first move there is nothing to throw away — and a
@@ -146,6 +156,12 @@ function bindControls() {
       scheduleBot();
     });
   }
+}
+
+function takeSeat(side) {
+  const seats = humanSeatControllers(side, controller(WHITE), controller(BLACK));
+  $('#white-level').value = seats.white;
+  $('#black-level').value = seats.black;
 }
 
 function controller(side) {
@@ -220,13 +236,14 @@ function playAction(action) {
       const previous = timeline.at(-1), drop = armies[player][slot];
       const next = applyAction(previous, drop);
       history = recordAction(history, previous, drop, next);
-      Object.assign(history[history.length - 1], { mover: player, phase: 'setup', simultaneousReveal: true });
+      Object.assign(history[history.length - 1], { mover: player, phase: 'setup', simultaneousReveal: true, dealt: true });
       timeline.push(next);
     }
   }
   reviewIndex = history.length;
   selection = null;
   refused = false;
+  keepGame();
   render();
   animateAction(board, { action, before, after, carried, banks: { [WHITE]: $('#white-reserve'), [BLACK]: $('#black-reserve') } });
   if (!getResult(after) && controller(after.turn) !== 'human') scheduleBot();
@@ -296,6 +313,7 @@ function branchHere() {
   if (reviewIndex === history.length) return;
   history = history.slice(0, reviewIndex);
   timeline = timeline.slice(0, reviewIndex + 1);
+  keeper.begin();
   aisPaused = false;
   selection = null;
   render();
@@ -313,6 +331,8 @@ function restart() {
   window.history.replaceState(null, '', url);
   timeline = [createInitialPosition(variantRules(chosenVariant))];
   history = [];
+  origin = { actions: [] };
+  keeper.begin();
   reviewIndex = 0;
   selection = null;
   aisPaused = false;
@@ -425,6 +445,19 @@ function renderMoves() {
   scrollToCurrent(moves);
 }
 
+function playedGame() {
+  const name = (side) => controller(side) === 'human' ? 'You' : controller(side).replace(/^./, (letter) => letter.toUpperCase());
+  return {
+    variant: chosenVariant, seed: variantSeed, setup: origin.setup, actions: [...origin.actions, ...chosenActions(history)],
+    white: name(WHITE), black: name(BLACK), result: boardResult(live()),
+  };
+}
+
+/** Only games a person plays are kept, not two bots. */
+function keepGame() {
+  if ([WHITE, BLACK].some((side) => controller(side) === 'human')) keeper.keep(playedGame());
+}
+
 function movesFile() {
   return gameRecord({ variant: VARIANT_LABELS[chosenVariant], result: resultLabel(getResult(live())) || 'In progress', history });
 }
@@ -438,7 +471,7 @@ async function copyMoves() {
 
 function downloadMoves() {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([movesFile()], { type: 'text/plain' }));
+  link.href = URL.createObjectURL(new Blob([gamesFile([{ v: 1, id: keeper.id ?? crypto.randomUUID(), at: new Date().toISOString(), ...playedGame() }])], { type: 'text/plain' }));
   link.download = `schness-${chosenVariant}-${new Date().toISOString().slice(0, 10)}.txt`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
@@ -531,6 +564,8 @@ function startEdited() {
   $('#game-variant').value = chosenVariant;
   const url = new URL(location.href); url.searchParams.set('variant', chosenVariant); url.searchParams.delete('seed');
   window.history.replaceState(null, '', url);
+  origin = { actions: [], setup: { board: editing.board, turn: editing.turn } };
+  keeper.begin();
   editing = null;
   timeline = [position];
   history = [];

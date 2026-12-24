@@ -8,6 +8,19 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — Your games
+
+**Question.** The owner wants games saved while they are played, with a person or a bot, and a way to upload them.
+
+**Alternatives.** (1) An account and a server: works across devices, but the site has neither. (2) Reading the move list on upload:
+rejected, `Rd2` is ambiguous once a player holds two rooks. (3) A separate file format beside the readable one: rejected, two
+buttons for one thing. Chose the browser's own storage, and one file that holds both.
+
+**Evidence.** A game of every ruleset survives a download and an upload (`test/saved-games.test.js`). Not tried: clearing by the
+browser itself. Safari may delete storage of a site not visited for seven days, so Download is the only real backup.
+
+**Next.** See whether people go back to their games.
+
 ## 2026-12-24 — More puzzles, and a proof fast enough to find them
 
 **Question.** Puzzles repeat and get remembered. Turn them, slide them, or make more?
