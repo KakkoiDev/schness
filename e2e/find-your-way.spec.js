@@ -95,9 +95,17 @@ test('home offers a match and study beside the board on a wide window', async ({
   expect(errors).toEqual([]);
   await page.keyboard.press('Escape');
   if (page.viewportSize().width <= 760) return;
-  for (const door of ['#lobby-board', '#bot-arena', '#play-online', '#classic', '#choose-variant', '.mode[data-open-rules]']) {
+  for (const door of ['#lobby-board', '#bot-arena', '#play-online', '#choose-variant', '.mode[data-open-rules]']) {
     await expect(page.locator(door)).toBeInViewport({ ratio: 1 });
   }
+});
+
+test('home speaks of one game; Classic is a card among the variants', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#menu')).not.toContainText('Classic');
+  await page.locator('#choose-variant').click();
+  await expect(page.getByRole('link', { name: 'Classic Schness: play the bot' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'More variants' })).toBeVisible();
 });
 
 test('a friend can be invited to any variant, with its rules and results on show', async ({ page }) => {
