@@ -1,0 +1,36 @@
+{
+ "games": 600,
+ "from": 0,
+ "opening": 4,
+ "cap": 200,
+ "report": {
+  "level 7 checking": {
+   "games": 600,
+   "white": 298,
+   "draw": 0,
+   "black": 302,
+   "p10": 10,
+   "median": 21,
+   "p90": 37,
+   "mates": 600,
+   "mate by drop %": 60.7,
+   "checks/game": 7,
+   "drops that check %": 53.8,
+   "choices": 15.9
+  },
+  "level 7 quiet": {
+   "games": 600,
+   "white": 283,
+   "draw": 0,
+   "black": 317,
+   "p10": 25,
+   "median": 43,
+   "p90": 82,
+   "mates": 600,
+   "mate by drop %": 0,
+   "checks/game": 10,
+   "drops that check %": 0,
+   "choices": 14.9
+  }
+ }
+}

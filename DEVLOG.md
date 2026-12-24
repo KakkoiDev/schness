@@ -8,6 +8,45 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — What if a drop could give check in Double time?
+
+**Question.** Check ends the turn anyway. What happens if the check may come from a dropped piece? The same idea
+was rejected on 2026-12-23 because White's share moved between 32% and 58% with search depth.
+
+**Method.** `scripts/measure-drop-checks.js`: one level against itself, four random opening actions, both rules on the
+same seeds. 1,000 games each at levels 3 to 6 and 600 at level 7. Counts in `research/double-time-drop-checks/`.
+
+| Level | White wins, now | White wins, drops may check | Median actions, now | Drops may check | Mates by a drop |
+|---|---|---|---|---|---|
+| 3 | 46.0% | 52.3% | 37 | 21 | 59% |
+| 4 | 47.1% | 52.9% | 37 | 20 | 62% |
+| 5 | 49.4% | 51.9% | 37 | 20 | 66% |
+| 6 | 47.4% | 52.2% | 44 | 21 | 65% |
+| 7 | 47.2% | 49.7% | 43 | 21 | 61% |
+
+Draws: 2 of 4,600 now, none of 4,600 with checking drops. A tenth of those games end within 10 actions, both kings
+included; now it is 20 to 25. About half of all drops give check. Checks per game stay between 5 and 10.
+
+When the bots choose their own openings (`lab`, 5% random actions, 300 games a depth, seed 11), White's share is:
+
+| Rule | Depth 3 | 4 | 5 | 6 | Median actions |
+|---|---|---|---|---|---|
+| Now (`1 8 2`) | 55.5% | 45.7% | 58.9% | 47.0% | 37 to 42 |
+| Drops may check (`1 9 2`) | 50.5% | 30.3% | 39.5% | 51.3% | 17 to 23 |
+| May check, not mate (`1 9 2:16384`) | 60.4% | 43.3% | 46.2% | 51.7% | 23 to 34 |
+
+**Finding.** From varied positions the rule is as fair as the present one. From the bots' own openings it is not
+steady, which is the swing seen before: the game is so short that one opening decides it. It halves the game,
+and most games end with a piece from the reserve, which its victim cannot see coming on the board.
+
+**Alternatives.** Allowing the check but not the mate gives lengths between the two and a steadier balance.
+
+**Decision.** Double time keeps quiet drops. Neither variant is on the site; that is the owner's choice.
+
+**Limits.** Bots only. Nobody has judged which is more fun, and a short sharp game may be.
+
+**Next.** If people should try it, add it as its own card beside Double time, not in place of it.
+
 ## 2026-12-24 — A first visit with an empty board
 
 **Question.** The owner's first load showed an empty board. Is it the scripts, or the Rust engine?
