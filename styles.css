@@ -92,7 +92,7 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .lobby-page header{margin-bottom:var(--space-4)}
 .lobby-page .menu{display:block;min-height:0}
 .lobby-page .lobby-intro{margin-bottom:var(--space-4)}
-.lobby-page .lobby-intro h1{margin:0 0 1rem;font-size:clamp(2.25rem,8vw,3rem);letter-spacing:-.045em}
+.lobby-page .lobby-intro h1{margin:0 0 .5rem;font-size:clamp(2.25rem,8vw,3rem);letter-spacing:-.045em}
 .lobby-page .lobby-intro>p{max-width:34rem;margin:0;color:var(--muted);font-size:1rem;line-height:1.65}
 .lobby-page .mode-buttons{display:grid;gap:var(--space-3)}
 
@@ -1965,7 +1965,7 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .watch-page .game { width:min(100%,70rem) }
 .watch-page header { margin-bottom:1.25rem }
 .watch-title { grid-column:1/-1;margin:0;font-size:1.5rem;letter-spacing:-.02em }
-.watch-layout { display:grid;grid-template-columns:minmax(0,clamp(19rem,calc(100svh - 22rem),37rem)) minmax(15rem,19rem);gap:var(--space-3) clamp(1.25rem,4vw,3rem);grid-template-rows:auto auto auto 1fr;align-items:start;justify-content:center }
+.watch-layout { display:grid;grid-template-columns:minmax(0,clamp(19rem,calc(100svh - 23.5rem),37rem)) minmax(15rem,19rem);gap:var(--space-3) clamp(1.25rem,4vw,3rem);grid-template-rows:auto auto auto 1fr;align-items:start;justify-content:center }
 /* The board gives way to the window, so the turn line and both reserves stay on screen with it. */
 .watch-stage { grid-column:1;grid-row:2/5;min-width:0 }
 .arena-setup, .arena-rules, .watch-panel { grid-column:2 }
@@ -1990,9 +1990,9 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
  * Above the board, where the eyes already are. The ember edge is the one place
  * on this page that asks for attention.
  */
-.arena-turn { border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--radius-card);background:var(--surface);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-3) }
+.arena-turn { border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--radius-card);background:var(--surface);padding:var(--space-2) var(--space-4);margin-bottom:var(--space-3) }
 .arena-turn .eyebrow { margin:0 0 2px }
-.arena-turn .watch-status { min-height:1.4em }
+.arena-turn .watch-status { min-height:2lh }
 .arena-turn.is-check { border-left-color:var(--danger) }
 .arena-turn.is-check .eyebrow { color:var(--danger) }
 
@@ -2082,7 +2082,7 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   .watch-title { position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0) }
   .watch-layout { grid-template-columns:1fr;grid-template-rows:none;gap:.75rem }
   .watch-stage, .arena-setup, .arena-rules, .watch-panel { grid-column:1;grid-row:auto }
-  .watch-page .watch-stage > .board-frame { width:min(100%,max(17rem,calc(100svh - 30rem)));margin-inline:auto }
+  .watch-page .watch-stage > .board-frame { width:min(100%,max(17rem,calc(100svh - 31.5rem)));margin-inline:auto }
   .arena-setup { gap:.5rem }
   /* The reserves have no player name beside them here, so they keep their own. */
   .watch-player .reserve-label { position:static;width:auto;height:auto;overflow:visible;clip:auto }

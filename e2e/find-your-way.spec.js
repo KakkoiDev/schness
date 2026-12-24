@@ -69,6 +69,22 @@ test('the arena board and both reserves fit the window', async ({ page }) => {
   }
 });
 
+test('a turn message that wraps does not move the arena board', async ({ page }) => {
+  await page.goto('/watch.html');
+  await expect(page.locator('#white-reserve .bank-piece')).toHaveCount(3);
+  const [short, long] = await page.evaluate(() => {
+    const status = document.querySelector('#watch-status');
+    return ['White to move', 'White: choose a reserve piece and place it without check'].map((text) => {
+      status.textContent = text;
+      const range = document.createRange();
+      range.selectNodeContents(status);
+      return { lines: new Set([...range.getClientRects()].map((rect) => rect.top)).size, top: document.querySelector('#watch-board').getBoundingClientRect().top };
+    });
+  });
+  expect([short.lines, long.lines]).toEqual([1, 2]);
+  expect(long.top).toBe(short.top);
+});
+
 test('home offers a match and study beside the board on a wide window', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

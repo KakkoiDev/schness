@@ -110,7 +110,7 @@ body .header-actions .btn { padding: .5rem .625rem; font-size: .8rem; white-spac
 body .dialog-close.btn { width: 44px; height: 44px; padding: 0; flex: 0 0 44px; }
 
 /* Homepage: restrained hierarchy, not four competing oversized billboards. */
-.lobby-page header { margin-bottom: clamp(1rem,4vh,3rem); }
+.lobby-page header { margin-bottom: clamp(1rem,3vh,3rem); }
 .lobby-page .lobby-intro { margin-bottom: 1.5rem; }
 .lobby-page .lobby-intro h2 { font-size: clamp(2rem,6vw,3rem); line-height: 1.15; letter-spacing: -.04em; }
 .lobby-page .mode.btn {
