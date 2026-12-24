@@ -59,18 +59,21 @@ export function description(rules) {
     case 'rook-check': return 'Only rooks may give check on a drop; other pieces must drop quietly.';
     case 'first-turn-quiet': return 'Each player’s first post-king turn forbids checking drops; later checking drops allowed.';
     case 'protected-first-turn': return 'Recurring lone-king protection plus a quiet first post-king turn for both players.';
-    case 'mutual-one': return 'Checking drops unlock permanently for both players after both have first deployed one non-king.';
-    case 'mutual-two': return 'Checking drops unlock permanently after both players have deployed two distinct non-kings.';
+    case 'mutual-one': return 'Checking drops unlock permanently for both players once each has deployed one piece besides the king.';
+    case 'mutual-two': return 'Checking drops unlock permanently once each player has deployed two different pieces besides the king.';
     case 'limited-check': return 'Each player may make at most one checking drop per game.';
     case 'cooldown': return 'A checking drop must be followed on that player’s next turn by a move or quiet drop.';
     case 'no-drop-mate': return 'Checking drops allowed unless the drop immediately checkmates.';
     case 'protected-recurring': return 'Checking drops forbidden whenever the opponent has only a king deployed; protection returns after captures.';
-    case 'protected-opening': return 'Checking drops forbidden until the opponent first deploys a non-king; protection never returns.';
+    case 'protected-opening': return 'Checking drops forbidden until the opponent deploys a first piece besides the king; protection never returns.';
     case 'grace': return 'Checking drops permitted only after both players have completed three turns following king placement.';
     case 'quiet-return': return 'Same three-turn grace period; a piece that has previously been deployed can never check on a later drop.';
-    case 'setup': if (rules.hiddenSetup) return `Independently seeded private home-rank arrangements, no initial check, simultaneous reveal; White starts play; checking drops ${rules.allowCheckingDrops ? 'allowed' : 'forbidden'}. Uniform legal arrangement sampling, not a hidden-information AI.`;
-      return `Alternate quiet drops of all pieces, with no moves or captures during setup. ${rules.firstPlayer} takes the first normal turn. Later checking drops ${rules.allowCheckingDrops ? 'allowed' : 'forbidden'}. No legal setup placement is a setup-blocked draw.`;
-    default: return rules.allowCheckingDrops ? 'Unrestricted checking drops.' : 'Canonical quiet drops.';
+    case 'setup': {
+      const drops = `After that, drops ${rules.allowCheckingDrops ? 'may' : 'may not'} give check.`;
+      if (rules.hiddenSetup) return `Both armies are placed at random on their home rows and revealed together. Nobody starts in check, and White plays first. ${drops}`;
+      return `Take turns placing every piece, without giving check, before anything moves. ${rules.firstPlayer === 'white' ? 'White' : 'Black'} then plays first. ${drops} If a piece has nowhere to go during setup, the game is a draw.`;
+    }
+    default: return `Captured pieces return to their owner. Drops ${rules.allowCheckingDrops ? 'may' : 'may not'} give check. Win by checkmate.`;
   }
 }
 

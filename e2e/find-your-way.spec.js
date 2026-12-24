@@ -1,0 +1,85 @@
+import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('schness-language')) localStorage.setItem('schness-language', 'en');
+  });
+});
+
+const inDoubleTime = async (page) => {
+  await expect(page).toHaveURL(/watch\.html\?variant=double-time/);
+  await expect(page.locator('#game-variant')).toHaveValue('double-time');
+  await page.locator('#watch-board .square.placement').first().click();
+  // White's first turn is the only one-action turn, and no other game says so.
+  await expect(page.locator('#watch-eyebrow')).toHaveText('Last action this turn', { timeout: 20_000 });
+};
+
+test('Double time is one click from home and plays by its own rules', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: /Double time/ }).click();
+  await inDoubleTime(page);
+});
+
+test('Double time is reachable from the nav, through the variants page', async ({ page }) => {
+  await page.goto('/puzzles.html');
+  await page.locator('.site-nav').getByRole('link', { name: 'Variants' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose your variant');
+  const card = page.getByRole('link', { name: /Double time/ });
+  await expect(card).toBeInViewport();
+  await card.click();
+  await inDoubleTime(page);
+});
+
+test('the variants page links to every ruleset the arena can play', async ({ page }) => {
+  await page.goto('/variants.html');
+  await expect(page.locator('main a[href*="variant=double-time"]')).toBeVisible();
+  const { offered, playable } = await page.evaluate(async () => {
+    const { VARIANT_IDS } = await import('/src/variants.js');
+    return { playable: ['random', ...VARIANT_IDS].sort(),
+      offered: [...document.querySelectorAll('main a[href*="variant="]')]
+        .map((link) => new URL(link.href).searchParams.get('variant')).sort() };
+  });
+  expect(offered).toEqual(playable);
+  const family = page.locator('details.variant-family').first();
+  await family.locator('summary').click();
+  await expect(family.getByRole('link').first()).toBeVisible();
+});
+
+test('the arena menu is grouped, new games first, and links to the full list', async ({ page }) => {
+  await page.goto('/watch.html');
+  const groups = page.locator('#game-variant optgroup');
+  await expect(groups).toHaveCount(5);
+  await expect(groups.first().locator('option').first()).toHaveText('Double time');
+  await page.locator('#all-variants').click();
+  await expect(page).toHaveURL(/variants\.html$/);
+});
+
+test('the arena board and both reserves fit the window', async ({ page }) => {
+  for (const path of ['/watch.html', '/watch.html?variant=double-time']) {
+    await page.goto(path);
+    await expect(page.locator('#white-reserve .bank-piece')).toHaveCount(3);
+    const seen = await page.evaluate(() => {
+      const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+      return { bottom: box('#white-reserve').bottom, top: box('#watch-status').top, width: box('#watch-board').width, height: innerHeight };
+    });
+    expect(seen.top, path).toBeGreaterThanOrEqual(0);
+    expect(seen.bottom, path).toBeLessThanOrEqual(seen.height);
+    expect(seen.width, path).toBeGreaterThanOrEqual(300);
+    await expect(page.locator('#white-seat-label')).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('home offers a match and study beside the board on a wide window', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  for (const name of ['Start a match', 'Study']) await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  await page.locator('.mode[data-open-rules]').click();
+  await expect(page.locator('#rules-dialog')).toBeVisible();
+  expect(errors).toEqual([]);
+  await page.keyboard.press('Escape');
+  if (page.viewportSize().width <= 760) return;
+  for (const door of ['#lobby-board', '#bot-arena', '#play-online', '#double-time', '#choose-variant', '.mode[data-open-rules]']) {
+    await expect(page.locator(door)).toBeInViewport({ ratio: 1 });
+  }
+});

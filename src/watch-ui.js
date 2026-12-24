@@ -1,7 +1,8 @@
 import {
   BANK_PIECES, BLACK, KING, WHITE, applyAction, createInitialPosition, getResult, isInCheck,
 } from './rules.js';
-import { variantRules, VARIANT_IDS, VARIANT_LABELS, resolveVariant, description, variantSettings } from './variants.js';
+import { variantRules, VARIANT_LABELS, resolveVariant, description, variantSettings } from './variants.js';
+import { VARIANT_FAMILIES } from './variant-catalog.js';
 import { hiddenSetupPlacements } from './tournament.js';
 import { pairMoves, recordAction } from './history.js';
 import { refusedDrops, DROP_REFUSAL, actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations } from './interaction.js';
@@ -83,9 +84,11 @@ function loadImportedPosition() {
 
 function bindControls() {
   const variantSelect = $('#game-variant');
-  variantSelect.replaceChildren(...['random', ...VARIANT_IDS].map(id => {
-    const option = document.createElement('option'); option.value = id;
-    option.textContent = id === 'random' ? 'Random variant' : VARIANT_LABELS[id]; return option;
+  variantSelect.replaceChildren(new Option('Random variant', 'random'), ...VARIANT_FAMILIES.map(({ title, ids }) => {
+    const group = document.createElement('optgroup');
+    group.label = translateText(title);
+    group.append(...ids.map((id) => new Option(VARIANT_LABELS[id], id)));
+    return group;
   }));
   variantSelect.value = variantChoice;
   variantSelect.addEventListener('change', () => { variantChoice = variantSelect.value; restart(); });

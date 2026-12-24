@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('all five pages share the locally bundled Basecoat and integration sheet', async () => {
-  for (const path of ['index.html', 'game.html', 'watch.html', 'library.html', 'puzzles.html']) {
+test('all six pages share the locally bundled Basecoat and integration sheet', async () => {
+  for (const path of ['index.html', 'game.html', 'watch.html', 'variants.html', 'library.html', 'puzzles.html']) {
     const html = await read(path);
     const vendor = html.indexOf('./vendor/basecoat/basecoat-nova.cdn.min.css');
     const layout = html.indexOf('./styles.css"');

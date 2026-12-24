@@ -8,10 +8,10 @@ initTheme();
 initI18n();
 initLobbyBoard();
 
-// Three of the four destinations are plain <a href> cards in the markup, so
-// they cmd-click, middle-click, copy-link and crawl like any other link. Only
-// the online card stays a button: it opens a dialog, which is what a button is
-// for, and it is the one that has to go dead when the browser goes offline.
+// Every page-to-page card is a plain <a href> in the markup, so it
+// cmd-clicks, middle-clicks, copies and crawls like any other link. The online
+// and rules cards are buttons because they open dialogs, and the online one
+// has to go dead when the browser goes offline.
 const onlineButton = document.querySelector('#play-online');
 const installButton = document.querySelector('#install');
 let installPrompt = null;
@@ -46,8 +46,6 @@ document.querySelector('#online-setup-form').addEventListener('submit', (event) 
   setClockMode(new FormData(event.currentTarget).get('clock') || 'untimed');
   window.location.assign(gameUrl(window.location.href, 'online'));
 });
-document.querySelectorAll('[data-open-rules]').forEach((button) =>
-  button.addEventListener('click', () => rulesDialog.showModal()));
 // Chrome offers installation through a menu most people never open. Taking
 // the event lets the lobby offer it in place; the button exists only while
 // there is something to accept, so it never sits there as dead furniture.

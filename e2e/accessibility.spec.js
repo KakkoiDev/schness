@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 const require = createRequire(import.meta.url);
 const axeSource = await readFile(require.resolve('axe-core/axe.min.js'), 'utf8');
 
-const PAGES = ['/', '/watch.html', '/library.html', '/puzzles.html',
+const PAGES = ['/', '/watch.html', '/variants.html', '/library.html', '/puzzles.html',
   '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot'];
 const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'];
 

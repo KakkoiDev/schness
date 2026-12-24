@@ -26,20 +26,21 @@ The audit and rollback scope are in `docs/ui-migration-audit-2026-09-13.md`.
 Surface cards own their internal padding; do not rely on a parent panel's inset
 when responsive layout can turn that parent into `display:contents`.
 
-Three documents, deliberately separate:
+Four documents, deliberately separate:
 
 - **`index.html` + `src/lobby.js`** — the lobby. Chooses a mode and a setup, then navigates away.
 - **`game.html` + `src/main.js`** — one match. Everything about playing lives here.
 - **`watch.html` + `src/watch-ui.js`** — an AI-vs-AI spectator. It keeps at most ten worker-computed
   moves ahead of the displayed position; advancing consumes one and triggers one replacement.
+- **`variants.html` + `src/variants-ui.js`** — every ruleset with its rules, each a link into the arena.
 
 `src/` splits into three layers, and the split is the main thing to preserve:
 
 | layer | modules | property |
 |---|---|---|
-| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
+| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `variant-catalog` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
-| **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `board-ui` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
+| **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `board-ui` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
 Board squares, piece images, and reserve trays have one owner: `board-ui.js`. Game,
 arena, tutorial, puzzle, and library callers supply their positions and interaction
@@ -486,7 +487,7 @@ The header used to carry brand · theme · Install · Rules — not one destinat
 was added in the design pass carried three: Bot arena, Library, Puzzles. Starting a game against a
 person was reachable from the lobby and nowhere else, which made a primary thing a side door.
 
-Ship: **Play online · Bot arena · Puzzles · Library**, as links, on all five pages, with
+Ship: **Play online · Bot arena · Variants · Puzzles · Library**, as links, on all six pages, with
 `aria-current="page"` on the one you are on.
 
 - **There is no bare "Play".** It shipped for one release and earned nothing: from the lobby it
@@ -497,12 +498,15 @@ Ship: **Play online · Bot arena · Puzzles · Library**, as links, on all five 
   the link navigates to `./index.html#online` and `lobby.js` opens the dialog from the hash; on the
   lobby it opens in place, with no navigation. Closing it takes the hash back off, so a refresh
   does not reopen a dialog nobody asked for.
-- Measured at 390, 360 and 320px in both languages: the wordmark holds 102px and the document never
-  scrolls sideways. All five items fit on one row at 390px; at 320px the nav itself scrolls, which
-  is what `overflow-x: auto` on it is for.
+- **Variants is a destination because a menu in the arena was not findable.** Double time shipped as
+  one of forty options in that menu, and its own author could not find it (2026-12-24).
+- Measured at 390, 360 and 320px in both languages: the document never scrolls sideways. All five
+  destinations fit on one row at 390px; at 360px the last is cut by up to 14px and at 320px by up to
+  54px, and the nav itself scrolls, which is what `overflow-x: auto` on it is for. A sixth
+  destination does not fit. Japanese uses the short 変則 and パズル here for that reason.
 - **The game page is the exception on a phone.** Its nav is clipped to 1px — present for a screen
   reader and the keyboard, invisible on screen — because during a match the board keeps the screen.
-  So Online is reachable from all five pages, but on one of them, on a phone, not by tapping. The
+  So Online is reachable from all six pages, but on one of them, on a phone, not by tapping. The
   e2e test asserts that contract rather than skipping the page.
 
 ### The home page is a board, not a picture of one
@@ -520,16 +524,25 @@ The Bot arena card inherits whatever is on that board, through the same
 this position further" a true sentence. Without JavaScript the card is still a plain link to the
 arena.
 
-**The board shows at every width, phones included.** It used to be `display: none` below 761px, because
-at 390px it pushes the four destination cards below the fold. That cost is still real, and accepted:
-the board is the primary action, narrowed to 17rem on a phone, and the cards follow it. The e2e test
-plays the home board in both the desktop and the mobile project.
+**The board shows at every width, phones included.** On a phone it pushes the cards below the fold.
+That cost is real, and accepted: the board is the primary action, narrowed to 17rem, and the cards
+follow it. From 900px the cards sit beside the board instead, so both are on the first screen.
 
-The four destinations are one primary card and three quiet ones in a single bordered group. The
-arrow affordance is back: `.mode::after` had existed for a long time and was switched off by
-`.lobby-page .mode::after{display:none}` on the one page that needs it, so the cards did not look
-pressable. Subtitles are weight 400 — they inherited 640 from `.btn`, so a title and its supporting
-line carried identical emphasis and the eye had nowhere to land.
+The cards answer two questions under two headings. **Start a match**: play the bot (the one primary
+card), an online game, Double time, or the variants page. **Study**: the rules, puzzles, recorded
+games. Random variant lives on the variants page and in the arena menu, not here. The arrow is
+`.mode::after` in its own grid column, so it lines up on every card. Subtitles are weight 400, so a
+title and its supporting line do not carry the same emphasis.
+
+### The arena board gives way to the window
+
+The turn line, both reserves and the board are one thing to look at, so they are on screen together.
+The stage height is `100svh` less a measured 22rem on a wide window (30rem on a phone), with a floor
+of 19rem (17rem). **Adding a row above the board means raising that number**; `e2e/find-your-way.spec.js`
+fails if either reserve leaves the window at 1280×720 or 412×839. Below about 800px of height a phone
+reaches the floor and scrolls: 6px at 390×745 and 135px at 360×640. Setup and rules sit in the rail
+on a wide window. On a phone the setup is above the board and the rules are below it, and the page
+title is clipped because the nav already marks the page.
 
 ### Destinations are links, and the header is one row in one order
 
@@ -540,7 +553,7 @@ copy-link-address, no hover preview, screen readers announced "button" where a l
 nothing crawled past the lobby. `#play-online` stays a `<button>`: it opens a dialog, and it is the
 one control that has to go dead when the browser goes offline.
 
-One `<nav>`, the same three destinations, on all five pages. Land on the library and there is a way
+One `<nav>`, the same destinations, on all six pages. Land on the library and there is a way
 onward that is not the back button.
 
 **Header order is brand · page controls · rule · language, everywhere.** It was language · theme ·
@@ -1186,7 +1199,10 @@ is for replay, never a sequence of informed setup choices. Hidden setup is not s
 `variants.js` is the shared pure preset registry for Actions and the Bot Arena. The arena offers
 explicit choices and Random variant; random resolves once to a named complete preset plus a seed
 in the URL. Reload preserves that game recipe; New game rerolls if random remains selected.
-Rules are displayed beside the selector. Setup uses reserve controls and only quiet legal drops;
+Rules are displayed beside the selector. `variant-catalog.js` owns the families, their order and the
+one-line pitches; the arena menu and `variants.html` both read it, and a test requires every id in
+exactly one family. `description()` is shown to players, so it is written for them, with a Japanese
+entry for every ruleset. Setup uses reserve controls and only quiet legal drops;
 private armies are sampled before their replay serialization. A replay cannot branch halfway
 through a hidden reveal. Actual movers drive replay columns when Black moves twice across the
 setup boundary. Position editing resets to canonical, since an arbitrary board lacks historical
@@ -1417,3 +1433,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-23: Unit CI installs npm dependencies and builds the Rust engine, because `test/competitive-benchmark.test.js` needs both; without them the job failed on every push to this branch. `test/module-links.test.js` now checks that every name imported between `src/` modules is exported by its target: a single missing export stops a browser from linking the whole page, and no other unit test loads the page modules.
 - 2026-12-23: A puzzle accepts any move that still forces mate in the promised number of moves (`lineThrough` in `puzzle.js`). `data/puzzles.json` stores one line per winning first move, so following it literally told the solver of 247 of the 989 mate-in-2-to-4 puzzles that a correct later move "does not force checkmate". The archive is a hint, the proof decides.
 - 2026-12-23: Regression tests were chosen by breaking the code, not by line coverage: one operator at a time in the pure modules, and named breaks in the page scripts, keeping a test only if it fails for the break it is about. `e2e/controls.spec.js` covers the bot game, puzzles, arena editor and library controls that no test touched. Not covered: microphone and camera with real tracks, the install prompt, and a link over WebRTC.
+- 2026-12-24: One front door. `variants.html` and a Variants destination, home cards under Start a match and Study, a grouped arena menu, and an arena board sized to the window. The lobby no longer opens Rules itself: its handler named an undefined variable and threw on every click, hidden because `rules-modal` opens the dialog too. CACHE v140.

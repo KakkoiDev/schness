@@ -110,7 +110,7 @@ body .header-actions .btn { padding: .5rem .625rem; font-size: .8rem; white-spac
 body .dialog-close.btn { width: 44px; height: 44px; padding: 0; flex: 0 0 44px; }
 
 /* Homepage: restrained hierarchy, not four competing oversized billboards. */
-.lobby-page header { margin-bottom: clamp(2rem,7vh,4rem); }
+.lobby-page header { margin-bottom: clamp(1rem,4vh,3rem); }
 .lobby-page .lobby-intro { margin-bottom: 1.5rem; }
 .lobby-page .lobby-intro h2 { font-size: clamp(2rem,6vw,3rem); line-height: 1.15; letter-spacing: -.04em; }
 .lobby-page .mode.btn {
@@ -348,3 +348,8 @@ body .rules-dialog .dialog-body { grid-template-columns:minmax(14rem,.8fr) minma
 
 .coordinate-option { display:flex; align-items:center; gap:.5rem; min-height:44px; font-size:.8rem; color:var(--muted); }
 .coordinate-option .coordinate-toggle { margin:0; }
+
+.variant-card.btn { display:grid; align-content:start; justify-content:stretch; gap:.25rem; padding:1rem 1.125rem; border-radius:var(--radius-card); text-align:left; }
+.variant-card.btn strong { font-size:1rem; }
+.variant-card.btn small { color:var(--muted); font-size:.875rem; font-weight:400; line-height:1.5; }
+.variant-card .variant-tagline { color:var(--accent-text); }

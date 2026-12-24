@@ -3,13 +3,13 @@ import { closeRules, openLesson, stepping } from './rules-dialog.js';
 
 for (const language of ['en', 'ja']) {
   for (const theme of ['light', 'dark']) {
-    test(`shared UI fits all five pages in ${language} / ${theme}`, async ({ page }) => {
+    test(`shared UI fits all six pages in ${language} / ${theme}`, async ({ page }) => {
       await page.addInitScript(({ language, theme }) => {
         localStorage.setItem('schness-language', language);
         localStorage.setItem('schness-theme', theme);
         localStorage.setItem('schness-tutorial-seen', '1');
       }, { language, theme });
-      for (const path of ['/', '/watch.html', '/library.html', '/puzzles.html', '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot']) {
+      for (const path of ['/', '/watch.html', '/variants.html', '/library.html', '/puzzles.html', '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot']) {
         await page.goto(path);
         await expect(page.locator('[data-language-toggle]')).toBeVisible();
         await expect(page.locator('html')).toHaveAttribute('lang', language);
@@ -60,7 +60,7 @@ test('arena selects have inset arrows and reserves clear the board', async ({ pa
 
 test('every desktop modal is viewport centered', async ({ page }) => {
   test.skip(page.viewportSize().width <= 760, 'Desktop placement only');
-  for (const path of ['/', '/watch.html', '/library.html', '/puzzles.html', '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot']) {
+  for (const path of ['/', '/watch.html', '/variants.html', '/library.html', '/puzzles.html', '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot']) {
     await page.goto(path);
     const ids = await page.locator('dialog').evaluateAll(dialogs => dialogs.map(dialog => dialog.id));
     for (const id of ids) {
@@ -81,7 +81,7 @@ test('every desktop modal is viewport centered', async ({ page }) => {
 
 test('Rules is available everywhere with an interactive board inside the modal', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('schness-tutorial-seen', '1'));
-  for (const path of ['/', '/watch.html', '/library.html', '/puzzles.html', '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot']) {
+  for (const path of ['/', '/watch.html', '/variants.html', '/library.html', '/puzzles.html', '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot']) {
     await page.goto(path);
     await page.locator('header [data-open-rules]').click();
     await expect(page.locator('#rules-dialog')).toBeVisible();
@@ -104,7 +104,7 @@ test('Rules is available everywhere with an interactive board inside the modal',
   }
 });
 
-const PAGES = ['/', '/watch.html', '/library.html', '/puzzles.html',
+const PAGES = ['/', '/watch.html', '/variants.html', '/library.html', '/puzzles.html',
   '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot'];
 
 for (const language of ['en', 'ja']) {
@@ -147,7 +147,7 @@ test('the destinations are real links, not JavaScript navigations', async ({ pag
   // Nothing on this site used to be a link: three of the four lobby cards and
   // every nav destination went through window.location.assign, so there was no
   // cmd-click, no copy-link-address, no hover preview and nothing to crawl.
-  for (const [id, href] of [['bot-arena', 'watch.html'], ['browse-games', 'library.html'],
+  for (const [id, href] of [['bot-arena', 'watch.html'], ['choose-variant', 'variants.html'], ['browse-games', 'library.html'],
     ['solve-puzzles', 'puzzles.html']]) {
     const card = page.locator(`#${id}`);
     await expect(card).toHaveJSProperty('tagName', 'A');
@@ -161,8 +161,8 @@ test('the destinations are real links, not JavaScript navigations', async ({ pag
     // Starting a game against a person is the destination people want, and it
     // used to be reachable from the lobby and nowhere else. A bare "Play" next
     // to it earned nothing — the wordmark is already the way home.
-    await expect(nav.locator('a')).toHaveCount(4);
-    for (const href of ['./index.html#online', './watch.html', './puzzles.html', './library.html']) {
+    await expect(nav.locator('a')).toHaveCount(5);
+    for (const href of ['./index.html#online', './watch.html', './variants.html', './puzzles.html', './library.html']) {
       await expect(nav.locator(`a[href="${href}"]`)).toHaveCount(1);
     }
   }
@@ -199,6 +199,7 @@ test('every page heading names the page, not the site', async ({ page }) => {
   const titles = {
     '/': 'Play Schness',
     '/watch.html': 'Bot arena',
+    '/variants.html': 'Choose your variant',
     '/library.html': 'Game library',
     '/puzzles.html': 'Find the checkmate',
     '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot': 'Your match',

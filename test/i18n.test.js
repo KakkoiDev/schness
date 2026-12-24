@@ -37,7 +37,7 @@ test('nothing carries a hand-maintained cache-busting string', async () => {
   //
   // The service worker owns cache identity now. CACHE is the one number, and
   // DECISIONS.md already requires it to move with any change to SHELL.
-  const files = ['index.html', 'game.html', 'watch.html', 'library.html', 'puzzles.html',
+  const files = ['index.html', 'game.html', 'watch.html', 'variants.html', 'library.html', 'puzzles.html',
     'src/lobby.js', 'src/main.js', 'src/watch-ui.js', 'src/library-ui.js', 'src/puzzle-ui.js',
     'src/rules-modal.js', 'src/analysis-ui.js'];
   for (const file of files) {
@@ -55,7 +55,7 @@ test('every visible page header carries the same two-colour mark', async () => {
   // #7d3f6d accent. They are one artwork and one pair of colours now.
   assert.match(styles, new RegExp(`--ink:${board};`, 'i'));
   assert.match(styles, new RegExp(`--accent:${chip};`, 'i'));
-  for (const file of ['index.html', 'game.html', 'watch.html', 'library.html', 'puzzles.html']) {
+  for (const file of ['index.html', 'game.html', 'watch.html', 'variants.html', 'library.html', 'puzzles.html']) {
     const page = await readFile(new URL(`../${file}`, import.meta.url), 'utf8');
     assert.match(page, /<svg class="brand-glyph" viewBox="-24 0 148 148"/, file);
     assert.match(page, /<path fill="var\(--ink\)" d="M8 52H48V100H96V140/, file);
@@ -95,7 +95,7 @@ test('phone navigation uses compact text controls without decorative icons', asy
   assert.match(css, /@media\(max-width:760px\)[\s\S]*?\.site-nav \{ *order:3;flex-basis:100%/);
   // Still text, not glyphs: a decorative icon is a second vocabulary to learn.
   assert.doesNotMatch(css, /header \.rules-button::before\s*\{\s*content/);
-  for (const file of ['index.html', 'game.html', 'watch.html', 'library.html', 'puzzles.html']) {
+  for (const file of ['index.html', 'game.html', 'watch.html', 'variants.html', 'library.html', 'puzzles.html']) {
     const page = await readFile(new URL(`../${file}`, import.meta.url), 'utf8');
     assert.match(page, /href="\.\/styles\.css"/, file);
   }

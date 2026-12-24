@@ -21,67 +21,64 @@
   <main class="game">
     <header>
       <a class="brand" href="./" aria-label="Schness home"><svg class="brand-glyph" viewBox="-24 0 148 148" aria-hidden="true" focusable="false"><path fill="var(--ink)" d="M8 52H48V100H96V140a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V60a8 8 0 0 1 8-8Z"/><rect fill="var(--accent)" x="52" y="0" width="48" height="48" rx="6"/></svg><span class="brand-word">Schness</span></a>
-      <nav class="site-nav" aria-label="Schness"><a href="./index.html#online" data-online-link>Play online</a><a href="./watch.html" aria-current="page">Bot arena</a><a href="./puzzles.html">Puzzles</a><a href="./library.html">Library</a></nav>
+      <nav class="site-nav" aria-label="Schness"><a href="./index.html#online" data-online-link>Play online</a><a href="./watch.html" aria-current="page">Bot arena</a><a href="./variants.html">Variants</a><a href="./puzzles.html">Puzzles</a><a href="./library.html">Library</a></nav>
       <div class="header-actions">
         <button class="text-button rules-button btn" type="button" data-open-rules data-variant="ghost">Rules</button>
         <button class="text-button theme-button btn" type="button" data-theme-toggle aria-label="Switch to dark mode" data-variant="ghost">Dark</button>
         <span class="header-rule" aria-hidden="true"></span>
       </div>
     </header>
-    <div class="watch-heading">
-      <div><p class="eyebrow">Play · watch · experiment</p><h1>Bot arena</h1></div>
-    </div>
-    <!--
-      One seat control. There used to be three: a "Play as" select plus a White
-      seat select plus a Black seat select, all answering the same question.
-      A strength control appears for each side that is actually a bot.
-    -->
-    <form class="arena-setup" aria-label="Seats">
-      <label class="arena-seat">You play
-        <select id="human-side" class="select">
-          <option value="white">White</option>
-          <option value="black">Black</option>
-          <option value="watch">Neither · watch two bots</option>
-        </select>
-      </label>
-      <label id="white-strength" class="arena-strength" hidden>White bot
-        <select id="white-level" class="select">
-          <option value="level 1">Level 1</option>
-          <option value="level 2">Level 2</option>
-          <option value="level 3">Level 3</option>
-          <option value="level 4">Level 4</option>
-          <option value="level 5">Level 5</option>
-          <option value="level 6">Level 6</option>
-          <option value="level 7">Level 7</option>
-          <option value="level 8">Level 8</option>
-          <option value="level 9">Level 9</option>
-          <option value="level 10">Level 10</option>
-          <option value="deep">Deep</option>
-          <option value="human" selected hidden>You</option>
-        </select>
-      </label>
-      <label id="black-strength" class="arena-strength">Black bot
-        <select id="black-level" class="select">
-          <option value="level 1">Level 1</option>
-          <option value="level 2">Level 2</option>
-          <option value="level 3" selected>Level 3</option>
-          <option value="level 4">Level 4</option>
-          <option value="level 5">Level 5</option>
-          <option value="level 6">Level 6</option>
-          <option value="level 7">Level 7</option>
-          <option value="level 8">Level 8</option>
-          <option value="level 9">Level 9</option>
-          <option value="level 10">Level 10</option>
-          <option value="deep">Deep</option>
-          <option value="human" hidden>You</option>
-        </select>
-      </label>
-      <label class="arena-seat">Game variant
-        <select id="game-variant" class="select" aria-describedby="variant-description"><option value="canonical">Classic Schness</option></select>
-      </label>
-    </form>
-    <p id="variant-description" class="variant-description" role="status"></p>
     <section class="watch-layout" aria-label="Schness bot arena">
+      <h1 class="watch-title">Bot arena</h1>
+      <!--
+        One seat control. There used to be three: a "Play as" select plus a White
+        seat select plus a Black seat select, all answering the same question.
+        A strength control appears for each side that is actually a bot.
+      -->
+      <form class="arena-setup" aria-label="Seats">
+        <label class="arena-seat">You play
+          <select id="human-side" class="select">
+            <option value="white">White</option>
+            <option value="black">Black</option>
+            <option value="watch">Watch two bots</option>
+          </select>
+        </label>
+        <label id="white-strength" class="arena-strength" hidden>White bot
+          <select id="white-level" class="select">
+            <option value="level 1">Level 1</option>
+            <option value="level 2">Level 2</option>
+            <option value="level 3">Level 3</option>
+            <option value="level 4">Level 4</option>
+            <option value="level 5">Level 5</option>
+            <option value="level 6">Level 6</option>
+            <option value="level 7">Level 7</option>
+            <option value="level 8">Level 8</option>
+            <option value="level 9">Level 9</option>
+            <option value="level 10">Level 10</option>
+            <option value="deep">Deep</option>
+            <option value="human" selected hidden>You</option>
+          </select>
+        </label>
+        <label id="black-strength" class="arena-strength">Black bot
+          <select id="black-level" class="select">
+            <option value="level 1">Level 1</option>
+            <option value="level 2">Level 2</option>
+            <option value="level 3" selected>Level 3</option>
+            <option value="level 4">Level 4</option>
+            <option value="level 5">Level 5</option>
+            <option value="level 6">Level 6</option>
+            <option value="level 7">Level 7</option>
+            <option value="level 8">Level 8</option>
+            <option value="level 9">Level 9</option>
+            <option value="level 10">Level 10</option>
+            <option value="deep">Deep</option>
+            <option value="human" hidden>You</option>
+          </select>
+        </label>
+        <label class="arena-variant">Game variant
+          <select id="game-variant" class="select" aria-describedby="variant-description"><option value="canonical">Classic Schness</option></select>
+        </label>
+      </form>
       <div class="watch-stage">
         <!-- Above the board, where the eyes already are. -->
         <section class="arena-turn" aria-label="Turn status">
@@ -91,6 +88,10 @@
         <div class="watch-player"><span class="reserve-label" id="black-seat-label">Black reserve</span><div id="black-reserve" class="bank" aria-labelledby="black-seat-label"></div></div>
         <div class="board-frame"><div id="watch-analysis-bar" class="analysis-bar" role="meter" aria-label="Estimated White advantage" aria-valuemin="-100" aria-valuemax="100" hidden><span class="analysis-side analysis-side-black" aria-hidden="true">B</span><div class="analysis-track"><div id="watch-analysis-fill" class="analysis-fill"></div><span class="analysis-midline" aria-hidden="true"></span></div><span class="analysis-side analysis-side-white" aria-hidden="true">W</span></div><div id="watch-board" class="board" role="grid" aria-label="Schness board"></div></div>
         <div class="watch-player"><span class="reserve-label" id="white-seat-label">White reserve</span><div id="white-reserve" class="bank" aria-labelledby="white-seat-label"></div></div>
+      </div>
+      <div class="arena-rules">
+        <p id="variant-description" class="variant-description" role="status"></p>
+        <a id="all-variants" href="./variants.html">See every variant →</a>
       </div>
       <aside class="watch-panel">
         <button id="watch-restart" type="button" class="btn arena-primary" data-variant="primary">New game</button>
