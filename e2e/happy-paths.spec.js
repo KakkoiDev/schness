@@ -25,7 +25,7 @@ test('lobby settings, language, theme, rules and online invitation', async ({ pa
   await page.getByRole('button', { name: 'Rules', exact: true }).click();
   await expect(page.getByRole('dialog', { name: /Schness in four rules/ })).toBeVisible();
   await closeRules(page);
-  await page.getByRole('button', { name: /Create an online game/ }).click();
+  await page.getByRole('button', { name: /Play a friend/ }).click();
   await expect(page.getByRole('dialog', { name: 'Set up your match' })).toBeVisible();
   await page.locator('#online-setup label:has(input[value="3+2"])').click();
   await expect(page.locator('#online-setup input[value="3+2"]')).toBeChecked();
@@ -391,17 +391,17 @@ test('move history coordinates toggle labels on the board', async ({ page }) => 
 test('the home page is already a game, and the arena inherits the position', async ({ page }) => {
   await page.goto('/');
   // Phones included: the board is the primary action at every width.
-  await expect(page.locator('#lobby-play')).toBeVisible();
+  await expect(page.locator('#lobby-table')).toBeVisible();
   await expect(page.locator('#lobby-board .square.placement')).toHaveCount(4);
   await page.locator('#lobby-board .square.placement').first().click();
   // Black answers with its own king, from the same worker the match page runs.
   await expect(page.locator('#lobby-board .piece')).toHaveCount(2, { timeout: 15_000 });
-  await expect(page.locator('#lobby-status')).toHaveText('Your first turn has one action.');
+  await expect(page.locator('#lobby-detail')).toHaveText('Your first turn has one action.');
   // Black's first turn has two actions, and the bot takes both before White is asked again.
   await page.locator('#lobby-white-reserve button').first().click();
   await page.locator('#lobby-board .square.target').first().click();
   await expect(page.locator('#lobby-white-reserve button').first()).toBeEnabled({ timeout: 15_000 });
-  await expect(page.locator('#lobby-status')).toHaveText(/^(Your turn: two actions|Black took)/);
+  await expect(page.locator('#lobby-title')).toHaveText(/^(Your turn|They took a|You are in check)/);
   const shown = await page.locator('#lobby-board .piece').count();
   // "Take this position further" has to be true, not a slogan.
   await page.locator('#bot-arena').click();

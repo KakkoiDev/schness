@@ -213,19 +213,18 @@
   <dialog id="sound-dialog" class="rules-dialog" aria-labelledby="sound-title">
     <div class="dialog-head">
       <div>
-        <p class="eyebrow">Feedback</p>
-        <h2 id="sound-title">Sound and haptics</h2>
+        <h2 id="sound-title">Sound</h2>
       </div>
       <form method="dialog"><button class="dialog-close btn" type="submit" aria-label="Close sound settings" data-variant="ghost">✕</button></form>
     </div>
     <div class="dialog-body">
-      <p class="cue-note">All off until you ask for them. Reduced motion is about motion, so it does not decide this.</p>
       <div class="cues">
-        <label><input id="cue-move" type="checkbox" data-cue="move"><span><strong>Move</strong><small>A soft wooden knock.</small></span></label>
-        <label><input id="cue-capture" type="checkbox" data-cue="capture"><span><strong>Capture</strong><small>Sharper click, as the piece lands in a reserve.</small></span></label>
-        <label><input id="cue-deploy" type="checkbox" data-cue="deploy"><span><strong>Deploy</strong><small>Distinct from a move, so you hear a drop coming.</small></span></label>
-        <label><input id="cue-check" type="checkbox" data-cue="check"><span><strong>Check</strong><small>A low tone, played once.</small></span></label>
-        <label><input id="cue-haptics" type="checkbox" data-cue="haptics"><span><strong>Haptics</strong><small>A light tap when a piece lands, on phones that support it.</small></span></label>
+        <div class="cue"><label><input id="sound-all" type="checkbox" role="switch"><span><strong>Play sounds</strong></span></label></div>
+        <div class="cue"><label><input id="cue-move" type="checkbox" data-cue="move"><span><strong>Move</strong><small>A soft knock.</small></span></label><button class="btn" type="button" data-listen="move" data-variant="secondary" aria-label="Listen: Move">Listen</button></div>
+        <div class="cue"><label><input id="cue-capture" type="checkbox" data-cue="capture"><span><strong>Capture</strong><small>A sharper click.</small></span></label><button class="btn" type="button" data-listen="capture" data-variant="secondary" aria-label="Listen: Capture">Listen</button></div>
+        <div class="cue"><label><input id="cue-deploy" type="checkbox" data-cue="deploy"><span><strong>Drop</strong><small>A rising tone.</small></span></label><button class="btn" type="button" data-listen="deploy" data-variant="secondary" aria-label="Listen: Drop">Listen</button></div>
+        <div class="cue"><label><input id="cue-check" type="checkbox" data-cue="check"><span><strong>Check</strong><small>One low tone.</small></span></label><button class="btn" type="button" data-listen="check" data-variant="secondary" aria-label="Listen: Check">Listen</button></div>
+        <div class="cue"><label><input id="cue-haptics" type="checkbox" data-cue="haptics"><span><strong>Vibration</strong><small>A light tap when a piece lands, on phones that can.</small></span></label></div>
       </div>
     </div>
   </dialog>

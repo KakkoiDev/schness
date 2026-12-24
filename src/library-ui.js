@@ -7,6 +7,7 @@ import { initTheme } from './theme.js';
 import { initI18n } from './i18n.js';
 import { variantRules } from './variants.js';
 import { attachAnalysis } from './analysis-ui.js';
+import { picture } from './pictures.js';
 
 initTheme();
 initI18n();
@@ -15,6 +16,11 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
 const $ = (selector) => document.querySelector(selector);
 const PAGE_SIZE = 60;
 const COLLECTIONS = { 'double-time': './data/double-time-games.json', canonical: './data/games.json' };
+const PICKS = [
+  [32, 'The shortest', 'Checkmate after 11 actions.'],
+  [232, 'The best comeback', 'Down four pieces, then mate.'],
+  [620, 'The longest', '167 actions.'],
+];
 let library;
 let filtered = [];
 let shown = PAGE_SIZE;
@@ -56,7 +62,22 @@ async function loadLibrary() {
   $('#stat-length').textContent = average.toFixed(1);
   $('#library-summary').textContent = variant === 'double-time' ? 'Bots of levels 3 to 6 play each other. The first four actions of each game are random.'
     : `${library.duplicatesRemoved.toLocaleString()} repeated records collapsed by exact move sequence.`;
+  $('#picks').hidden = variant !== 'double-time';
+  if (variant === 'double-time') $('#picks').replaceChildren(...PICKS.map(pick));
   applyFilters();
+}
+
+function pick([id, name, words]) {
+  const game = library.games.find((candidate) => candidate.id === id);
+  const button = document.createElement('button'), title = document.createElement('strong'), line = document.createElement('small');
+  button.type = 'button';
+  button.className = 'library-pick btn';
+  button.dataset.variant = 'ghost';
+  title.textContent = name;
+  line.textContent = words;
+  button.append(picture(finalPosition(game), { label: 'Final position' }), title, line);
+  button.addEventListener('click', () => openReplay(game));
+  return button;
 }
 
 function bindControls() {

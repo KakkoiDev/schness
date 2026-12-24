@@ -2,6 +2,7 @@ import { VARIANT_LABELS, description, variantRules } from './variants.js';
 import { TAGLINES, VARIANT_FAMILIES, inviteHref, variantHref } from './variant-catalog.js';
 import { RESULTS_NOTE } from './variant-results.js';
 import { variantResults } from './variant-picker.js';
+import { EXAMPLES, examplePictures } from './pictures.js';
 import { initTheme } from './theme.js';
 import { initI18n } from './i18n.js';
 
@@ -26,7 +27,9 @@ function card(id) {
   const name = VARIANT_LABELS[id];
   const bot = action('primary', 'Play the bot', `${name}: play the bot`, variantHref(id));
   const friend = action('secondary', 'Invite a friend', `${name}: invite a friend`, inviteHref(id));
-  const node = element('article', 'variant-card', element('h3', '', name));
+  const node = element('article', 'variant-card');
+  if (EXAMPLES[id]) node.append(examplePictures(id, name));
+  node.append(element('h3', '', name));
   if (TAGLINES[id]) node.append(element('span', 'variant-tagline', TAGLINES[id]));
   node.append(element('p', '', description(variantRules(id))), variantResults(id), element('div', 'variant-actions', bot, friend));
   return node;

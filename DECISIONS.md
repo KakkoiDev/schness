@@ -41,7 +41,7 @@ Four documents, deliberately separate:
 |---|---|---|
 | **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `turn-line` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
-| **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `table-ui` `board-ui` `carry` `motion` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
+| **DOM glue** | `main` `lobby` `lobby-board` `tutorial` `table-ui` `board-ui` `pictures` `carry` `motion` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
 The piece under the pointer has one owner too: `carry.js` drags it, and lets a chosen piece or an
 unplaced king follow the mouse. Boards call its `refresh()` at the end of every render.
@@ -379,6 +379,10 @@ appear outside a rule.
 
 ### A library card leads with a colour and a shape
 
+Above the cards, the Double time collection offers three games by id (`PICKS` in `library-ui.js`). The
+claims beside them were measured from `data/double-time-games.json`: no game is shorter than 32 or longer
+than 620, and 232 is the shortest win from four pieces down. **Check them again when that file is rebuilt.**
+
 1,099 cards that all said "Threefold draw" in the same size and weight are text, not information.
 Each card now leads with a **result swatch** and the **final position**, drawn with the shared board
 at about 13px a square — the size at which you read the *shape* of a position rather than identify
@@ -523,20 +527,22 @@ A 4×4 game has no setup worth a click, and the lobby's job is to start one, not
 page runs — **do not write a second rules or bot implementation for the home page**; that is how two
 surfaces quietly start playing different games.
 
-The Bot arena card inherits whatever is on that board, through the same
-`sessionStorage['schness-arena-position']` handoff the library replay uses. That is what makes "take
-this position further" a true sentence. Without JavaScript the card is still a plain link to the
-arena.
+**Open in the arena** inherits whatever is on that board, through the same
+`sessionStorage['schness-arena-position']` handoff the library replay uses. Without JavaScript it is
+still a plain link to the arena.
 
-**The board shows at every width, phones included.** On a phone it pushes the cards below the fold.
-That cost is real, and accepted: the board is the primary action, narrowed to 17rem, and the cards
-follow it. From 900px the cards sit beside the board instead, so both are on the first screen.
+Home uses the game table (`table.css`), like the match and the puzzles: turn line, strip, board, strip,
+whole in the window at every width. Beside it, or below it on a phone, stand three pictures of the rules,
+**Play a friend**, **Choose a variant**, and quiet links to the rules, puzzles, recorded games and arena.
+There is no "play the bot" button, because the board is that game.
 
-The cards answer two questions under two headings. **Start a match**: play the bot (the one primary
-card), an online game, Double time, or the variants page. **Study**: the rules, puzzles, recorded
-games. Random variant lives on the variants page and in the arena menu, not here. The arrow is
-`.mode::after` in its own grid column, so it lines up on every card. Subtitles are weight 400, so a
-title and its supporting line do not carry the same emphasis.
+### A picture of a game is played, not drawn
+
+`src/pictures.js` makes the small still boards with arrows. The before and after on the Variants page
+come from `applyAction` under that variant's own rules, so a picture cannot promise what a game does not
+do; an example the rules refuse throws. `test/pictures.test.js` checks that each shows its own rule. A new
+game in the first family needs an entry in `EXAMPLES`. The three pictures on the home page are still
+drawings: change them by hand if Double time's rules change.
 
 ### The arena board gives way to the window
 
@@ -1462,3 +1468,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: The front page speaks of one game, Double time, and does not name Classic. Classic is a card on the Variants page, and still a choice in every variant menu, the puzzles and the library. Reason: a newcomer had two rule sets to compare before learning either.
 - 2026-12-24: The match page is the designer's game table (`table.css`, `turn-line.js`): turn line, strip, board, strip, always whole in the window, with a rail or a dock. The turn line replaced the result overlay, the reconnect and joined cards, the connection strip and the review card, and it asks for draws, undos and resignation. A phone therefore sees a draw offer. The puzzle page uses the same table. The arena, home and replay boards still have their old layouts.
 - 2026-12-24: Every bot starts at level 3, or at the last level chosen, kept in this browser under `schness-difficulty`. Deep is the hardest opponent and was the first one a newcomer met. Classic is a card among the other games, named like them, with no family or badge of its own.
+- 2026-12-24: Home is on the game table with three pictures of the rules; each game on the Variants page shows a turn before and after; the library opens with three picks; one switch covers all four sounds and each can be heard before it is turned on. Replay, the arena and the rules lessons still have their old layout.

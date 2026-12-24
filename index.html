@@ -29,10 +29,11 @@
   <link rel="stylesheet" href="./vendor/basecoat/basecoat-nova.cdn.min.css">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./ui.css">
+  <link rel="stylesheet" href="./table.css">
 </head>
-<body class="lobby-page">
-  <main class="game">
-    <header>
+<body class="gp">
+  <main>
+    <header class="gh">
       <a class="brand" href="./" aria-label="Schness home"><svg class="brand-glyph" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="var(--ink)" d="M14 0H6A4 4 0 0 0 2 4V6A4 4 0 0 0 6 10H8V6H6V4H14Z"/><path fill="var(--accent)" d="M2 16H10A4 4 0 0 0 14 12V10A4 4 0 0 0 10 6H8V10H10V12H2Z"/></svg><span class="brand-word">Schness</span></a>
       <nav class="site-nav" aria-label="Schness"><a href="./index.html#online" data-online-link>Play online</a><a href="./watch.html">Bot arena</a><a href="./variants.html">Variants</a><a href="./puzzles.html">Puzzles</a><a href="./library.html">Library</a></nav>
       <div class="header-actions">
@@ -43,33 +44,30 @@
       </div>
     </header>
 
-    <section id="menu" class="menu" aria-labelledby="play-title">
-      <div class="lobby-intro">
-        <h1 id="play-title">Play Schness</h1>
-        <p>Two actions every turn: move a piece, or deploy one from your reserve. You keep what you capture.</p>
+    <section id="home" class="gm" aria-labelledby="play-title">
+      <div id="lobby-table" class="gt">
+        <section id="lobby-turn" class="turn" data-tone="calm" aria-live="polite" aria-label="Your turn">
+          <div class="turn-words"><p id="lobby-title" class="turn-title"></p><p id="lobby-detail" class="turn-more"></p></div>
+          <div class="turn-do"><button id="lobby-restart" class="btn" type="button" data-variant="primary" hidden>Play again</button></div>
+        </section>
+        <section class="strip opp" aria-label="Bot">
+          <div class="who"><strong>Bot</strong><span id="lobby-black-pips" class="pips"></span><small id="lobby-level"></small></div>
+          <div id="lobby-black-reserve" class="bank" role="group" aria-label="Black reserve"></div>
+        </section>
+        <div class="board-frame"><div id="lobby-board" class="board" role="grid" aria-label="Schness board"></div></div>
+        <section class="strip you" aria-label="You">
+          <div class="who"><strong>You</strong><span id="lobby-white-pips" class="pips"></span><small>White</small></div>
+          <div id="lobby-white-reserve" class="bank" role="group" aria-label="Your reserve"></div>
+        </section>
       </div>
-
-      <section id="lobby-play" class="lobby-play" aria-labelledby="lobby-play-title">
-        <h2 id="lobby-play-title" class="visually-hidden">Play against the bot</h2>
-        <div class="lobby-seat"><span class="reserve-label" id="lobby-black-label">Black reserve</span><div id="lobby-black-reserve" class="bank" aria-labelledby="lobby-black-label"></div></div>
-        <div id="lobby-board" class="board" role="grid" aria-label="Schness board"></div>
-        <div class="lobby-seat"><span class="reserve-label" id="lobby-white-label">Your reserve</span><div id="lobby-white-reserve" class="bank" aria-labelledby="lobby-white-label"></div></div>
-        <p class="lobby-foot"><span id="lobby-status" role="status">Place your king on rank 1 and the game runs.</span><button id="lobby-restart" class="text-button btn" type="button" data-variant="ghost">Start again</button></p>
-      </section>
-
-      <div class="mode-buttons">
-        <h2>Start a match</h2>
-        <a id="bot-arena" class="mode mode-primary btn" href="./watch.html" data-variant="secondary"><strong>Play the bot</strong><small>Carry this board into the Bot arena, and pick your side and level</small></a>
-        <div class="mode-group">
-          <button id="play-online" class="mode btn" type="button" data-variant="secondary"><strong>Create an online game</strong><small>Get a link to send a friend</small></button>
-          <a id="choose-variant" class="mode btn" href="./variants.html" data-variant="secondary"><strong>Choose a variant</strong><small>Turncoat, Four in line and every other ruleset</small></a>
+      <div class="rail" data-flow>
+        <div><h1 id="play-title">Play Schness</h1><p class="quiet">You are playing the bot now. Place your king to start.</p></div>
+        <div id="facts" class="facts"></div>
+        <div class="choices">
+          <button id="play-online" class="btn" type="button" data-variant="ghost"><strong>Play a friend</strong><small>Send a link. No sign-up.</small></button>
+          <a id="choose-variant" href="./variants.html"><strong>Choose a variant</strong><small>Same board, different rules.</small></a>
         </div>
-        <h2>Study</h2>
-        <div class="mode-group">
-          <button class="mode btn" type="button" data-open-rules data-variant="secondary"><strong>Learn the rules</strong><small>Four short lessons on a real board</small></button>
-          <a id="solve-puzzles" class="mode btn" href="./puzzles.html" data-variant="secondary"><strong>Checkmate puzzles</strong><small>Find the forced mate</small></a>
-          <a id="browse-games" class="mode btn" href="./library.html" data-variant="secondary"><strong>Browse recorded games</strong><small>Replay 638 games, move by move</small></a>
-        </div>
+        <p class="links"><button class="textlink btn" type="button" data-open-rules data-variant="ghost">Learn the rules</button><a id="solve-puzzles" class="textlink" href="./puzzles.html">Puzzles</a><a id="browse-games" class="textlink" href="./library.html">Recorded games</a><a id="bot-arena" class="textlink" href="./watch.html">Open in the arena</a></p>
       </div>
     </section>
 

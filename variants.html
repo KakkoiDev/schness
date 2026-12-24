@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="./vendor/basecoat/basecoat-nova.cdn.min.css">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./ui.css">
+  <link rel="stylesheet" href="./table.css">
 </head>
 <body class="variants-page">
   <main class="game">
@@ -26,19 +27,22 @@
       </div>
     </header>
     <div class="variants-heading">
-      <h1>Choose your variant</h1>
-      <p>Pick a game, then play the bot or invite a friend.</p>
-      <p id="results-note"></p>
+      <h1>Pick a game</h1>
+      <p>Everyone starts with Double time. Play the bot, or invite a friend.</p>
     </div>
     <section aria-labelledby="new-games-title">
       <h2 id="new-games-title">Games</h2>
       <div id="new-games" class="variant-grid"></div>
     </section>
     <section aria-labelledby="more-rules-title">
-      <h2 id="more-rules-title">More variants</h2>
+      <h2 id="more-rules-title">More rules to try</h2>
       <div id="variant-families" class="variant-families">
         <a id="random-variant" class="variant-card btn" href="./watch.html?variant=random" data-variant="secondary"><strong>Random variant</strong><small>Let the arena pick one, new games included.</small></a>
       </div>
+    </section>
+    <section aria-labelledby="results-title">
+      <h2 id="results-title">How we know who is favoured</h2>
+      <p id="results-note" class="results-note"></p>
     </section>
   </main>
     <dialog id="rules-dialog" class="rules-dialog is-full" aria-labelledby="rules-title">
