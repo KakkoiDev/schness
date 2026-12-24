@@ -7,8 +7,9 @@ import { pieceInHand } from './interaction.js';
  * touch, or following the mouse once it has been chosen. While a king is being
  * placed, the mouse carries that king over the board.
  *
- * `state()` returns `{ position, selection, canAct }`. `lift(selection)` starts a
- * drag. `drop(square)` ends one; the square is null when the piece goes back.
+ * `state()` returns `{ position, selection, canAct }`. `lift(selection)` chooses
+ * the pressed piece, and runs again when a drag starts. `drop(square)` ends a
+ * drag; the square is null when the piece goes back.
  */
 export function createCarry({ board, host = document.body, state, lift, drop }) {
   let pointer = null;
@@ -34,10 +35,13 @@ export function createCarry({ board, host = document.body, state, lift, drop }) 
   }
 
   function pickUp(event, selection) {
-    const { position, canAct } = state();
+    const { position, selection: chosen, canAct } = state();
     const piece = canAct && pieceInHand(position, selection);
     if (!event.isPrimary || event.button !== 0 || !piece) return;
-    press = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, selection, piece, active: false };
+    press = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, selection, piece, active: false, chose: false };
+    if (piece.placing || sameSelection(chosen, selection)) return;
+    press.chose = true;
+    lift(selection);
   }
 
   function move(event) {
@@ -54,11 +58,12 @@ export function createCarry({ board, host = document.body, state, lift, drop }) 
 
   function release(event) {
     if (press?.pointerId !== event.pointerId) return;
-    const { active } = press;
+    const { active, chose } = press;
     press = null;
+    // The press already chose the piece; its click would put it back.
+    if (active || chose) swallowClick();
     if (!active) return;
     event.preventDefault();
-    swallowClick();
     const square = squareAt(event.clientX, event.clientY);
     const { position } = state();
     drop(square === null || position.board[square]?.owner === position.turn ? null : square);
@@ -108,9 +113,20 @@ export function createCarry({ board, host = document.body, state, lift, drop }) 
   };
 }
 
-/** A drag that ends on a square or a slot is not also a click on it. */
+function sameSelection(a, b) {
+  return a?.type === b.type && a.square === b.square && a.piece === b.piece;
+}
+
+/** Ignores the click that ends this press. After a touch it can arrive in a later task. */
 function swallowClick() {
-  const swallow = (event) => { event.stopPropagation(); event.preventDefault(); };
-  window.addEventListener('click', swallow, true);
-  setTimeout(() => window.removeEventListener('click', swallow, true), 0);
+  const done = new AbortController();
+  const options = { capture: true, signal: done.signal };
+  window.addEventListener('click', (event) => {
+    event.stopPropagation();
+    event.preventDefault();
+    done.abort();
+  }, options);
+  // No click follows when the press redrew its own button.
+  window.addEventListener('pointerdown', () => done.abort(), options);
+  window.addEventListener('keydown', () => done.abort(), options);
 }

@@ -2432,3 +2432,20 @@ people that the previous entry asked for: the owner chose to switch first, so th
 lessons teach Double time.
 
 **Next.** The same ten games between people. If most do not want another, reconsider the default.
+
+## 2026-12-24 — The front page stops naming Classic
+
+**Question.** Double time is the default. Should the front page still offer Classic beside it?
+
+**Alternatives.** (1) Keep the card: one click for people who know the original, one more rule set to
+compare for everyone else. (2) Hide Classic everywhere: breaks its puzzles, library and old links.
+(3) Classic becomes one card among the variants. Chose 3.
+
+**Evidence.** Product judgement, not a measurement. In 400 level 5 bot games Double time split
+52/0/48, and Classic drew 79%. At level 7, Double time split 99 to 101 (previous entry). Bot games
+only: no newcomer has been watched on either page.
+
+**Decision.** The front page names no other rule set. Variant menus, puzzles, library and existing
+Classic links are unchanged. This replaces "one click away on every page" in the previous entry.
+
+**Next measurement.** Watch a few newcomers: can they say how many actions they have on turn two?

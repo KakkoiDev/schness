@@ -223,7 +223,7 @@ function playAction(action, botMoved = false) {
   reviewIndex = history.length;
   selection = null;
   render();
-  if (!getResult(after)) {
+  if (!getResult(after) && controller(after.turn) !== 'human') {
     if (botMoved) nextMoveTimer = setTimeout(scheduleBot, 700);
     else scheduleBot();
   }
