@@ -525,8 +525,21 @@ still a plain link to the arena.
 
 Home uses the game table (`table.css`), like the match and the puzzles: turn line, strip, board, strip,
 whole in the window at every width. Beside it, or below it on a phone, stand three pictures of the rules,
-**Play a friend**, **Choose a variant**, and quiet links to the rules, puzzles, recorded games and arena.
+**Play a friend**, and quiet links to the rules, puzzles, recorded games and arena.
 There is no "play the bot" button, because the board is that game.
+
+### Waiting for a friend happens on the table
+
+An invitation used to be a card on an empty page. It now lies on the board (`.invite` in `table.css`), between both
+strips: the code, the link and what the search is doing. The turn line says what to do, and the rail offers the bot and
+the rules. When the friend comes, the board under it starts, and nothing moves. An expired link uses the same place.
+`e2e/happy-paths.spec.js` holds the code, link and longest status inside the board at seven sizes.
+
+### Small dialogs are one component
+
+Play a friend, Sound and the keyboard list are `<dialog class="panel">` with a `.dialog-head`: name, cross, 28rem wide,
+centred at every width. The name has `autofocus`, so no button is lit on opening. The replay has the same header; the
+rules lesson keeps its own shape on the same surface. Style them in "Dialogs" in `table.css`, never by id.
 
 ### A picture of a game is played, not drawn
 
@@ -1485,3 +1498,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: Home's board and pieces show with the HTML itself. Putting them in the page (v156) still left them waiting for 300 KB of style sheets. Rejected: inlining every sheet, which would triple the page, and `unsafe-inline`. CACHE v157.
 - 2026-12-24: The turn line's words never overflow in a wide font: a detail with no room wraps out of sight. CI's font found this; the sandbox's did not. The test now measures each size in a wide font too. CACHE v158.
 - 2026-12-24: Variants are hidden from players and kept for testing, at the owner's request. This replaces the Variants destination and home card of the same day. Rejected: deleting them, which would break shared links and the experiments, and a hidden switch, which is one more state to test. CACHE v159.
+- 2026-12-24: The invitation lies on the board, and the small dialogs share one frame. Setup no longer repeats the rules in a paragraph: it asks one thing, the time. Rejected: a bottom sheet on phones, tried before and removed (see the invite dialog entry). CACHE v160.

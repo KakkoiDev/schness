@@ -8,6 +8,19 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-24 — Online play and dialogs, in the app's own shapes
+
+**Question.** The owner wants the dialogs and the online game to match the rest of the app. The match already used the
+game table. What stood out were the setup dialog, the waiting and expired pages, and three different dialog frames.
+
+**Decision.** The invitation lies on the board, where the match will start. One frame for small dialogs. The time choice
+uses the puzzles' chips.
+
+**Rejected.** Keeping the waiting page and only restyling its card: the page would still be replaced by another layout
+when the friend arrives. Making every small dialog a bottom sheet on phones: it was tried and read as misplaced.
+
+**Next.** Watch two people on real phones go from invitation to first move.
+
 ## 2026-12-24 — One game for players, a lab for us
 
 **Question.** The owner wants a mainstream experience: hide every variant, keep them for testing.

@@ -43,7 +43,7 @@ async function pair(browser, baseURL, { clock = '3+2' } = {}) {
   const url = new URL(`/game.html?game=${crypto.randomUUID()}&mode=online&variant=double-time`, baseURL).href;
   const pages = [await context.newPage(), await context.newPage()];
   for (const page of pages) await page.goto(url);
-  for (const page of pages) await expect(page.locator('#board')).toBeVisible({ timeout: 20_000 });
+  for (const page of pages) await expect(page.locator('#opponent-status')).toHaveText('Connected', { timeout: 20_000 });
   const [white, black] = await pages[0].locator('#human-status').textContent() === 'White' ? pages : [pages[1], pages[0]];
   return { context, white, black };
 }

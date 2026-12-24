@@ -103,6 +103,7 @@ const copyInvite = document.querySelector('#copy-invite');
 const cancelSearch = document.querySelector('#cancel-search');
 const searchStatus = document.querySelector('#search-status');
 const searchPulse = document.querySelector('#search-pulse');
+const waitingRail = document.querySelector('#waiting-rail');
 const waitingBot = document.querySelector('#waiting-bot');
 const inviteQr = document.querySelector('#invite-qr');
 const inviteScan = document.querySelector('#invite-scan');
@@ -289,6 +290,8 @@ else window.location.replace('./');
 function showCard(state) {
   for (const [name, element] of Object.entries(cardStates)) element.hidden = name !== state;
   networkCard.hidden = state === null;
+  waitingRail.hidden = state !== 'waiting';
+  board.inert = state !== null;
 }
 
 /** The link, as the opponent's strip says it: one word, and a dot that is square when it is down. */
@@ -398,13 +401,13 @@ function playBotInstead() {
   window.location.assign(variant === 'canonical' ? gameUrl(window.location.href, 'bot') : variantHref(variant));
 }
 
-/** Both players read what they are about to play: on the waiting card, then beside the board. */
+/** Both players read what they are about to play. A rail that waits says it only for a game with a name. */
 function showVariantRules() {
   // The game everyone plays needs no name.
   const name = variant === DEFAULT_VARIANT ? null : VARIANT_LABELS[variant];
   document.querySelector('#room-name').textContent = name ?? '';
   for (const element of document.querySelectorAll('[data-variant-rules]')) {
-    element.hidden = false;
+    element.hidden = !name && 'named' in element.dataset;
     element.querySelector('[data-variant-name]').textContent = name ?? 'How to play';
   }
   for (const text of document.querySelectorAll('[data-variant-text]')) text.textContent = description(variantRules(variant));
@@ -1523,7 +1526,7 @@ function render() {
   const last = actionHighlights(shownAction);
   setBoardOrientation(board, humanColor);
   // Nothing to undo, resign or read while a match is still being set up.
-  table.hidden = matchRail.hidden = dock.hidden = glance.hidden = !networkCard.hidden;
+  matchRail.hidden = dock.hidden = glance.hidden = !networkCard.hidden;
   table.toggleAttribute('data-dead', disconnected || rejoining || botFailed);
   board.classList.toggle('keyboard-active', keyboardActive);
   if (keyboardActive) board.setAttribute('aria-activedescendant', `square-${cursor}`);
@@ -1561,6 +1564,8 @@ function changeSound(change) {
 }
 
 function turnLine() {
+  if (!cardStates.waiting.hidden) return { tone: 'calm', title: 'Send this link', more: 'The match starts when they open it or scan the code.' };
+  if (!cardStates.expired.hidden) return { tone: 'calm', title: 'This game is no longer open', more: 'The link was already used, or it expired.' };
   const ended = outcomeSummary({ position, timeline, history, humanColor, ending });
   const asked = ended ? null : question();
   if (asked) return asked;
@@ -1625,8 +1630,10 @@ function question() {
 function renderStrips() {
   const enemy = opponent(humanColor), link = linkState(), level = botDifficulty();
   setText(opponentName, opponentLabel);
-  setText(opponentStatus, mode === 'online' ? link : botFailed ? 'Stopped' : botLoading ? 'Loading…' : level[0].toUpperCase() + level.slice(1));
-  if (mode === 'online') opponentStatus.dataset.link = link === 'Connected' ? 'ok' : 'lost';
+  const waiting = !networkCard.hidden;
+  setText(opponentStatus, waiting ? 'Not here yet' : mode === 'online' ? link : botFailed ? 'Stopped' : botLoading ? 'Loading…' : level[0].toUpperCase() + level.slice(1));
+  if (waiting) delete opponentStatus.dataset.link;
+  else if (mode === 'online') opponentStatus.dataset.link = link === 'Connected' ? 'ok' : 'lost';
   setText(humanStatus, colorName(humanColor));
   opponentBank.setAttribute('aria-label', `${colorName(enemy)} reserve`);
   humanBank.setAttribute('aria-label', 'Your reserve');

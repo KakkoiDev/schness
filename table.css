@@ -24,9 +24,6 @@
   --around:calc(var(--head) + var(--turn) + 2*var(--strip) + 3*var(--gap) + var(--dock) + 20px);
   --w:min(37rem, 100vw - 2*var(--gutter), 100svh - var(--around));
   position:relative; box-sizing:border-box; display:grid; width:min(100%, var(--page) + 2*var(--gutter)); margin:0 auto; padding:0 var(--gutter); }
-/* Where there is no table yet, there is one card. */
-.gm:has(> .network-card:not([hidden])) { display:block; }
-.gm > .network-card { margin-inline:auto; }
 .gt { position:relative; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:var(--turn) var(--strip) auto var(--strip); row-gap:var(--gap); width:var(--w); }
 .gt .board-frame { position:relative; width:var(--w); max-width:none; margin:0; }
 
@@ -269,9 +266,8 @@
 }
 
 /* ---- Sound ---------------------------------------------------------------- */
-@media (min-width:761px) { .gp #sound-dialog { width:28rem; } }
 .cues { gap:0; }
-.cue { display:flex; align-items:center; gap:8px; min-height:60px; border-bottom:1px solid var(--line); }
+.cue { display:flex; align-items:center; gap:8px; min-height:60px; padding-block:4px; border-bottom:1px solid var(--line); }
 .cue:last-child { border-bottom:0; }
 .gp .cue label { flex:1; align-items:center; min-width:0; min-height:44px; padding:0; border:0; background:none; }
 .gp .cue input[data-cue] { width:20px; height:20px; margin:0 12px; }
@@ -280,6 +276,34 @@
 .cue input[role="switch"]::after { content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:var(--muted); }
 .cue input[role="switch"]:checked { border-color:var(--ink); background:var(--ink); }
 .cue input[role="switch"]:checked::after { left:21px; background:var(--paper); }
+
+/* ---- Dialogs --------------------------------------------------------------- *
+ * One header for all but the lesson, whose words are its header: the name, focused so no button is lit, and a cross. */
+.dialog-head { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:64px; }
+.dialog-head h2 { margin:0; font-size:var(--text-lg); line-height:1.2; letter-spacing:-.01em; }
+.dialog-head h2:focus { outline:none; }
+.dialog-head p { margin:0; color:var(--muted); font-size:var(--text-sm); }
+.dialog-head > :last-child { flex:none; margin-right:-12px; }
+body .panel { box-sizing:border-box; width:min(100vw - 2rem, 28rem); max-height:calc(100svh - 2rem); max-width:none; padding:0 24px 24px; }
+.panel .dialog-body { display:grid; gap:20px; }
+.panel .quiet { margin:0; color:var(--muted); font-size:var(--text-sm); }
+.panel .pick label { flex:1 1 auto; justify-content:center; padding:0 8px; white-space:nowrap; }
+.panel .shortcuts { margin:0; }
+
+/* ---- The invitation, on the board ----------------------------------------- */
+.invite { position:absolute; z-index:4; inset:6px; border-radius:4px; background:var(--surface); }
+.card-state { box-sizing:border-box; display:grid; gap:10px; height:100%; padding:12px; }
+#card-waiting { grid-template-rows:minmax(0,1fr) auto auto; }
+#card-expired { align-content:center; justify-items:stretch; width:min(100%,20rem); margin:0 auto; }
+.invite-scan { display:grid; justify-content:center; min-height:0; }
+/* Dark on light in either theme: a themed code does not scan. */
+.invite-qr { --qr-paper:#fff; --qr-ink:#000; height:100%; min-height:0; aspect-ratio:1; overflow:hidden; border-radius:var(--radius-control); background:var(--qr-paper); }
+.invite-qr svg { display:block; width:100%; height:100%; }
+.link-row { display:flex; gap:8px; }
+.gp .link-row .input { flex:1; min-width:0; min-height:44px; border-color:var(--edge); font-family:var(--font-mono); font-size:var(--text-sm); text-overflow:ellipsis; }
+/* Three lines hold the longest message, so nothing above it moves. */
+.search { display:flex; gap:10px; height:3.9em; color:var(--muted); font-size:var(--text-xs); line-height:1.3; }
+.search .pulse { height:1.3em; align-items:center; }
 
 /* ---- Pictures: small still boards with arrows ----------------------------- */
 .mini { position:relative; width:100%; }
@@ -321,19 +345,13 @@
 .results-note { max-width:44rem; margin:0; color:var(--muted); line-height:1.6; }
 
 /* ---- Library: a recorded game, on the table -------------------------------- */
-#replay-dialog { --head:116px; --page:64rem; --gutter:0px; box-sizing:border-box; width:min(100vw - 4rem, var(--page) + 3rem); max-width:none; max-height:calc(100svh - 1rem); overflow:auto; padding:1rem 1.5rem 1.25rem; }
-#replay-dialog .replay-head { min-height:56px; margin:0; }
-#replay-dialog .replay-head h2 { font-size:var(--text-lg); }
-#replay-dialog .replay-head p { margin:0; font-size:var(--text-sm); }
+#replay-dialog { --head:116px; --page:64rem; --gutter:0px; box-sizing:border-box; width:min(100vw - 4rem, var(--page) + 3rem); max-width:none; max-height:calc(100svh - 1rem); overflow:auto; padding:0 1.5rem 1.25rem; }
 #replay-dialog .strip.you, #replay-dialog .strip.opp { min-height:0; }
 @media (max-width:760px) {
   #replay-dialog { --head:60px; --gutter:16px; width:100vw; max-height:none; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
-  #replay-dialog .replay-head { box-sizing:border-box; padding:6px var(--gutter) 0; }
 }
 @media (max-height:520px) {
   #replay-dialog { --head:44px; --gutter:16px; width:100vw; height:100svh; max-height:none; padding:0; border:0; border-radius:0; }
-  #replay-dialog .replay-head { min-height:44px; padding:0 var(--gutter); }
-  #replay-dialog .replay-head > div { display:flex; align-items:baseline; gap:12px; }
 }
 
 /* ---- Library: three games to start with ----------------------------------- */

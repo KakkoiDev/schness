@@ -28,8 +28,8 @@ test('two tabs of one browser join the same invite and exchange a move', async (
     await guest.goto(url.href);
     try {
       step = 'match';
-      await expect(host.locator('#board')).toBeVisible({ timeout: 20_000 });
-      await expect(guest.locator('#board')).toBeVisible({ timeout: 10_000 });
+      await expect(host.locator('#opponent-status')).toHaveText('Connected', { timeout: 20_000 });
+      await expect(guest.locator('#opponent-status')).toHaveText('Connected', { timeout: 10_000 });
       step = 'colours';
       const colours = await Promise.all([host, guest].map((page) => page.locator('#human-status').textContent()));
       expect(colours.slice().sort()).toEqual(['Black', 'White']);

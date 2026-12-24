@@ -18,7 +18,7 @@ async function pair(browser, baseURL, { clock = null, variant = '' } = {}) {
   const url = new URL(`/game.html?game=${crypto.randomUUID()}&mode=online${variant && `&variant=${variant}`}`, baseURL).href;
   const pages = [await context.newPage(), await context.newPage()];
   for (const page of pages) await page.goto(url);
-  for (const page of pages) await expect(page.locator('#board')).toBeVisible({ timeout: 20_000 });
+  for (const page of pages) await expect(page.locator('#opponent-status')).toHaveText('Connected', { timeout: 20_000 });
   const first = await pages[0].locator('#human-status').textContent();
   const [white, black] = first === 'White' ? pages : [pages[1], pages[0]];
   return { context, white, black, url };

@@ -214,23 +214,23 @@ body .btn[data-variant="ghost"]{border-color: transparent;background: none}
       </div>
     </section>
 
-    <dialog id="online-setup" class="online-setup" aria-labelledby="online-setup-title">
-      <form id="online-setup-form">
-        <div class="replay-head"><div><p class="eyebrow">Online match</p><h2 id="online-setup-title">Set up your match</h2></div><button id="online-setup-close" class="dialog-close btn" type="button" aria-label="Close online setup" data-variant="ghost">✕</button></div>
-        <label class="variant-choice" for="online-variant" data-lab hidden><span>Game variant</span><select id="online-variant" name="variant" class="select"></select></label>
-        <p id="online-variant-rules" class="variant-description" role="status"></p>
+    <dialog id="online-setup" class="panel" aria-labelledby="online-setup-title">
+      <div class="dialog-head">
+        <h2 id="online-setup-title" tabindex="-1" autofocus>Play a friend</h2>
+        <button id="online-setup-close" class="dialog-close btn" type="button" aria-label="Close online setup" data-variant="ghost">✕</button>
+      </div>
+      <form id="online-setup-form" class="dialog-body">
+        <label class="field" for="online-variant" data-lab hidden>Game variant<select id="online-variant" name="variant" class="select"></select></label>
+        <p id="online-variant-rules" class="quiet" role="status" data-lab hidden></p>
         <div id="online-variant-results" data-lab hidden></div>
-        <fieldset class="clock-choice">
+        <fieldset class="pick">
           <legend>Time per player</legend>
-          <div class="segmented">
-            <label><input type="radio" name="clock" value="untimed" checked><span>Untimed</span></label>
-            <label><input type="radio" name="clock" value="3+2"><span>3+2</span></label>
-            <label><input type="radio" name="clock" value="5+0"><span>5+0</span></label>
-            <label><input type="radio" name="clock" value="10+0"><span>10+0</span></label>
-          </div>
+          <label><input type="radio" name="clock" value="untimed" checked><span>Untimed</span></label>
+          <label><input type="radio" name="clock" value="3+2"><span>3+2</span></label>
+          <label><input type="radio" name="clock" value="5+0"><span>5+0</span></label>
+          <label><input type="radio" name="clock" value="10+0"><span>10+0</span></label>
         </fieldset>
-        <p class="online-setup-note">Your friend sees these rules when they open the link.</p>
-        <button class="card-primary online-setup-submit btn" type="submit" data-variant="primary">Create invitation link</button>
+        <button class="btn" type="submit" data-variant="primary">Create invitation link</button>
       </form>
     </dialog>
 

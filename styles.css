@@ -327,298 +327,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   display: none;
 }
 
-/* Rules dialog: header, scrolling body, sticky footer. */
-.rules-dialog {
-  width: min(640px, calc(100% - 2rem));
-  max-height: min(560px, calc(100svh - 2rem));
-  overflow: hidden;
-  border: 0;
-  border-radius: var(--radius-dialog);
-  background: var(--surface);
-  color: var(--ink);
-  padding: 0;
-  box-shadow: var(--shadow-dialog);
-}
-
-/* [open] matters: the shell is a flex column only once it is showing. */
-.rules-dialog[open] {
-  display: flex;
-  flex-direction: column;
-}
-
-.rules-dialog::backdrop {
-  background: rgb(24 32 28 / .34);
-}
-
-.dialog-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 22px 24px 14px;
-}
-
-.dialog-head h2 {
-  margin: 0;
-  font-size: 20px;
-  letter-spacing: -.035em;
-  line-height: 1.1;
-}
-
-.dialog-head .eyebrow {
-  margin: 0 0 4px;
-  font-size: 10px;
-}
-
-.dialog-close {
-  display: grid;
-  width: 34px;
-  aspect-ratio: 1;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  color: var(--ink);
-  padding: 0;
-  cursor: pointer;
-  font-size: 13px;
-}
-
-.dialog-close:hover {
-  border-color: var(--ink);
-}
-
-.dialog-body {
-  display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  align-items: start;
-  gap: 24px;
-  flex: 1 1 auto;
-  overflow-y: auto;
-  padding: 6px 24px 20px;
-}
-
-.rules-dialog .shortcuts {
-  grid-column: 1 / -1;
-}
-
-/* Mobile: a bottom sheet, rules first, the tallest element last. */
-@media(max-width:760px) {
-  .rules-dialog {
-    width: 100%;
-    max-width: none;
-    max-height: 88%;
-    margin: 0 0 auto;
-    border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
-    align-self: end;
-  }
-
-  .rules-dialog[open] {
-    margin-top: auto;
-    margin-bottom: 0;
-  }
-
-  .dialog-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* Network cards: every state says what happened and what to do next. */
-.network-card {
-  /* The action row above ends in a pill, and at 2px apart the two read as one
-     crowded block. This is the only screen where the gap is free: no board. */
-  margin-top: clamp(16px, 2.5vh, 28px);
-  justify-self: center;
-  width: min(420px, 100%);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  padding: 26px;
-}
-
-.card-state {
-  display: grid;
-  gap: 10px;
-}
-
-.card-state h2 {
-  margin: 0;
-  font-size: 22px;
-  letter-spacing: -.035em;
-  line-height: 1.05;
-}
-
-.card-state .eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 10px;
-}
-
-.card-body {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13.5px;
-  line-height: 1.55;
-  text-wrap: pretty;
-}
-
-.state-dot {
-  width: 8px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--muted);
-}
-
-.state-dot.is-warn { background: var(--warn); }
-.state-dot.is-danger { background: var(--danger); }
-.state-dot.is-ok { background: var(--ok); }
-.state-dot.is-live { background: var(--accent); }
-
-/*
- * The link is the hero of this card, and Copy is the only primary on it.
- */
-.link-row input {
-  font-size: 13px;
-}
-
-.link-row .card-primary {
-  min-height: 38px;
-}
-
-/*
- * Peer-to-peer usually means the other player is in the same room on a phone,
- * and copying a URL from a laptop to a phone is the worst step in this flow.
- */
-.invite-scan {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  margin: 6px 0 0;
-}
-
-.invite-qr {
-  --qr-paper: #fff;
-  --qr-ink: #000;
-  width: 138px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  overflow: hidden;
-  background: var(--qr-paper);
-  line-height: 0;
-}
-
-/* A reader expects dark-on-light; a themed code is a code that does not scan. */
-.invite-qr svg { display: block; width: 100%; height: auto; }
-
-.invite-scan figcaption {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-/*
- * The way out, in one fixed place, from the first second. A player who has to
- * wait should never have to fail first to find something to do.
- */
-.card-escape {
-  display: inline-flex;
-  align-items: center;
-  align-self: start;
-  min-height: 44px;
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--accent-text);
-  cursor: pointer;
-  font-size: 12.5px;
-  font-weight: 640;
-  text-decoration: none;
-}
-
-.card-escape:hover { text-decoration: underline; }
-
-/*
- * The card must not change height as the status line rewrites itself, and the
- * longest message is three lines at this width.
- */
-#search-status {
-  flex: 1;
-  /*
-   * Reserve the tallest message so escalating never moves the card. Measured
-   * at 390px, where the line box is narrowest and the longest message wraps
-   * to four lines; 1440px has slack it does not need.
-   */
-  min-height: 6.1em;
-}
-
-/* The countdown is the hero of the reconnect card. */
-.countdown {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 2px 0 0;
-  color: var(--muted);
-  font-size: 12.5px;
-}
-
-.countdown strong {
-  font-family: var(--font-mono);
-  font-size: 38px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 400;
-  color: var(--ink);
-  line-height: 1;
-}
-
-/* The Copy button is inset in the field rather than butted against it. */
-.link-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--sunk);
-  padding: 6px 6px 6px 14px;
-  margin-top: 4px;
-}
-
-.link-row input {
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  padding: 0;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-overflow: ellipsis;
-}
-
-.link-row button {
-  flex: none;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: var(--ink);
-  color: var(--inverse);
-  padding: 8px 14px;
-  cursor: pointer;
-  font-size: 12.5px;
-  font-weight: 640;
-}
-
-.card-foot {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  border-top: 1px solid var(--hairline);
-  padding-top: 14px;
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: 12.5px;
-}
-
 /* Three dots. They carry "still listening", so they move — but only when
  * motion is welcome, and the pulse is hidden outright once no relay answers,
  * so it never animates over a search that has actually stalled. */
@@ -638,17 +346,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .pulse i:nth-child(2) { opacity: .45; }
 .pulse i:nth-child(3) { opacity: .2; }
 
-.card-link {
-  margin-left: auto;
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--accent-text);
-  cursor: pointer;
-  font-size: 12.5px;
-  font-weight: 640;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .pulse i {
     animation: listening 1.1s ease-in-out infinite;
@@ -665,30 +362,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   @keyframes listening {
     0%, 60%, 100% { opacity: .25; transform: translateY(0) scale(.7); }
     30%           { opacity: 1;   transform: translateY(-5px) scale(1.15); }
-  }
-}
-
-.card-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.card-primary,
-.card-secondary {
-  font-size: 13px;
-  text-align: center;
-}
-
-@media(max-width:760px) {
-  .network-card {
-    padding: 20px;
-  }
-
-  .card-primary,
-  .card-secondary {
-    min-height: 44px;
   }
 }
 
@@ -711,18 +384,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   }
 
   /*
-   * The invite card is the whole online flow, and every control on it was
-   * under the rule: Copy 31px, the link field 14, Cancel 37. Measured in the
-   * browser — the stylesheet test above names selectors, so it had nothing to
-   * say about these. The field grows with the button so the row stays level,
-   * and tapping anywhere in it selects the link.
-   */
-  .link-row input,
-  .link-row button {
-    min-height: 44px;
-  }
-
-  /*
    * Deploying from the reserve is half the game, so a reserve tile is a target
    * like any other. The short-screen block shrinks these to buy the board
    * height, which took them to 38px on a 320x640 phone; the width may shrink,
@@ -730,15 +391,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
    */
   .bank-piece {
     min-height: 44px;
-  }
-
-  /* Inline inside a sentence, so it grows its hit area without a line box
-     tall enough to shove the surrounding text apart. */
-  .card-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding-block: 0;
   }
 }
 
@@ -760,70 +412,12 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 }
 
 /* The clock, chosen before an online match. */
-.clock-choice {
-  border: 0;
-  margin: 2rem 0 0;
-  padding: 0;
-}
-
-.clock-choice legend {
-  margin-bottom: .6rem;
-  padding: 0;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 640;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-}
-
 /* Sound cue descriptions, orphaned when the bot-strength radios were deleted. */
 .cues small {
   color: var(--muted);
   font-size: 12.5px;
   line-height: 1.5;
   text-wrap: pretty;
-}
-
-.segmented {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--line);
-}
-
-.segmented label {
-  background: var(--surface);
-  cursor: pointer;
-}
-
-.segmented input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
-
-.segmented span {
-  display: grid;
-  place-items: center;
-  min-height: 40px;
-  padding: 0 6px;
-  font-size: 12.5px;
-  font-weight: 640;
-}
-
-.segmented label:has(:checked) span {
-  background: var(--ink);
-  color: var(--inverse);
-}
-
-.segmented input:focus-visible + span {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
 }
 
 .cues {
@@ -862,10 +456,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 
 @media(max-width:760px) {
   .cues label {
-    min-height: 44px;
-  }
-
-  .segmented span {
     min-height: 44px;
   }
 }
@@ -983,11 +573,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 /* At 13px a square you read the shape of a position, not a label on it. */
 .library-mini .square::before,.library-mini .square-coordinate { display:none }
 .library-more { display:block;min-width:10rem;margin:1rem auto;border-radius:var(--radius-pill) }
-.replay-dialog { width:min(94vw,68rem);max-width:none;max-height:94svh;border:1px solid var(--line);border-radius:var(--radius-dialog);background:var(--paper);color:var(--ink);padding:1.2rem }
-.replay-dialog::backdrop { background:rgb(8 12 10/.7);backdrop-filter:blur(4px) }
-.replay-head { display:flex;align-items:start;justify-content:space-between;gap:1rem;margin-bottom:1rem }
-.replay-head h2 { margin:.1rem 0;font-size:2rem }
-.replay-head p:last-child { margin:.25rem 0;color:var(--muted) }
 .replay-sources { max-height:8rem;overflow:auto }
 .replay-sources p { margin:.45rem 0 }
 
@@ -1002,9 +587,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   .library-filters { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .game-library-list { grid-template-columns:1fr }
   /* Geometry comes from .is-full; this is only the safe-area padding. */
-  .replay-dialog { border:0;padding:max(.75rem,env(safe-area-inset-top)) .75rem max(.75rem,env(safe-area-inset-bottom)) }
-  .replay-head { margin-bottom:.25rem }
-  .replay-head h2 { font-size:1.5rem }
 }
 
 /* Japanese labels must never become vertical columns, and the header must not
@@ -1050,7 +632,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   }
   .language-button { min-width:44px }
 }.analysis-bar[hidden]{display:none!important}.board-frame{position:relative}
-.online-setup{width:min(92vw,27rem);max-width:none;border:1px solid var(--line);border-radius:var(--radius-dialog);background:var(--paper);color:var(--ink);padding:1.25rem;box-shadow:var(--shadow-dialog)}.online-setup::backdrop{background:rgb(8 12 10/.65)}.online-setup h2{margin:.1rem 0;font-size:clamp(1.4rem,5vw,2rem)}.online-setup .clock-choice{margin:1rem 0 0}.online-setup-note{font-size:.8rem;line-height:1.5;color:var(--muted)}.online-setup-submit{width:100%;min-height:2.8rem;cursor:pointer}
 
 /* One clipped silhouette: the fill itself has no rounded corners, so the
    background cannot peek through its bottom edge at extreme evaluations. */

@@ -144,8 +144,8 @@ test('a friend can be invited to any variant, with its rules and results on show
   await expect(setup.locator('.variant-results')).toContainText(/White wins \d+%/);
   await setup.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/game\.html\?game=[0-9a-f-]+&mode=online&variant=turncoat$/);
-  await expect(page.locator('#card-waiting [data-variant-name]')).toHaveText('Turncoat');
-  await expect(page.locator('#card-waiting [data-variant-text]')).toContainText('Nobody captures');
+  await expect(page.locator('#waiting-rail [data-variant-name]')).toHaveText('Turncoat');
+  await expect(page.locator('#waiting-rail [data-variant-text]')).toContainText('Nobody captures');
 });
 
 test('the arena exports the game', async ({ page }) => {
