@@ -1,0 +1,232 @@
+/* The game table: turn line, their strip, the board, your strip. One unit,
+   always whole, with a rail beside it or a dock below it. Loads after
+   styles.css and ui.css. The match and puzzle pages use it. */
+
+/* ---- The page frame ------------------------------------------------------ */
+.gp { --head:64px; --page:72rem; --gutter:24px; font-size:var(--text-md); line-height:1.45; }
+.gp main { width:auto; max-width:none; margin:0; padding:0; }
+.gp h1, .gp h2, .gp p, .gp ol { margin:0; }
+.gp .btn { min-height:44px; font-size:var(--text-sm); }
+.gp .btn[data-variant="secondary"] { border-color:var(--edge); }
+.gp .btn[aria-pressed="true"] { border-color:var(--accent); outline:1px solid var(--accent); }
+/* Off, but still readable. */
+.gp .btn:disabled { opacity:1; border:1px dashed var(--line); background:none; color:var(--muted); }
+.gp .gh { box-sizing:border-box; display:flex; align-items:center; gap:4px 16px; width:min(100%, var(--page) + 2*var(--gutter)); min-height:var(--head); margin:0 auto; padding:0 var(--gutter); border:0; }
+.gh .brand { min-height:44px; }
+.gh .gh-room { font-weight:640; white-space:nowrap; }
+.gp .gh .site-nav { display:flex; flex:1; gap:0; width:auto; margin:0; padding:0; border:0; overflow:visible; }
+.gp .gh .site-nav a, .gp .gh .btn { display:inline-flex; align-items:center; min-height:44px; padding:0 9px; border-radius:var(--radius-control); font:640 var(--text-sm)/1 var(--font-sans); white-space:nowrap; }
+.gp .gh .header-actions { display:flex; gap:0; margin-left:auto; }
+
+/* ---- The table ----------------------------------------------------------- *
+ * --around is everything that is not board; the board takes what is left.    */
+.gm { --turn:64px; --strip:64px; --tile:52px; --dock:64px; --gap:6px;
+  --around:calc(var(--head) + var(--turn) + 2*var(--strip) + 3*var(--gap) + var(--dock) + 20px);
+  --w:min(37rem, 100vw - 2*var(--gutter), 100svh - var(--around));
+  position:relative; box-sizing:border-box; display:grid; width:min(100%, var(--page) + 2*var(--gutter)); margin:0 auto; padding:0 var(--gutter); }
+/* Where there is no table yet, there is one card. */
+.gm:has(> .network-card:not([hidden])) { display:block; }
+.gm > .network-card { margin-inline:auto; }
+.gt { position:relative; display:grid; grid-template-rows:var(--turn) var(--strip) auto var(--strip); row-gap:var(--gap); width:var(--w); }
+.gt .board-frame { position:relative; width:var(--w); max-width:none; margin:0; }
+
+.turn { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; overflow:hidden; border-radius:var(--radius-control); }
+.turn-words { min-width:0; }
+.turn-title { font-size:var(--text-lg); font-weight:640; line-height:1.2; letter-spacing:-.01em; }
+.turn-more { display:-webkit-box; overflow:hidden; color:var(--muted); font-size:var(--text-sm); line-height:1.3; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+.turn-do { display:flex; flex:none; gap:8px; }
+/* Something needs an answer: the one place the line fills in. */
+.turn[data-tone="ask"], .turn[data-tone="end"] { padding:0 10px 0 16px; background:var(--ink); color:var(--inverse); }
+.turn[data-tone="ask"] .turn-more, .turn[data-tone="end"] .turn-more { color:inherit; }
+.gp .turn[data-tone="ask"] .btn, .gp .turn[data-tone="end"] .btn { border-color:var(--inverse); background:transparent; color:var(--inverse); }
+.gp .turn[data-tone="ask"] .btn[data-variant="primary"], .gp .turn[data-tone="end"] .btn[data-variant="primary"] { background:var(--inverse); color:var(--ink); }
+.gp .turn .btn:disabled { cursor:not-allowed; }
+.turn[data-tone="alert"] .turn-title { color:var(--danger); }
+
+.strip { display:grid; grid-template-columns:minmax(0,1fr); grid-auto-flow:column; align-items:center; gap:12px; min-width:0; }
+.who { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; column-gap:10px; min-width:0; }
+.who strong { overflow:hidden; font-size:var(--text-md); line-height:1.25; text-overflow:ellipsis; white-space:nowrap; }
+.who small { grid-column:1 / -1; overflow:hidden; color:var(--muted); font-size:var(--text-sm); line-height:1.25; text-overflow:ellipsis; white-space:nowrap; }
+.who small[data-link]::before { content:""; display:inline-block; width:8px; height:8px; margin-right:6px; border-radius:50%; background:var(--ok); }
+.who small[data-link="lost"]::before { border-radius:0; background:var(--danger); }
+.who .on-air { margin-left:8px; }
+
+/* Two actions a turn. The marks sit beside the name of whoever is on move, so
+   one thing answers whose turn it is and how much of it is left. */
+.pips { display:inline-flex; gap:5px; }
+.pip { box-sizing:border-box; width:18px; height:18px; border:2px solid var(--edge); border-radius:var(--radius-control); }
+.pip[data-pip="left"] { border-color:var(--accent); background:var(--accent); }
+.pip[data-pip="lost"] { border-color:var(--ink); background:linear-gradient(to top right, transparent 44%, var(--ink) 44% 56%, transparent 56%); }
+
+.clock-face { min-width:4.2ch; padding:4px 8px; border-radius:var(--radius-control); font:640 var(--text-lg)/1.2 var(--font-mono); font-variant-numeric:tabular-nums; text-align:right; }
+.clock-face[data-on] { background:var(--sunk); }
+.clock-face[data-low] { background:var(--danger); color:var(--inverse); }
+
+.gt .bank { display:flex; gap:6px; min-height:0; }
+.gt .bank-piece, .gt .bank-slot { position:relative; box-sizing:border-box; display:grid; place-items:center; width:var(--tile); height:var(--tile); min-width:0; min-height:0; padding:0; border-radius:var(--radius-control); }
+.gt .bank-piece:disabled { opacity:1; cursor:default; }
+.gt .bank-piece.drag-source .piece { opacity:.25; }
+/* A piece that just joined wears the board's last-move tint, never the ring that means "in your hand". */
+.gt .bank-piece.joined { background:color-mix(in srgb, var(--accent) 34%, var(--board-light)); }
+.gt .board .square.drag-source .piece { opacity:.25; }
+.gt[data-dead] .board .piece, .gt[data-dead] .bank .piece { opacity:.55; }
+.gt[data-dead] .board { filter:saturate(.35); }
+.gt .board .square.is-cursor { outline:3px solid var(--focus); outline-offset:-3px; }
+.gt .analysis-bar { right:calc(100% + 5px); left:auto; }
+
+/* The live region is read out. With a table on screen, the turn line shows it. */
+.gm:has(> .gt:not([hidden])) .announcement { position:absolute; width:1px; height:1px; margin:0; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+/* ---- A rail beside it, or a dock below it --------------------------------- */
+.rail { display:flex; flex-direction:column; gap:20px; min-width:0; }
+.rail h1 { font-size:var(--text-lg); font-weight:640; line-height:1.2; letter-spacing:-.01em; }
+.rail h2 { font-size:var(--text-md); font-weight:640; letter-spacing:0; }
+.rail .quiet { color:var(--muted); font-size:var(--text-sm); }
+.rail .row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.rail .row.between { justify-content:space-between; }
+.dock, .sheet-close, .glance { display:none; }
+.transport { display:flex; gap:6px; }
+.gp .transport .btn { min-width:44px; padding:0; }
+.gp .rail .select { width:auto; min-height:44px; border-color:var(--edge); font-size:var(--text-sm); }
+
+.tools summary { display:flex; align-items:center; min-height:44px; font-size:var(--text-sm); font-weight:640; cursor:pointer; }
+.tools summary::after { content:"+" / ""; margin-left:8px; color:var(--muted); }
+.tools[open] summary::after { content:"\2212" / ""; }
+.tools label { display:flex; align-items:center; gap:8px; min-height:44px; font-size:var(--text-sm); }
+
+.pick { display:flex; flex-wrap:wrap; gap:8px; min-width:0; margin:0; padding:0; border:0; }
+.pick legend { margin-bottom:8px; padding:0; font-size:var(--text-md); font-weight:640; }
+.pick label { position:relative; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 14px; border:1px solid var(--edge); border-radius:var(--radius-control); background:var(--surface); font-size:var(--text-sm); cursor:pointer; }
+.pick input { position:absolute; inset:0; margin:0; opacity:0; cursor:pointer; }
+.pick label:has(:checked) { border-color:var(--accent); outline:1px solid var(--accent); font-weight:640; }
+.pick label:has(:checked)::before { content:"\2713" / ""; color:var(--accent-text); }
+.pick label:has(:focus-visible) { outline:3px solid var(--focus); outline-offset:2px; }
+
+.log { display:flex; flex:1 1 0; flex-direction:column; gap:8px; min-height:120px; }
+.moves-list { flex:1 1 0; min-height:0; overflow:auto; padding:0; border-top:1px solid var(--line); list-style:none; }
+.moves-list li { display:grid; grid-template-columns:2.4rem 1fr 1fr; align-items:center; min-height:36px; border-bottom:1px solid var(--hairline); font:400 var(--text-sm)/1.4 var(--font-mono); }
+.moves-list li > span:first-child { color:var(--muted); }
+.move-cell { min-width:0; padding:3px 6px; border:0; border-radius:var(--radius-control); background:none; color:inherit; font:inherit; cursor:pointer; }
+.move-cell:hover { background:var(--sunk); }
+.move-cell[aria-current] { background:var(--sunk); outline:1px solid var(--edge); font-weight:640; }
+
+.talk { display:flex; flex:1 1 0; flex-direction:column; gap:8px; min-height:190px; padding-top:16px; border-top:1px solid var(--line); }
+.talk p:empty { display:none; }
+.talk-log { display:flex; flex:1 1 0; flex-direction:column; gap:6px; min-height:0; overflow-y:auto; }
+.talk-log p:first-child { margin-top:auto; }
+.talk-log p { overflow-wrap:anywhere; font-size:var(--text-sm); }
+.chat-message { display:flex; align-items:baseline; gap:8px; max-width:85%; }
+.chat-own { flex-direction:row-reverse; align-self:flex-end; }
+.chat-bubble { padding:6px 10px; border-radius:var(--radius-control); background:var(--sunk); }
+.chat-own .chat-bubble { background:var(--surface); outline:1px solid var(--line); }
+.chat-meta, .chat-event, .chat-separator { color:var(--muted); font-size:var(--text-xs); }
+.chat-meta { flex:none; }
+.chat-event, .chat-separator { align-self:center; text-align:center; }
+.quick { display:flex; gap:2px; overflow-x:auto; margin:0 -10px; }
+.gp .quick .btn { flex:none; padding-inline:10px; }
+.talk form { display:flex; gap:8px; }
+.gp .talk .input { flex:1; min-width:0; min-height:44px; border-color:var(--edge); font-size:var(--text-md); }
+.cams { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.cams video { width:100%; aspect-ratio:16/10; border-radius:var(--radius-control); background:var(--board-dark); object-fit:cover; }
+
+/* ---- Three shapes --------------------------------------------------------- */
+/* Wide: table left, on the logo's edge. The rail fills the rest, as tall as the table. */
+@media (min-width:900px) and (min-height:521px) {
+  .gm { --dock:0px; grid-template-columns:auto minmax(0,1fr); column-gap:clamp(28px, 4vw, 56px); }
+  .rail { height:calc(var(--turn) + 2*var(--strip) + var(--w) + 3*var(--gap)); overflow-y:auto; }
+}
+@media (min-width:900px) and (max-height:800px) { .gm { --turn:56px; --strip:56px; --tile:48px; } .rail { gap:14px; } }
+
+/* Tall: phone and upright tablet. The rail becomes a sheet behind the dock. */
+@media (max-width:899px) and (min-height:521px) {
+  .gm { justify-items:center; }
+  .dock { display:flex; gap:8px; align-items:center; width:var(--w); height:var(--dock); }
+  .dock .btn { flex:1 1 0; min-width:0; overflow:hidden; padding-inline:8px; text-overflow:ellipsis; white-space:nowrap; }
+  #dock-talk { flex-grow:1.6; }
+  .rail { display:none; }
+  /* A puzzle's rail has nothing to hide: it follows the table. */
+  .rail[data-flow] { display:flex; width:var(--w); padding:24px 0 48px; }
+  .rail .puzzle-do { display:none; }
+  /* As tall as what is under the board, so the board stays in sight above it. */
+  .gp[data-sheet] .rail { position:fixed; z-index:5; right:0; bottom:0; left:0; display:flex; box-sizing:border-box; overflow:auto; gap:12px; height:max(16rem, 100svh - var(--head) - 187px - min(37rem, 100vw - 2*var(--gutter))); max-height:75svh; padding:12px var(--gutter); border-radius:var(--radius-dialog) var(--radius-dialog) 0 0; background:var(--surface); box-shadow:var(--shadow-dialog); }
+  .gp[data-sheet] .sheet-close { display:inline-flex; position:absolute; top:12px; right:var(--gutter); }
+  .gp[data-sheet] .log { flex:1 0 132px; }
+}
+@media (max-width:699px) {
+  .gp { --head:52px; --gutter:16px; }
+  .gm { --turn:56px; --strip:52px; --tile:46px; --gap:5px; --dock:60px; }
+  .turn-title { font-size:var(--text-md); }
+  .turn-more { font-size:var(--text-xs); }
+  .strip { gap:8px; }
+  .who strong { font-size:var(--text-sm); }
+  .who small { font-size:var(--text-xs); }
+  .pip { width:16px; height:16px; }
+  .clock-face { padding:4px 6px; font-size:var(--text-md); }
+  .turn[data-tone="ask"], .turn[data-tone="end"] { padding:0 6px 0 12px; }
+  .turn-do { gap:6px; }
+  .gp .turn .btn { padding-inline:12px; }
+  /* A match gives its header to the match: the way out is the logo. */
+  .gp:has(.gh-room) .gh .site-nav { display:none; }
+  .gp:has(.gh-room) .gh { gap:8px; }
+  .gp .gh .btn { padding:0 7px; }
+  /* Every other page keeps its links, in a row of their own. */
+  .gp:not(:has(.gh-room)) { --head:96px; }
+  .gp:not(:has(.gh-room)) .gh { flex-wrap:wrap; align-content:center; gap:0 8px; }
+  .gp:not(:has(.gh-room)) .gh .site-nav { order:3; flex:1 0 100%; justify-content:space-between; overflow-x:auto; }
+  .gp:not(:has(.gh-room)) .gh .site-nav a { padding:0 5px; font-size:var(--text-xs); }
+}
+@media (max-width:759px) { .gp:has(.gh-room) .brand-word { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); } }
+@media (max-width:430px) { .turn[data-tone="ask"]:has(.btn + .btn) .turn-more { display:none; } }
+@media (max-width:374px) {
+  .gm { --turn:52px; --strip:50px; --tile:44px; --dock:54px; }
+  .gp .turn .btn { padding-inline:10px; }
+  .gp .gh .btn { padding:0 5px; }
+  .gp:not(:has(.gh-room)) .gh .site-nav a { padding:0 3px; }
+}
+@media (min-width:700px) and (max-width:899px) { .gp .gh { gap:8px; } .gp .gh .site-nav a, .gp .gh .btn { padding:0 6px; font-size:var(--text-xs); } }
+
+/* A tall phone has room to spare: the last turns go there, so the dock lands under the thumb. */
+@media (max-width:899px) and (min-height:800px) and (min-aspect-ratio:1/3) and (max-aspect-ratio:5/8) {
+  .glance { display:block; width:var(--w); height:calc(100svh - var(--around) - var(--w) - 16px); margin-top:8px; overflow:hidden; }
+  .glance .moves-list { height:100%; overflow:hidden; border-bottom:1px solid var(--line); }
+}
+
+/* Wide and short: a phone on its side. The reserves stand either side of the board. */
+@media (max-height:520px) and (min-width:560px) {
+  .gp { --head:44px; --gutter:16px; }
+  .gm { --gap:8px; --tile:54px; --around:calc(var(--head) + 12px); --w:min(100svh - var(--around), 50vw); grid-template:auto minmax(0,1fr) auto / 92px var(--w) 92px minmax(0,1fr); column-gap:10px; }
+  .gt { display:contents; }
+  .gt > * { grid-row:1 / span 3; }
+  .strip { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:8px; }
+  .strip.opp { grid-column:1; }
+  .gt .board-frame { grid-column:2; }
+  .strip.you { grid-column:3; justify-content:flex-end; }
+  .who { grid-template-columns:minmax(0,1fr); row-gap:4px; justify-items:center; text-align:center; }
+  .who strong { order:-1; font-size:var(--text-sm); }
+  .who small { font-size:var(--text-xs); }
+  .gt .bank { flex-direction:column; align-items:center; }
+  .clock-face { text-align:center; font-size:var(--text-md); }
+  .gt > .turn { grid-column:4; grid-row:1; align-self:start; flex-direction:column; align-items:stretch; justify-content:center; min-height:64px; overflow:visible; }
+  .turn[data-tone="ask"], .turn[data-tone="end"] { padding:12px; }
+  .turn-do .btn { flex:1; }
+  .turn-title { font-size:var(--text-md); }
+  .dock { display:flex; flex-wrap:wrap; gap:8px; grid-column:4; grid-row:3; align-self:end; }
+  .dock .btn { flex:1 1 40%; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .rail { display:none; }
+  .rail[data-flow] { display:flex; grid-column:1 / -1; padding:24px 0; }
+  .rail .puzzle-do { display:none; }
+  .gp[data-sheet] .rail { position:fixed; z-index:5; top:0; right:0; bottom:0; display:flex; box-sizing:border-box; width:calc(100vw - var(--w) - 236px); overflow:auto; gap:10px; padding:8px var(--gutter); background:var(--surface); box-shadow:var(--shadow-dialog); }
+  .gp[data-sheet] .sheet-close { display:inline-flex; flex:none; align-self:flex-end; }
+  .gp[data-sheet] .log { flex:1 0 140px; }
+  .gp .gh .site-nav a, .gp .gh .btn { padding:0 6px; }
+}
+@media (max-width:899px), (max-height:520px) {
+  /* The button that opened the sheet has already named it. */
+  .gp[data-sheet] .rail h2, .gp[data-sheet="talk"] .log, .gp[data-sheet="talk"] .rail-do, .gp[data-sheet="talk"] .tools, .gp[data-sheet="moves"] .talk { display:none; }
+  .gp[data-sheet] .talk { min-height:0; padding-top:0; border-top:0; }
+  .gp[data-sheet] .moves-list li { min-height:44px; }
+  .move-cell { min-width:44px; min-height:44px; }
+}
+/* Sound: in the header where there is room, in the More sheet where there is not. */
+.gp .sound-here { display:none; }
+@media (max-width:959px), (max-height:520px) { .gp .gh .sound-open { display:none; } .gp .sound-here { display:inline-flex; } }

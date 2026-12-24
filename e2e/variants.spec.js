@@ -57,7 +57,7 @@ test('captured duplicate pieces remain visible and usable in the reserve',async(
   const rook=page.locator('#white-reserve [data-piece="rook"]');
   await expect(rook).toHaveCount(1);
   await expect(rook).toHaveAccessibleName('white rook in reserve, 2 copies');
-  await expect(rook.locator('.bank-count')).toHaveText('×2');
+  await expect(rook.locator('.bank-count')).toHaveText('2');
   await rook.click();await expect(page.locator('#watch-status')).toHaveText('rook');
 });
 

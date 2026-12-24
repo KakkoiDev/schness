@@ -28,27 +28,25 @@
   <link rel="stylesheet" href="./vendor/basecoat/basecoat-nova.cdn.min.css">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./ui.css">
+  <link rel="stylesheet" href="./table.css">
 </head>
-<body>
-  <main class="game game-page">
-    <header>
+<body class="gp">
+  <main>
+    <header class="gh">
       <a class="brand" href="./" aria-label="Schness home"><svg class="brand-glyph" viewBox="-24 0 148 148" aria-hidden="true" focusable="false"><path fill="var(--ink)" d="M8 52H48V100H96V140a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V60a8 8 0 0 1 8-8Z"/><rect fill="var(--accent)" x="52" y="0" width="48" height="48" rx="6"/></svg><span class="brand-word">Schness</span></a>
+      <span id="room-name" class="gh-room"></span>
       <nav class="site-nav" aria-label="Schness"><a href="./index.html#online" data-online-link>Play online</a><a href="./watch.html">Bot arena</a><a href="./variants.html">Variants</a><a href="./puzzles.html">Puzzles</a><a href="./library.html">Library</a></nav>
       <div class="header-actions">
-        <button class="text-button rules-button btn" type="button" data-open-rules data-variant="ghost">Rules</button>
-        <button class="text-button theme-button btn" type="button" data-theme-toggle aria-label="Switch to dark mode" data-variant="ghost">Dark</button>
-        <button class="text-button btn" type="button" data-open-sound data-variant="ghost">Sound</button>
+        <button class="btn" type="button" data-open-rules data-variant="ghost">Rules</button>
+        <button class="btn" type="button" data-theme-toggle aria-label="Switch to dark mode" data-variant="ghost">Dark</button>
+        <button class="btn sound-open" type="button" data-open-sound data-variant="ghost">Sound</button>
         <span class="header-rule" aria-hidden="true"></span>
       </div>
     </header>
 
-    <section id="match">
+    <section id="match" class="gm">
       <h1 class="visually-hidden">Your match</h1>
-      <div class="match-actions">
-        <a id="back-to-menu" class="text-button" href="./">← Home</a>
-        <a id="match-variant" class="text-button" href="#match-rules" data-variant-rules hidden><span data-variant-name></span></a>
-        <div class="match-action-buttons"><button id="swap-side" class="text-button btn" type="button" hidden data-variant="ghost">Play Black</button><button id="reset" class="reset btn" type="button" data-variant="secondary">New game</button></div>
-      </div>
+      <p id="announcement" class="announcement" role="status" aria-live="polite" aria-atomic="true"></p>
       <section id="network-card" class="network-card" hidden>
         <div id="card-waiting" class="card-state" hidden>
           <p class="eyebrow"><span class="state-dot is-live" aria-hidden="true"></span>Waiting for opponent</p>
@@ -79,23 +77,6 @@
             <button id="cancel-search" class="card-link btn" type="button" data-variant="ghost">Cancel</button>
           </div>
         </div>
-        <div id="card-joined" class="card-state" hidden>
-          <p class="eyebrow"><span class="state-dot is-ok" aria-hidden="true"></span>Connected</p>
-          <h2 id="joined-headline">Black has joined — your move.</h2>
-          <p class="card-body">Peer-to-peer. Nothing about this match passes through a server.</p>
-        </div>
-        <div id="card-reconnect" class="card-state" hidden>
-          <p class="eyebrow"><span class="state-dot is-warn" aria-hidden="true"></span>Reconnecting</p>
-          <h2>Opponent lost connection</h2>
-          <p class="card-body">The board is saved. If they do not come back before the clock runs out, the match is yours.</p>
-          <p class="countdown"><strong id="reconnect-left">1:00</strong><span>until forfeit</span></p>
-          <div class="progress"><i id="reconnect-bar"></i></div>
-          <div class="card-actions">
-            <button id="keep-waiting" class="card-secondary btn" type="button" data-variant="secondary">Keep waiting</button>
-            <button id="claim-win" class="card-primary btn" type="button" disabled data-variant="primary">Claim the win</button>
-          </div>
-          <p id="claim-note" class="card-note">Claiming unlocks at 0:00.</p>
-        </div>
         <div id="card-expired" class="card-state" hidden>
           <p class="eyebrow"><span class="state-dot is-danger" aria-hidden="true"></span>Link expired</p>
           <h2>This game is no longer open</h2>
@@ -107,110 +88,71 @@
           <a class="card-escape" href="./">Back to the lobby</a>
         </div>
       </section>
-      <p id="announcement" class="announcement" role="status" aria-live="polite" aria-atomic="true"></p>
-      <div class="play-area">
-        <section class="player opponent" aria-label="Opponent">
-          <div class="player-identity">
-            <span class="player-dot" aria-hidden="true"></span>
-            <span class="player-lines">
-              <span class="eyebrow">Opponent</span>
-              <strong id="opponent-name">Bot · Black</strong>
-            </span>
+      <div id="table" class="gt">
+        <section id="turn-card" class="turn" aria-live="polite" aria-label="Turn">
+          <div class="turn-words">
+            <p id="turn-title" class="turn-title"></p>
+            <p id="turn-detail" class="turn-more"></p>
           </div>
-          <div class="reserve">
-            <span id="opponent-bank-label" class="reserve-label">Black reserve · 3</span>
-            <div id="opponent-bank" class="bank" aria-labelledby="opponent-bank-label"></div>
-          </div>
-          <p id="opponent-clock" class="clock" hidden></p>
+          <div id="turn-actions" class="turn-do" hidden></div>
         </section>
-        <p id="connection-strip" class="connection-strip" hidden>
-          <span class="conn-dot" aria-hidden="true"></span>
-          <span id="connection-label"></span>
-          <span id="connection-note"></span>
-        </p>
+        <section class="strip opp" aria-label="Opponent">
+          <div class="who">
+            <strong id="opponent-name">Bot</strong>
+            <span id="opponent-pips" class="pips"></span>
+            <small id="opponent-status"></small>
+          </div>
+          <p id="opponent-clock" class="clock-face" hidden></p>
+          <div id="opponent-bank" class="bank" role="group" aria-label="Black reserve"></div>
+        </section>
         <div class="board-frame">
           <div id="training-bar" class="analysis-bar" role="meter" aria-label="Estimated White advantage" aria-valuemin="-100" aria-valuemax="100" hidden><span class="analysis-side analysis-side-black" aria-hidden="true">B</span><div class="analysis-track"><div id="training-fill" class="analysis-fill"></div><span class="analysis-midline" aria-hidden="true"></span></div><span class="analysis-side analysis-side-white" aria-hidden="true">W</span></div>
           <div id="board" class="board" role="grid" aria-label="Schness board" tabindex="0"
                aria-describedby="board-help"></div>
-          <div id="result-overlay" class="result-overlay" hidden>
-            <section class="result-card" role="group" tabindex="-1" aria-labelledby="result-headline" aria-describedby="result-detail">
-              <p id="result-eyebrow" class="eyebrow"></p>
-              <h2 id="result-headline"></h2>
-              <p id="result-detail" class="result-detail"></p>
-              <div class="card-actions">
-                <button id="result-primary" class="card-primary btn" type="button" data-variant="primary"></button>
-                <button id="result-secondary" class="card-secondary btn" type="button" data-variant="secondary"></button>
-              </div>
-              <button id="result-home" class="card-link btn" type="button" data-variant="ghost">Back home</button>
-            </section>
-          </div>
         </div>
-        <details id="training-panel" class="analysis-panel" hidden>
-          <summary>Training</summary>
-          <label><input id="training-mate" type="checkbox"> Forced-mate hints (1–4 moves)</label>
-          <label><input id="training-advantage" type="checkbox"> White / Black advantage</label>
-          <p id="training-score" class="analysis-score" aria-live="polite" hidden></p>
-          <p id="training-warning" role="status" aria-live="polite" hidden></p>
-        </details>
+        <section class="strip you" aria-label="You">
+          <div class="who">
+            <strong id="human-name">You</strong>
+            <span id="human-pips" class="pips"></span>
+            <small><span id="human-status">White</span><span id="on-air" class="on-air" role="status" hidden></span></small>
+          </div>
+          <p id="human-clock" class="clock-face" hidden></p>
+          <div id="human-bank" class="bank" role="group" aria-label="White reserve"></div>
+        </section>
         <p id="board-help" class="visually-hidden">
           Arrow keys move the cursor, Enter picks up or plays, Escape puts the piece back down,
           1 to 3 pick a reserve piece, a square name jumps there, and question mark lists the shortcuts.
         </p>
-        <section id="turn-card" class="turn-card" aria-live="polite">
-          <p class="turn-headline"><span class="turn-dot" aria-hidden="true"></span><strong id="turn-title">Your turn</strong></p>
-          <p id="turn-detail" class="turn-detail"></p>
-          <button id="deselect" class="turn-action btn" type="button" hidden data-variant="ghost">Deselect</button>
-        </section>
-        <section id="review-card" class="turn-card review-card" hidden>
-          <p class="turn-headline"><span class="turn-dot" aria-hidden="true"></span><strong id="review-title">Reviewing</strong></p>
-          <p class="turn-detail">A reviewed board is not the live one. Nothing you do here counts.</p>
-          <button id="review-live" class="turn-action btn" type="button" data-variant="ghost">Back to live</button>
-        </section>
-        <section class="player you" aria-label="You">
-          <div class="player-identity">
-            <span class="player-dot" aria-hidden="true"></span>
-            <span class="player-lines">
-              <span class="eyebrow">You</span>
-              <strong id="human-name">White</strong>
-            </span>
-          </div>
-          <div class="reserve">
-            <span id="human-bank-label" class="reserve-label">Your reserve · tap to deploy</span>
-            <div id="human-bank" class="bank" aria-labelledby="human-bank-label"></div>
-          </div>
-          <p id="human-clock" class="clock" hidden></p>
-        </section>
       </div>
-      <aside id="match-rail" class="match-rail">
-        <details id="match-rules" class="analysis-panel match-rules" data-variant-rules open hidden><summary data-variant-name></summary><p data-variant-text></p></details>
-        <section class="moves">
-          <div class="moves-header">
-            <strong id="moves-title">Moves</strong>
-            <span class="moves-hint">↑ / ↓ to review</span>
-            <div class="stepper" role="group" aria-label="Review moves">
-              <button id="move-first" class="step btn" type="button" aria-label="Back to the first move" data-variant="secondary">⏮</button>
-              <button id="move-back" class="step btn" type="button" aria-label="Step back one move" data-variant="secondary">◀</button>
-              <button id="move-forward" class="step btn" type="button" aria-label="Step forward one move" data-variant="secondary">▶</button>
+      <div id="glance" class="glance" aria-hidden="true"><ol id="recent-moves" class="moves-list"></ol></div>
+      <div id="dock" class="dock">
+        <button id="dock-undo" class="btn" type="button" data-variant="secondary">Undo</button>
+        <button id="dock-talk" class="btn" type="button" data-variant="secondary" hidden></button>
+        <button id="dock-review" class="btn" type="button" data-variant="secondary" hidden>Review</button>
+        <button id="dock-more" class="btn" type="button" data-variant="secondary">More</button>
+      </div>
+      <aside id="match-rail" class="rail" aria-label="Moves and options">
+        <button id="sheet-close" class="btn sheet-close" type="button" data-variant="ghost">Close</button>
+        <section class="log">
+          <div class="row between">
+            <h2 id="moves-title">Moves</h2>
+            <div class="transport" role="group" aria-label="Review moves">
+              <button id="move-first" class="btn" type="button" aria-label="Back to the first move" data-variant="icon">⏮</button>
+              <button id="move-back" class="btn" type="button" aria-label="Step back one move" data-variant="icon">◀</button>
+              <button id="move-forward" class="btn" type="button" aria-label="Step forward one move" data-variant="icon">▶</button>
+              <button id="move-last" class="btn" type="button" aria-label="Forward to the last move" data-variant="icon">⏭</button>
             </div>
           </div>
-          <div class="moves-table" role="table" aria-labelledby="moves-title">
-            <div class="moves-row moves-head" role="row">
-              <span role="columnheader">#</span><span role="columnheader">White</span><span role="columnheader">Black</span>
-            </div>
-            <div id="moves-body" role="rowgroup"></div>
-          </div>
-          <p id="last-move" class="last-move">
-            <span class="last-move-dot" aria-hidden="true"></span>
-            <span id="last-move-text">No moves yet</span>
-            <button id="moves-toggle" class="moves-link btn" type="button" aria-expanded="false" data-variant="ghost">Moves</button>
-          </p>
-          <div class="moves-footer">
-            <span class="moves-legend">@ marks a deployment from reserve</span>
-            <button id="copy-game" class="moves-link btn" type="button" data-variant="ghost">Copy game</button>
-          </div>
+          <ol id="moves-body" class="moves-list" aria-labelledby="moves-title"></ol>
         </section>
-        <label class="bot-level" hidden>Bot level
-          <select id="bot-level" class="select">
+        <div class="row rail-do">
+          <button id="undo" class="btn" type="button" data-variant="secondary">Undo</button>
+          <button id="offer-draw" class="btn" type="button" data-variant="secondary" hidden>Offer draw</button>
+          <button id="resign" class="btn" type="button" data-variant="secondary">Resign</button>
+          <button id="review" class="btn" type="button" data-variant="secondary" hidden>Review</button>
+          <button id="copy-game" class="btn" type="button" data-variant="secondary">Copy moves</button>
+          <button id="swap-side" class="btn" type="button" data-variant="secondary" hidden>Play Black</button>
+          <select id="bot-level" class="select" aria-label="Bot level">
             <option value="level 1">Level 1</option>
             <option value="level 2">Level 2</option>
             <option value="level 3">Level 3</option>
@@ -223,56 +165,48 @@
             <option value="level 10">Level 10</option>
             <option value="deep">Deep</option>
           </select>
-        </label>
-        <div class="rail-actions">
-          <button id="undo" class="rail-button btn" type="button" data-variant="secondary">Undo</button>
-          <button id="resign" class="rail-button btn" type="button" data-variant="secondary">Resign</button>
+          <button class="btn sound-here" type="button" data-open-sound data-variant="secondary">Sound</button>
         </div>
-      </aside>
-      <section id="match-chat" class="match-chat" aria-labelledby="chat-title" hidden>
-        <div class="chat-heading">
-          <div>
-            <h2 id="chat-title">At the table</h2>
-            <small id="chat-note">Peer-to-peer · not recorded · not stored</small>
-            <small id="chat-summary" class="chat-summary"></small>
+        <details id="match-rules" class="tools" data-variant-rules><summary data-variant-name></summary><p class="quiet" data-variant-text></p></details>
+        <details id="training-panel" class="tools" hidden>
+          <summary>Training tools</summary>
+          <label><input id="training-mate" type="checkbox"> Forced-mate hints (1–4 moves)</label>
+          <label><input id="training-advantage" type="checkbox"> White / Black advantage</label>
+          <p id="training-score" class="analysis-score" aria-live="polite" hidden></p>
+          <p id="training-warning" role="status" aria-live="polite" hidden></p>
+        </details>
+        <section id="match-chat" class="talk" aria-labelledby="chat-title" hidden>
+          <div class="row between">
+            <h2 id="chat-title">Talk</h2>
+            <!-- Off until pressed, both of them. A match never opens with a live
+                 microphone, and the reason is said before the browser prompt. -->
+            <div class="row" role="group" aria-label="Call controls">
+              <button id="voice-toggle" class="btn" type="button" aria-pressed="false" data-variant="secondary">Microphone</button>
+              <button id="video-toggle" class="btn" type="button" aria-pressed="false" data-variant="secondary">Camera</button>
+              <button id="hear-opponent" class="btn" type="button" hidden data-variant="secondary">Hear audio</button>
+            </div>
           </div>
-          <span id="on-air" class="on-air" role="status" hidden></span>
-          <button id="chat-toggle" class="chat-toggle btn" type="button" aria-expanded="true" data-variant="secondary">Hide chat</button>
-        </div>
-        <div id="chat-body">
-          <!--
-            Off until pressed, both of them. A match never opens with a live
-            microphone, and the reason is said before the browser prompt.
-          -->
-          <div class="media-actions" aria-label="Call controls">
-            <button id="voice-toggle" class="media-toggle btn" type="button" aria-pressed="false" data-variant="secondary">Audio off</button>
-            <button id="video-toggle" class="media-toggle btn" type="button" aria-pressed="false" data-variant="secondary">Video off</button>
-            <button id="hear-opponent" class="media-toggle btn" type="button" hidden data-variant="secondary">Hear audio</button>
-          </div>
-          <p id="voice-status" class="voice-status" aria-live="polite"></p>
-          <div id="video-stage" class="video-stage" hidden>
+          <p class="quiet"><span id="chat-note">Peer-to-peer</span> · <span>not recorded · not stored</span></p>
+          <p id="voice-status" class="quiet" aria-live="polite"></p>
+          <div id="video-stage" class="cams" hidden>
             <video id="peer-video" autoplay playsinline></video>
             <video id="local-video" autoplay muted playsinline></video>
           </div>
-          <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-relevant="additions">
-            <p class="chat-empty">No messages yet.</p>
+          <div id="chat-log" class="talk-log" role="log" aria-label="Talk" tabindex="0" aria-live="polite" aria-relevant="additions"></div>
+          <div id="quick-chat" class="quick" role="group" aria-label="Quick messages">
+            <button type="button" data-quick-message="Good luck" class="btn" data-variant="ghost">Good luck</button>
+            <button type="button" data-quick-message="Nice move" class="btn" data-variant="ghost">Nice move</button>
+            <button type="button" data-quick-message="Oops" class="btn" data-variant="ghost">Oops</button>
+            <button type="button" data-quick-message="Good game" class="btn" data-variant="ghost">Good game</button>
           </div>
-          <div id="quick-chat" class="quick-chat" aria-label="Quick messages">
-            <button type="button" data-quick-message="Good luck" class="btn" data-variant="secondary">Good luck</button>
-            <button type="button" data-quick-message="Nice move" class="btn" data-variant="secondary">Nice move</button>
-            <button type="button" data-quick-message="Oops" class="btn" data-variant="secondary">Oops</button>
-            <button type="button" data-quick-message="Good game" class="btn" data-variant="secondary">Good game</button>
-            <button type="button" data-quick-message="Rematch?" class="btn" data-variant="secondary">Rematch?</button>
-            <button id="offer-draw" type="button" data-quick-action="draw" class="btn" data-variant="secondary">Offer draw</button>
-          </div>
-          <form id="chat-form" class="chat-form">
-            <label class="visually-hidden" for="chat-message">Message your opponent</label>
-            <input id="chat-message" maxlength="280" autocomplete="off" placeholder="Message your opponent…" class="input">
+          <form id="chat-form">
+            <label class="visually-hidden" for="chat-message">Say something</label>
+            <input id="chat-message" maxlength="280" autocomplete="off" placeholder="Say something" class="input">
             <button type="submit" class="btn" data-variant="secondary">Send</button>
           </form>
           <audio id="peer-audio" autoplay playsinline></audio>
-        </div>
-      </section>
+        </section>
+      </aside>
     </section>
   </main>
 

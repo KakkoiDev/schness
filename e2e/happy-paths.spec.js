@@ -140,8 +140,9 @@ test('bot game supports White and Black with the same board and reserves', async
   await expect(page.locator('#human-bank > *')).toHaveCount(3);
   await expect(page.locator('#opponent-bank > *')).toHaveCount(3);
   await expect(board.locator('.square.placement')).toHaveCount(4);
-  await page.getByRole('button', { name: 'Play Black' }).click();
-  await expect(page.locator('#human-name')).toHaveText('Black');
+  if (!await page.locator('#swap-side').isVisible()) await page.locator('#dock-more').click();
+  await page.locator('#swap-side').click();
+  await expect(page.locator('#human-status')).toHaveText('Black');
   await expect(board).toHaveAttribute('data-orientation', 'black');
   await expect(board.locator('.piece-white')).toHaveCount(1, { timeout: 10_000 });
   await expect(board.locator('.square.placement')).toHaveCount(4);
@@ -149,6 +150,7 @@ test('bot game supports White and Black with the same board and reserves', async
 
 test('bot training toggles mate search and the estimated advantage independently', async ({ page }) => {
   await page.goto(`/game.html?game=${GAME_ID}&mode=bot`);
+  if (!await page.locator('#training-panel').isVisible()) await page.locator('#dock-more').click();
   await expect(page.locator('#training-panel')).toBeVisible();
   // Folded, like the arena's: it is opt-in help, not a permanent block above
   // the board on a screen where rows are the scarce thing.
@@ -337,14 +339,24 @@ test('puzzle mix, hidden depth, solution and next puzzle stay playable on mobile
   await page.goto('/puzzles.html');
   const board = page.locator('#puzzle-board[data-schness-board="true"]');
   await expect(board).toBeVisible({ timeout: 15_000 });
-  await page.getByLabel('Mate 3').uncheck();
-  await expect(page.getByLabel('Mate 4')).toBeHidden();
-  await page.getByLabel('Hide mate depth').check();
-  await expect(page.locator('#puzzle-prompt')).toContainText('find the fastest mate');
-  await page.getByRole('button', { name: 'Solution' }).click();
-  await expect(page.locator('#puzzle-feedback')).toHaveAttribute('data-state', 'revealed', { timeout: 10_000 });
-  await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page.locator('#puzzle-feedback')).toHaveAttribute('data-state', 'ready');
+  await expect(page.locator('#puzzle-name')).toHaveText(/^Puzzle \d+$/, { timeout: 15_000 });
+  await expect(page.locator('#puzzle-count')).toHaveText('754 in this set');
+  await page.getByRole('checkbox', { name: '3 actions', includeHidden: true }).uncheck();
+  await expect(page.locator('#puzzle-count')).toHaveText('619 in this set');
+  await expect(page.getByRole('checkbox', { name: '4 actions', includeHidden: true })).toBeHidden();
+  // One must stay: with nothing chosen there is no puzzle to show.
+  await page.getByRole('checkbox', { name: '2 actions', includeHidden: true }).uncheck();
+  await page.getByRole('checkbox', { name: '1 action', includeHidden: true }).click();
+  await expect(page.getByRole('checkbox', { name: '1 action', includeHidden: true })).toBeChecked();
+  await expect(page.locator('#puzzle-title')).toHaveText(/ to move\. Mate in 1 action$/);
+  await page.getByLabel('Hide the number').check();
+  await expect(page.locator('#puzzle-title')).toHaveText(/ to move\. Find the mate$/);
+  const press = (name) => page.locator('[data-do]').filter({ hasText: name, visible: true }).click();
+  await press('Answer');
+  await expect(page.locator('#puzzle-title')).toHaveText('That was the answer');
+  await expect(page.locator('#puzzle-detail')).toHaveText('Mate in 1 action.');
+  await press('Next puzzle');
+  await expect(page.locator('#puzzle-title')).toHaveText(/ to move\. Find the mate$/);
 });
 
 test('arena has an explicit White or Black human seat and preserves bot strength', async ({ page }) => {
@@ -438,16 +450,6 @@ test('the waiting card carries the link, a scannable code and a way out', async 
   expect(new Set(heights).size, `card heights ${heights.join(' / ')}`).toBe(1);
 });
 
-test('claiming a forfeit is disabled until the countdown reaches zero', async ({ page }) => {
-  await page.goto(`/game.html?game=${GAME_ID}&mode=bot`);
-  // The rule is already that the opponent gets the countdown. A live button
-  // that silently refuses, and one that lets you claim early, both misstate it.
-  await expect(page.locator('#claim-win')).toBeDisabled();
-  await expect(page.locator('#claim-note')).toHaveText('Claiming unlocks at 0:00.');
-  const drawn = await page.locator('#claim-win').evaluate((element) => getComputedStyle(element).opacity);
-  expect(drawn, 'disabled is drawn, not dimmed').toBe('1');
-});
-
 test('an online match never opens with a live microphone or camera', async ({ page }) => {
   await page.addInitScript(() => {
     globalThis.__mediaRequests = [];
@@ -464,8 +466,8 @@ test('an online match never opens with a live microphone or camera', async ({ pa
     // the button is pressed, and never before.
     expect(await page.evaluate(() => globalThis.__mediaRequests.length), mode).toBe(0);
   }
-  await expect(page.locator('#voice-toggle')).toHaveText('Audio off');
-  await expect(page.locator('#video-toggle')).toHaveText('Video off');
+  await expect(page.locator('#voice-toggle')).toHaveText('Microphone');
+  await expect(page.locator('#video-toggle')).toHaveText('Camera');
   await expect(page.locator('#on-air')).toBeHidden();
 });
 
@@ -560,58 +562,6 @@ test('check and checkmate are in Japanese on the Japanese site', async ({ page }
   const mated = page.locator('#replay-board .square.in-checkmate');
   await expect(mated).toHaveCount(1);
   expect(await mated.evaluate((element) => getComputedStyle(element, '::before').content)).toBe('"詰み"');
-});
-
-test('the puzzle board keeps its width on a phone, and nothing hides behind the action bar', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'mobile', 'A phone-only layout');
-  // A previous pass capped the stage at calc(100svh - 32rem) to clear the fixed
-  // action bar. It bought nothing — the page scrolls at every mobile height —
-  // and cost the board a third of itself: 332px at 390x844, 188px at 390x700,
-  // 128px at 360x640. The board is the page here; it takes the width it has.
-  for (const height of [844, 800, 700, 640]) {
-    await page.setViewportSize({ width: 390, height });
-    await page.goto('/puzzles.html');
-    await expect(page.locator('#puzzle-board .square').first()).toBeVisible({ timeout: 20_000 });
-
-    const available = await page.locator('.puzzle-page .game').evaluate((game) => {
-      const style = getComputedStyle(game);
-      return game.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    });
-    const board = await page.locator('#puzzle-board').evaluate((element) => element.getBoundingClientRect().width);
-    expect(board).toBeGreaterThanOrEqual(available - 1);
-
-    // The action bar and the feedback strip are fixed. Scrolled to the end,
-    // nothing in the flow may sit under either of them.
-    for (const state of ['ready', 'wrong']) {
-      await page.locator('#puzzle-feedback').evaluate((feedback, value) => { feedback.dataset.state = value; }, state);
-      await page.evaluate(() => {
-        const root = document.scrollingElement ?? document.documentElement;
-        root.scrollTop = root.scrollHeight;
-      });
-      await expect.poll(() => page.evaluate(() => {
-        const root = document.scrollingElement ?? document.documentElement;
-        return root.scrollHeight - root.clientHeight - root.scrollTop;
-      })).toBeLessThan(2);
-      const overlap = await page.evaluate(() => {
-        const bar = document.querySelector('.puzzle-actions').getBoundingClientRect();
-        const feedback = document.querySelector('#puzzle-feedback');
-        const floating = getComputedStyle(feedback).position === 'fixed';
-        const ceiling = Math.min(bar.top, floating ? feedback.getBoundingClientRect().top : Infinity);
-        let worst = -Infinity;
-        for (const element of document.querySelectorAll('.puzzle-page .game *')) {
-          const style = getComputedStyle(element);
-          if (style.position === 'fixed' || style.visibility === 'hidden') continue;
-          if (element.closest('.puzzle-actions')) continue;
-          if (floating && element.closest('#puzzle-feedback')) continue;
-          const box = element.getBoundingClientRect();
-          if (!box.width || !box.height) continue;
-          worst = Math.max(worst, box.bottom - ceiling);
-        }
-        return worst;
-      });
-      expect(overlap).toBeLessThan(0);
-    }
-  }
 });
 
 test('every dialog is centred, or a deliberate sheet — measured, not eyeballed', async ({ page }, testInfo) => {

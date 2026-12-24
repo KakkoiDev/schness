@@ -34,7 +34,7 @@ export function renderReserve(element, held, owner, {
     const count = held.filter(heldPiece => heldPiece === piece).length;
     if (count > 1) {
       const badge = document.createElement('span'); badge.className = 'bank-count';
-      badge.textContent = `×${count}`; badge.setAttribute('aria-hidden', 'true'); button.append(badge);
+      badge.textContent = String(count); badge.setAttribute('aria-hidden', 'true'); button.append(badge);
     }
     button.setAttribute('aria-label', count > 1 ? `${owner} ${piece} in reserve, ${count} copies` : `${owner} ${piece} in reserve`);
     button.classList.toggle('selected', interactive && selected === piece);

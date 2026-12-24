@@ -1,11 +1,14 @@
-import { applyAction, BLACK, WHITE, actionKey, getResult } from './rules.js';
-import { recordAction } from './history.js';
+import { actionKey, getResult, opponent } from './rules.js';
 import { actionAt, actionsForSelection, bankSelection, boardSelection } from './interaction.js';
 import { decodeAction, encodeAction } from './library.js';
 import { decodePuzzlePosition, lineThrough } from './puzzle.js';
 import { normalizePuzzleLevels, puzzlePool } from './puzzle-settings.js';
+import { colorName } from './notation.js';
+import { playOn } from './match.js';
 import { createCarry } from './carry.js';
 import { createBoard, renderBoard, renderReserve } from './board-ui.js';
+import { pipMarks, puzzleWords } from './turn-line.js';
+import { moveRows, plainCell, renderPips, setText } from './table-ui.js';
 import { initTheme } from './theme.js';
 import { initI18n } from './i18n.js';
 import { DEFAULT_VARIANT, variantRules } from './variants.js';
@@ -14,28 +17,27 @@ initTheme();
 initI18n();
 const $ = (selector) => document.querySelector(selector);
 const COLLECTIONS = { 'double-time': './data/double-time-puzzles.json', canonical: './data/puzzles.json' };
+const board = $('#puzzle-board');
+const levelInputs = [...document.querySelectorAll('[name="puzzle-level"]')];
 let corpus;
 let queue = [];
 let puzzle;
-let position;
+let game;
 let attacker;
 let selection;
 let chosenLine;
-let lineIndex = 0;
-let history = [];
-let finished = false;
-let replyTimer;
-let nextTimer;
+let state;
+let timer;
 
-document.querySelectorAll('[name="puzzle-level"]').forEach((input) => input.addEventListener('change', changeLevels));
+for (const input of levelInputs) input.addEventListener('change', changeLevels);
 $('#puzzle-variant').addEventListener('change', () => { savePreferences(); load(); });
-$('#puzzle-hide-depth').addEventListener('change', () => { savePreferences(); renderPrompt(); });
+$('#puzzle-hide-depth').addEventListener('change', () => { savePreferences(); render(); });
 $('#puzzle-auto-next').addEventListener('change', savePreferences);
-$('#puzzle-next').addEventListener('click', nextPuzzle);
-$('#puzzle-reveal').addEventListener('click', reveal);
+const commands = { hint, answer, skip: nextPuzzle, next: nextPuzzle, again: () => start(puzzle) };
+for (const button of document.querySelectorAll('[data-do]')) button.addEventListener('click', () => commands[button.dataset.do]());
 const carry = createCarry({
-  board: $('#puzzle-board'),
-  state: () => ({ position, selection, canAct: Boolean(position) && !finished && position.turn === attacker }),
+  board,
+  state: () => ({ position: game?.position, selection, canAct: canAct() }),
   lift: (chosen) => { selection = chosen; render(); },
   drop: (square) => {
     if (square === null) selection = null;
@@ -44,7 +46,11 @@ const carry = createCarry({
   },
 });
 loadPreferences();
+render();
 load();
+
+function isOver() { return state === 'solved' || state === 'shown'; }
+function canAct() { return Boolean(game) && !isOver() && game.position.turn === attacker; }
 
 async function load() {
   try {
@@ -54,189 +60,197 @@ async function load() {
     const loaded = await response.json();
     if (variant !== $('#puzzle-variant').value) return;
     corpus = { ...loaded, variant };
-    for (const input of document.querySelectorAll('[name="puzzle-level"]')) input.closest('label').hidden = !corpus.counts[input.value];
-    resetQueue();
+    renderLevels();
+    queue = shuffle(pool());
+    nextPuzzle();
   } catch (error) {
-    $('#puzzle-prompt').textContent = 'Puzzles are still being generated';
-    feedback('wrong', error.message);
+    $('#puzzle-turn').dataset.tone = 'alert';
+    $('#puzzle-title').textContent = 'Puzzles could not load';
+    $('#puzzle-detail').textContent = 'Reload the page to try again.';
+    console.error(error);
   }
 }
 
-function resetQueue() {
-  if (!corpus) return;
-  const levels = selectedLevels();
-  queue = shuffle(puzzlePool(corpus.puzzles, levels));
-  if (!queue.length) {
-    $('#puzzle-prompt').textContent = 'Choose at least one puzzle type';
-    feedback('wrong', 'At least one mate depth must stay selected.');
-    return;
-  }
-  nextPuzzle();
-}
+function pool() { return puzzlePool(corpus.puzzles, selectedLevels()); }
 
 function nextPuzzle() {
-  clearTimeout(replyTimer);
-  clearTimeout(nextTimer);
-  if (!queue.length) return resetQueue();
-  puzzle = queue.pop();
-  position = decodePuzzlePosition(puzzle.position, variantRules(corpus.variant));
+  if (!queue.length) queue = shuffle(pool());
+  start(queue.pop());
+}
+
+function start(next) {
+  clearTimeout(timer);
+  puzzle = next;
+  const position = decodePuzzlePosition(puzzle.position, variantRules(corpus.variant));
+  game = { position, history: [], timeline: [position] };
   attacker = position.turn;
   selection = null;
   chosenLine = null;
-  lineIndex = 0;
-  history = [];
-  finished = false;
-  buildBoard();
-  renderPrompt();
-  feedback('ready', `${queue.length + 1} puzzles left in this shuffle`);
-  $('#puzzle-sources').replaceChildren(...puzzle.sources.slice(0, 30).map(([game, ply]) => textElement(`Game #${game}, after ply ${ply}`)));
-  render();
-}
-
-function buildBoard() {
-  createBoard($('#puzzle-board'), {
+  state = 'ready';
+  createBoard(board, {
     orientation: attacker, onSquare: chooseSquare,
     onPointerDown: (event, square) => carry.pickUp(event, boardSelection(square)),
   });
+  $('#puzzle-sources').replaceChildren(...puzzle.sources.slice(0, 30).map(([id, ply]) => textElement(`Game #${id}, after ply ${ply}`)));
+  render();
 }
 
 function chooseSquare(square) {
-  if (finished || position.turn !== attacker) return;
-  const action = actionAt(position, selection, square);
+  if (!canAct()) return;
+  const action = actionAt(game.position, selection, square);
   if (action) return tryAction(action);
-  const occupant = position.board[square];
+  const occupant = game.position.board[square];
   selection = occupant?.owner === attacker ? boardSelection(square) : null;
   render();
 }
 
 function chooseReserve(piece) {
-  if (finished || position.turn !== attacker) return;
+  if (!canAct()) return;
   selection = selection?.type === 'bank' && selection.piece === piece ? null : bankSelection(piece);
   render();
 }
 
 function tryAction(action) {
-  if (!chosenLine) chosenLine = puzzle.solutions.find((line) => actionKey(decodeAction(line[0])) === actionKey(action));
-  let expected = chosenLine && decodeAction(chosenLine[lineIndex]);
-  if (expected && actionKey(expected) !== actionKey(action)) {
+  const step = game.history.length;
+  const follows = (line) => line?.[step] && actionKey(decodeAction(line[step])) === actionKey(action);
+  let line = chosenLine ?? puzzle.solutions.find(follows);
+  if (line && !follows(line)) {
     // The archive keeps one line per first move; any other move that still mates in time is as good.
-    const line = lineThrough(position, action, puzzle.mate - history.filter(({ mover }) => mover === attacker).length);
-    if (line) {
-      chosenLine = [...chosenLine.slice(0, lineIndex), ...line.map(encodeAction)];
-      expected = action;
-    }
+    const rest = lineThrough(game.position, action, puzzle.mate - game.history.filter(({ mover }) => mover === attacker).length);
+    line = rest && [...line.slice(0, step), ...rest.map(encodeAction)];
   }
-  if (!expected || actionKey(expected) !== actionKey(action)) {
-    selection = null;
-    feedback('wrong', 'That does not force checkmate. Try another move.');
-    $('#puzzle-board').classList.remove('puzzle-wrong');
-    requestAnimationFrame(() => $('#puzzle-board').classList.add('puzzle-wrong'));
+  selection = null;
+  if (!line) {
+    state = 'wrong';
+    board.classList.remove('puzzle-wrong');
+    requestAnimationFrame(() => board.classList.add('puzzle-wrong'));
     return render();
   }
-  apply(action);
-  if (getResult(position)) return complete();
-  if (position.turn === attacker) return feedback('correct', 'Correct. One more action this turn.');
-  feedback('correct', 'Correct. The opponent replies…');
-  replyTimer = setTimeout(playReply, 550);
+  chosenLine = line;
+  state = 'right';
+  playNext();
+  if (getResult(game.position)) return solve();
+  if (!canAct()) timer = setTimeout(playReply, 550);
+}
+
+/** Plays the next action of the chosen line. */
+function playNext() {
+  game = playOn(game, decodeAction(chosenLine[game.history.length]));
+  render();
 }
 
 function playReply() {
-  if (!chosenLine || lineIndex >= chosenLine.length) return;
-  apply(decodeAction(chosenLine[lineIndex]));
-  if (position.turn !== attacker) { replyTimer = setTimeout(playReply, 550); return; }
-  feedback('correct', $('#puzzle-hide-depth').checked ? 'The defense moved. Keep calculating.' : `The defense moved. Continue the ${mateText()}.`);
+  playNext();
+  if (!canAct()) timer = setTimeout(playReply, 550);
 }
 
-function apply(action) {
-  const before = position;
-  position = applyAction(position, action);
-  history = recordAction(history, before, action, position);
-  lineIndex += 1;
+function solve() {
+  state = 'solved';
+  render();
+  if ($('#puzzle-auto-next').checked) timer = setTimeout(nextPuzzle, 1500);
+}
+
+function hint() {
+  if (!canAct()) return;
+  const { type, piece, from } = decodeAction((chosenLine ?? puzzle.solutions[0])[game.history.length]);
+  selection = type === 'drop' ? bankSelection(piece) : boardSelection(from);
+  state = 'hint';
+  render();
+}
+
+function answer() {
+  if (!game) return;
+  clearTimeout(timer);
+  chosenLine ??= puzzle.solutions[0];
   selection = null;
-  render();
-}
-
-function complete() {
-  finished = true;
-  feedback('solved', `Checkmate — ${mateText()} solved.${$('#puzzle-auto-next').checked ? ' Next puzzle coming…' : ''}`);
-  render();
-  if ($('#puzzle-auto-next').checked) nextTimer = setTimeout(nextPuzzle, 1200);
-}
-
-function reveal() {
-  if (!puzzle || finished) return;
-  if (!chosenLine) chosenLine = puzzle.solutions[0];
-  finished = true;
-  clearTimeout(replyTimer);
+  state = 'shown';
   const step = () => {
-    if (lineIndex >= chosenLine.length || getResult(position)) {
-      feedback('revealed', 'Solution shown. Try the next puzzle when ready.');
-      return;
-    }
-    apply(decodeAction(chosenLine[lineIndex]));
-    replyTimer = setTimeout(step, 450);
+    playNext();
+    if (!getResult(game.position)) timer = setTimeout(step, 450);
   };
   step();
 }
 
 function render() {
+  renderActions();
+  if (!game) return;
+  const { position, history } = game;
   const legal = selection ? actionsForSelection(position, selection) : [];
-  const targets = new Set(legal.map((action) => action.to));
-  const last = history.at(-1)?.action;
-  renderBoard($('#puzzle-board'), position, {
-    selected: selection?.type === 'board' ? selection.square : null, targets, last,
+  renderBoard(board, position, {
+    selected: selection?.type === 'board' ? selection.square : null,
+    targets: new Set(legal.map((action) => action.to)), last: history.at(-1)?.action,
     dragging: carry.dragged?.square,
-    disabled: finished || position.turn !== attacker,
+    disabled: !canAct(),
   });
-  const defender = attacker === WHITE ? BLACK : WHITE;
-  renderSeat('top', defender, 'Defense', false);
-  renderSeat('bottom', attacker, 'You', true);
-  $('#puzzle-line').replaceChildren(...history.map((entry) => textElement(`${entry.ply}. ${entry.notation}`)));
+  const marks = isOver() ? {} : pipMarks(game);
+  renderSeat('opp', opponent(attacker), marks);
+  renderSeat('you', attacker, marks);
+  const { tone, title, more } = puzzleWords(state, { attacker, counted: $('#puzzle-hide-depth').checked && !isOver() ? null : mateText() });
+  $('#puzzle-turn').dataset.tone = tone;
+  setText($('#puzzle-title'), title);
+  setText($('#puzzle-detail'), more);
+  setText($('#puzzle-name'), `Puzzle ${puzzle.id}`);
+  setText($('#puzzle-count'), `${pool().length} in this set`);
+  const moves = $('#puzzle-moves');
+  moves.replaceChildren(...moveRows(history, plainCell));
+  moves.scrollTop = moves.scrollHeight;
   carry.refresh();
 }
 
-function renderSeat(place, owner, name, interactive) {
-  $(`#puzzle-${place}-player`).textContent = `${owner === WHITE ? 'White' : 'Black'} · ${name}`;
-  $(`#puzzle-${place}-label`).textContent = `${owner === attacker ? 'Your' : 'Their'} reserve · ${position.banks[owner].length}`;
-  renderReserve($(`#puzzle-${place}-reserve`), position.banks[owner], owner, {
-    interactive,
+function renderSeat(place, owner, marks) {
+  setText($(`#puzzle-${place}-name`), colorName(owner));
+  renderPips($(`#puzzle-${place}-pips`), marks[owner]);
+  const bank = $(`#puzzle-${place}-bank`);
+  bank.setAttribute('aria-label', owner === attacker ? 'Your reserve' : `${colorName(owner)} reserve`);
+  renderReserve(bank, game.position.banks[owner], owner, {
+    interactive: owner === attacker,
     selected: selection?.type === 'bank' ? selection.piece : null,
     dragging: carry.dragged?.piece,
-    disabled: finished || position.turn !== attacker,
+    disabled: !canAct(),
     onSelect: chooseReserve,
     onPointerDown: (event, piece) => carry.pickUp(event, bankSelection(piece)),
   });
 }
 
-function feedback(state, message) {
-  const card = $('#puzzle-feedback');
-  card.dataset.state = state;
-  $('#puzzle-feedback-icon').textContent = { correct: '✓', solved: '✓', wrong: '×', revealed: '→' }[state] ?? '';
-  $('#puzzle-status').textContent = message;
-}
-
-function renderPrompt() {
-  if (!puzzle) return;
-  $('#puzzle-prompt').textContent = `${attacker === WHITE ? 'White' : 'Black'} to move · ${$('#puzzle-hide-depth').checked ? 'find the fastest mate' : mateText()}`;
+/** Before the end: hint, answer, skip. After it: the next puzzle, or this one again. */
+function renderActions() {
+  const focused = document.activeElement;
+  for (const button of document.querySelectorAll('[data-do]')) {
+    button.hidden = ['next', 'again'].includes(button.dataset.do) !== isOver();
+    button.disabled = !game || (button.dataset.do === 'hint' && !canAct());
+  }
+  if (focused?.dataset?.do && focused.hidden) focused.parentElement.querySelector('[data-do]:not([hidden])').focus();
 }
 
 /** Classic counts the solver's moves. Double time counts their actions, two to a turn. */
-function mateText() {
-  return `mate in ${puzzle.mate}${corpus.variant === 'double-time' ? puzzle.mate === 1 ? ' action' : ' actions' : ''}`;
+function counted(number) {
+  const unit = corpus.variant === 'double-time' ? 'action' : 'move';
+  return `${number} ${unit}${number === 1 ? '' : 's'}`;
+}
+
+function mateText() { return `Mate in ${counted(puzzle.mate)}`; }
+
+function renderLevels() {
+  $('#puzzle-levels-title').textContent = corpus.variant === 'double-time' ? 'Actions to mate' : 'Moves to mate';
+  for (const input of levelInputs) {
+    input.closest('label').hidden = !corpus.counts[input.value];
+    input.nextElementSibling.textContent = counted(Number(input.value));
+  }
 }
 
 function selectedLevels() {
-  return [...document.querySelectorAll('[name="puzzle-level"]:checked')].map((input) => Number(input.value)).filter((level) => !corpus || corpus.counts[level]);
+  const offered = levelInputs.map((input) => Number(input.value)).filter((level) => corpus.counts[level]);
+  const chosen = offered.filter((level) => levelInputs.some((input) => input.checked && Number(input.value) === level));
+  return chosen.length ? chosen : offered;
 }
 
-function changeLevels(event) {
-  if (!selectedLevels().length) {
-    event.currentTarget.checked = true;
-    feedback('wrong', 'Keep at least one mate depth selected.');
-    return;
-  }
+function changeLevels({ currentTarget }) {
+  // One must stay.
+  if (!levelInputs.some((input) => input.checked && !input.closest('label').hidden)) currentTarget.checked = true;
   savePreferences();
-  resetQueue();
+  if (!corpus) return;
+  queue = shuffle(pool().filter(({ id }) => id !== puzzle.id));
+  if (selectedLevels().includes(puzzle.mate)) render(); else nextPuzzle();
 }
 
 function loadPreferences() {
@@ -244,7 +258,7 @@ function loadPreferences() {
     const saved = JSON.parse(localStorage.getItem('schness-puzzle-settings'));
     if (Array.isArray(saved?.levels) && saved.levels.length) {
       const levels = normalizePuzzleLevels(saved.levels);
-      document.querySelectorAll('[name="puzzle-level"]').forEach((input) => { input.checked = levels.includes(Number(input.value)); });
+      for (const input of levelInputs) input.checked = levels.includes(Number(input.value));
     }
     $('#puzzle-variant').value = COLLECTIONS[saved?.variant] ? saved.variant : DEFAULT_VARIANT;
     $('#puzzle-hide-depth').checked = saved?.hideDepth === true;
@@ -256,7 +270,7 @@ function savePreferences() {
   try {
     localStorage.setItem('schness-puzzle-settings', JSON.stringify({
       variant: $('#puzzle-variant').value,
-      levels: [...document.querySelectorAll('[name="puzzle-level"]:checked')].map((input) => Number(input.value)), hideDepth: $('#puzzle-hide-depth').checked, autoNext: $('#puzzle-auto-next').checked,
+      levels: levelInputs.filter((input) => input.checked).map((input) => Number(input.value)), hideDepth: $('#puzzle-hide-depth').checked, autoNext: $('#puzzle-auto-next').checked,
     }));
   } catch { /* The puzzle remains fully usable when storage is unavailable. */ }
 }

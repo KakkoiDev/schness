@@ -34,8 +34,6 @@ test('a checked king has an unmistakable turn warning and board marker', async (
     readFile(resolve(root, 'src/i18n.js'), 'utf8'),
   ]);
   assert.match(game, /id="turn-card"[^>]+aria-live="polite"/);
-  assert.match(controller, /if \(isInCheck\(position, humanColor\)\) \{\s*return \{ title: 'CHECK — defend your king', detail: playDetail\(\), waiting: false, check: true \}/);
-  assert.match(controller, /turnCard\.classList\.toggle\('is-check', Boolean\(check\)\)/);
   assert.match(controller, /warning \? `, in \$\{warning\}` : ''/);
   // The two most important words in the game were literals in a stylesheet,
   // where i18n cannot reach them, so a Japanese player read English on the
@@ -49,8 +47,6 @@ test('a checked king has an unmistakable turn warning and board marker', async (
   assert.match(css, /\.board \.board-row \.square\.in-check \{[^}]*background-color: var\(--check-square\);[^}]*background-image: none/);
   assert.match(css, /:root\[data-theme="dark"\] \.board \{ --check-square: #[0-9a-f]+; --mate-square: #[0-9a-f]+; --check-edge: #[0-9a-f]+; \}/);
   assert.match(css, /\.board \.board-row \.square\[data-state="checkmate"\]::before \{[^}]*font-size/);
-  assert.match(css, /\.game-page \.turn-card\.is-check \{[^}]*border-color: var\(--danger\)/);
-  assert.match(translations, /'CHECK — defend your king': '王手！キングを守ってください'/);
 });
 
 test('AI viewing stays in the browser and tournaments publish one artifact plus a durable release', async () => {
@@ -99,9 +95,6 @@ test('checkmate puzzles are filtered, randomized, and played from verified data'
   assert.match(ui, /puzzle\.solutions\.find/);
   assert.match(ui, /carry\.pickUp\(event, boardSelection/);
   assert.match(ui, /carry\.pickUp\(event, bankSelection/);
-  assert.match(page, /id="puzzle-top-reserve"/);
-  assert.match(page, /id="puzzle-bottom-reserve"/);
-  assert.match(page, /class="puzzle-feedback"[^>]+data-state="ready"/);
   assert.match(workflow, /--shards 64/);
   assert.match(workflow, /needs: extract/);
   assert.match(workflow, /gh release (?:create|upload)/);
@@ -232,7 +225,7 @@ test('the board is drawn one way, on every surface that shows one', async () => 
   // 8px frame, .65rem and a two-layer shadow in the rules dialog; a 1px
   // hairline, .3rem and none in a match. No page may restate any of the three.
   assert.match(css, /\.board\{[^}]*border:6px solid var\(--ink\);border-radius:var\(--radius-card\)/);
-  for (const page of ['.game-page', '.watch-page', '.puzzle-stage', '.replay-stage', '.demo-stage']) {
+  for (const page of ['.game-page', '.watch-page', '.replay-stage', '.demo-stage']) {
     const rule = css.match(new RegExp(`\\${page} \\.board\\s*\\{([^}]*)\\}`))?.[1] ?? '';
     assert.doesNotMatch(rule, /border|radius|shadow/, `${page} redraws the board frame`);
   }
@@ -255,10 +248,6 @@ test('board rows are fixed and every vector piece uses the same box', async () =
   assert.match(css, /\.bank-piece,\s*\n\.bank-slot\s*{[\s\S]*?width:\s*50px/);
   assert.match(css, /\.bank-slot\s*{[\s\S]*?border:\s*1px dashed var\(--line\)/);
   assert.match(css, /\.bank-piece\.selected\s*{[\s\S]*?border-color:\s*var\(--ink\)/);
-  assert.match(css, /\.game-page \.bank-piece:disabled,[\s\S]*?opacity:\s*1/);
-  assert.match(css, /--mobile-board-size:\s*min\([^;]+66svh/);
-  assert.match(css, /\.player\s*{[\s\S]*?justify-content:\s*space-between/);
-  assert.match(css, /\.game-page \.player strong,[\s\S]*?white-space:\s*nowrap/);
   assert.doesNotMatch(css, /--piece-cell/);
   assert.doesNotMatch(css, /\.bank-empty/);
   assert.doesNotMatch(css, /\.fallback\s*{[^}]*margin:\s*-/);
@@ -345,14 +334,14 @@ test('board motion animates a copy, never the piece itself', async () => {
   assert.match(main, /to\.classList\.add\('is-sliding'\)/);
 });
 
-test('a captured piece flies to the reserve of whoever owned it', async () => {
+test('a captured piece flies to the reserve that takes it in', async () => {
   const main = await readFile(resolve(root, 'src/main.js'), 'utf8');
   const fly = main.slice(main.indexOf('function returnCapturedPiece'));
   const body = fly.slice(0, fly.indexOf('\n}\n'));
-  // The animation states the rule the dialog once had backwards: your capture
-  // travels away from you, into your opponent's tray. Sending it to the
-  // capturer would teach the wrong game.
-  assert.match(body, /victim\.owner === humanColor \? humanBank : opponentBank/);
+  // Whose reserve that is depends on the ruleset, so the position decides;
+  // `capturedInto` is tested in test/history.test.js.
+  assert.match(body, /const taker = capturedInto\(history, timeline\);/);
+  assert.match(body, /taker === humanColor \? humanBank : opponentBank/);
   // A deployment takes nothing off the board, so nothing flies.
   assert.match(body, /last\.from === null/);
 });
@@ -414,7 +403,7 @@ test('everything tappable on a phone is a 44px target', async () => {
   // a reserve tile 38 on a 320px phone. This test names selectors, so it had
   // nothing to say about any of them — hence the list, which is the only thing
   // it can actually hold.
-  for (const selector of ['.text-button', '.reset', '.rail-button', '.moves-link',
+  for (const selector of ['.text-button',
     '.link-row input', '.link-row button', '.card-link', '.bank-piece']) {
     assert.ok(targets.includes(selector), `${selector} is not held to a 44px target`);
   }
@@ -422,25 +411,16 @@ test('everything tappable on a phone is a 44px target', async () => {
   assert.doesNotMatch(phone, /\.card-link \{\s*padding-block: 11px;/);
 });
 
-test('the outcome is stated once, and the rail belongs to a live match', async () => {
+test('the outcome is stated once, in the turn line, and the rail belongs to a live match', async () => {
   const main = await readFile(resolve(root, 'src/main.js'), 'utf8');
   const html = await readFile(resolve(root, 'game.html'), 'utf8');
-  // The overlay says how it ended over the board; the turn card said it again
-  // underneath, word for word.
-  assert.match(main, /resultOverlay\.hidden = false;[\s\S]{0,280}?turnCard\.hidden = true;/);
-  // Focus is what tells a screen reader the game ended, and it moves only on
-  // the frame the card arrives — renderResult runs on every render. Before
-  // this, an ending nobody's move delivered (a resignation, your own mate)
-  // was announced by nothing at all and left focus on a covered square.
-  assert.match(html, /class="result-card"[^>]*tabindex="-1"[^>]*aria-labelledby="result-headline"[^>]*aria-describedby="result-detail"/);
-  assert.match(main, /const arriving = resultOverlay\.hidden;/);
-  assert.match(main, /if \(!arriving \|\| resultAnnounced\) return;/);
-  assert.match(main, /resultCard\.focus\(\{ preventScroll: true \}\);/);
-  // And not through the live region: on a wide screen that is a visible pill,
-  // which would print the ending a second time on screen.
-  assert.doesNotMatch(main, /announce\(`\$\{summary\.headline\}/);
+  // The line is a live region that every ending reaches, so a resignation or
+  // your own mate is read out too. Nothing covers the final position.
+  assert.match(html, /id="turn-card"[^>]+aria-live="polite"/);
+  assert.doesNotMatch(html, /result-overlay|result-card/);
+  assert.match(main, /const ended = outcomeSummary\(/);
   // Nothing to undo or resign while a match is still being set up.
-  assert.match(main, /matchRail\.hidden = board\.closest\('\.play-area'\)\.hidden;/);
+  assert.match(main, /table\.hidden = matchRail\.hidden = dock\.hidden = glance\.hidden = !networkCard\.hidden;/);
 });
 
 test('the chat panel waits for a second player, not just for online mode', async () => {
@@ -454,31 +434,26 @@ test('the chat panel waits for a second player, not just for online mode', async
 });
 
 test('the board is bounded by the height of the window, not only its width', async () => {
-  const css = await readFile(resolve(root, 'styles.css'), 'utf8');
+  const css = await readFile(resolve(root, 'table.css'), 'utf8');
   // A square sized only by width grew taller than a short window: a phone in
   // landscape showed a rank and a half and hid the player's own king.
-  const cap = css.match(/\.board-frame,[^{]*\{[^}]*?width: min\(100%, calc\(100svh[^)]*\)\)/);
-  assert.ok(cap, 'the board no longer caps its width by the viewport height');
-  // Landscape puts the board beside the panels instead of above them, so the
-  // scarce axis is not spent on rows the board could have used.
-  const landscape = css.match(/@media \(orientation: landscape\)[^{]*\{[\s\S]*$/);
-  assert.ok(landscape, 'the landscape layout is gone');
-  assert.match(landscape[0], /grid-template-columns: min\([^)]*100svh[^)]*\)/);
-  assert.match(landscape[0], /\.game-page \.board-frame \{[^}]*grid-column: 1/);
+  // e2e/game-table.spec.js measures the result at eight window sizes.
+  assert.match(css, /--w:min\(37rem, 100vw - 2\*var\(--gutter\), 100svh - var\(--around\)\)/);
+  assert.match(css, /@media \(max-height:520px\) and \(min-width:560px\) \{/);
 });
 
 test('the phone layout hides chrome from the screen, not from screen readers', async () => {
   const css = await readFile(resolve(root, 'styles.css'), 'utf8');
+  const table = await readFile(resolve(root, 'table.css'), 'utf8');
   const phone = css.slice(css.lastIndexOf('@media(max-width:899px)'));
-  // One clip rule covers the player eyebrow, the reserve label and the toast.
-  const clipped = phone.match(/([^}]*?)\{[^}]*?clip: rect\(0 0 0 0\)[^}]*?\}/);
-  assert.ok(clipped, 'the phone layout no longer clips its redundant labels');
-  for (const selector of ['.eyebrow', '.reserve-label', '.announcement']) {
-    assert.match(clipped[1], new RegExp(selector.replace('.', '\\.')));
-  }
-  // display:none would drop them from the accessibility tree as well, and the
+  // display:none would drop these from the accessibility tree as well, and the
   // banks are named by their reserve label through aria-labelledby.
-  assert.doesNotMatch(clipped[0], /display:\s*none/);
+  const clipped = phone.match(/\.reserve-label \{([^}]*)\}/)?.[1] ?? '';
+  assert.match(clipped, /clip: rect\(0 0 0 0\)/);
+  // The turn line shows what the live region reads out.
+  const announced = table.match(/\.announcement \{([^}]*)\}/)?.[1] ?? '';
+  assert.match(announced, /clip:rect\(0 0 0 0\)/);
+  assert.doesNotMatch(clipped + announced, /display:\s*none/);
 });
 
 test('the rules dialog only ever opens from a button', async () => {
@@ -543,66 +518,40 @@ test('lobby and game are separate documents with rules and home navigation', asy
   assert.match(game, /id="board"/);
   assert.match(game, /id="turn-card"[^>]+aria-live="polite"/);
   assert.match(game, /id="turn-title"/);
-  assert.match(game, /id="deselect"/);
-  assert.match(game, /id="opponent-bank-label"[^>]*>Black reserve/);
-  assert.match(game, /id="human-bank-label"[^>]*>Your reserve · tap to deploy</);
-  assert.match(game, /class="player-dot"/);
   // The turn card replaced the bare status line.
   assert.doesNotMatch(game, /id="status"/);
-  assert.match(css, /\.turn-card\s*{[\s\S]*?border-radius:\s*var\(--radius-card\)/);
-  assert.match(css, /grid-template-columns:\s*minmax\(0,1fr\) 312px/);
-  assert.match(css, /\.game-page \.play-area\s*{\s*display:\s*contents/);
-  // Move list, last-move line and the Undo / Resign pair.
+  // Move list and the Undo / Resign pair.
   assert.match(game, /id="moves-body"/);
   assert.match(game, /id="move-first"[^>]+aria-label="Back to the first move"/);
-  assert.match(game, /id="last-move-text"/);
   assert.match(game, /id="undo"/);
   assert.match(game, /id="resign"/);
-  assert.match(game, /id="review-card"[^>]+hidden/);
   // Keyboard play and the live region.
   assert.match(game, /id="board"[^>]*tabindex="0"/);
   assert.match(game, /id="announcement"[^>]+aria-live="polite"/);
   assert.match(game, /id="shortcuts-dialog"/);
-  // Connection states: three cards plus the in-match strip.
+  // Before a match there is a card; during one the turn line speaks.
   assert.match(game, /id="card-waiting"/);
-  assert.match(game, /id="card-reconnect"/);
   assert.match(game, /id="card-expired"/);
-  assert.match(game, /id="claim-win"[^>]*>Claim the win</);
-  assert.match(game, /id="connection-strip"/);
-  // The result card sits over the board, never over the screen.
   assert.match(game, /class="board-frame"/);
-  assert.match(game, /id="result-overlay"[^>]+hidden/);
-  assert.match(game, /id="result-headline"/);
   // Clocks in the player rows, and sound behind its own switch.
   assert.match(game, /id="human-clock"[^>]+hidden/);
   assert.match(game, /id="opponent-clock"[^>]+hidden/);
   assert.match(game, /id="sound-dialog"/);
   assert.equal([...game.matchAll(/data-cue="/g)].length, 5);
   assert.match(game, /data-open-sound/);
-  assert.match(css, /\.clock\s*{[\s\S]*?font-variant-numeric:\s*tabular-nums/);
-  assert.match(css, /\.clock\.is-low\s*{\s*font-weight:\s*640/);
-  assert.match(css, /\.result-overlay\s*{[\s\S]*?background:\s*rgb\(24 32 28 \/ \.32\)/);
-  assert.match(css, /\.result-card h2\s*{[\s\S]*?letter-spacing:\s*-\.045em/);
-  // The one motion exception, inside the existing reduced-motion block.
-  assert.match(css, /@media\(prefers-reduced-motion:no-preference\)\{[^@]*result-in 160ms/);
+  const tableCss = await readFile(resolve(root, 'table.css'), 'utf8');
+  assert.match(tableCss, /\.clock-face \{[^}]*font-variant-numeric:tabular-nums/);
   assert.doesNotMatch(game, /id="network-note"/);
   assert.match(css, /\.network-card\s*{[\s\S]*?width:\s*min\(420px, 100%\)/);
   assert.match(css, /\.link-row\s*{[\s\S]*?padding:\s*6px 6px 6px 14px/);
   assert.match(css, /\.pulse i:nth-child\(2\)\s*{\s*opacity:\s*\.45/);
-  assert.match(css, /\.progress i\s*{[\s\S]*?background:\s*var\(--warn\)/);
-  assert.match(css, /\.connection-strip\.is-danger \.conn-dot/);
   assert.doesNotMatch(css, /\.network-note/);
   assert.match(css, /\.board\.keyboard-active \.square::before\s*{[\s\S]*?attr\(data-name\)/);
-  assert.match(css, /\.game-page \.square\.is-cursor\s*{[\s\S]*?var\(--focus\)/);
+  assert.match(tableCss, /\.square\.is-cursor \{[^}]*var\(--focus\)/);
   assert.match(css, /\.announcement:empty\s*{\s*display:\s*none/);
-  assert.match(game, /@ marks a deployment from reserve/);
-  assert.match(css, /\.moves-row\s*{[\s\S]*?grid-template-columns:\s*30px 1fr 1fr/);
-  assert.match(css, /\.moves-head\s*{[\s\S]*?background:\s*var\(--sunk\)/);
-  assert.match(css, /\.last-move\s*{[\s\S]*?background:\s*var\(--sunk\)/);
-  assert.match(css, /\.play-area\.is-reviewing \.reserve\s*{[\s\S]*?opacity/);
   const history = await readFile(resolve(root, 'src/history.js'), 'utf8');
   assert.match(history, /resultingKey/);
-  assert.match(game, /id="back-to-menu"[^>]+href="\.\/"/);
+  assert.match(game, /class="brand" href="\.\/"/);
   assert.match(game, /src="\.\/src\/main\.js(?:\?v=\d+)?"/);
   assert.doesNotMatch(game, /id="alternate-mode"/);
   assert.match(html, /src="\.\/src\/lobby\.js(?:\?v=\d+)?"/);
@@ -613,14 +562,12 @@ test('lobby and game are separate documents with rules and home navigation', asy
   assert.match(game, /id="peer-audio"[^>]+autoplay/);
   assert.match(game, /id="peer-video"[^>]+autoplay[^>]+playsinline/);
   assert.match(game, /id="local-video"[^>]+autoplay[^>]+muted[^>]+playsinline/);
-  for (const phrase of ['Good luck', 'Nice move', 'Oops', 'Good game', 'Rematch?']) {
+  for (const phrase of ['Good luck', 'Nice move', 'Oops', 'Good game']) {
     assert.match(game, new RegExp(`data-quick-message="\\Q${phrase}\\E"`.replace('\\Q', '').replace('\\E', '').replace('?', '\\?')));
   }
-  assert.match(game, /id="offer-draw"[^>]+data-quick-action="draw"/);
-  assert.match(css, /\.chat-own \.chat-bubble\s*{[\s\S]*?border-radius:\s*var\(--radius-card\) var\(--radius-card\) var\(--radius-control\) var\(--radius-card\)/);
-  assert.match(css, /\.chat-event\s*{[\s\S]*?border-radius:\s*var\(--radius-pill\)/);
-  assert.match(game, /id="voice-toggle"[^>]+aria-pressed="false"[^>]*>Audio off</);
-  assert.match(game, /id="video-toggle"[^>]+aria-pressed="false"[^>]*>Video off</);
+  assert.match(game, /id="offer-draw"/);
+  assert.match(game, /id="voice-toggle"[^>]+aria-pressed="false"[^>]*>Microphone</);
+  assert.match(game, /id="video-toggle"[^>]+aria-pressed="false"[^>]*>Camera</);
   const main = await readFile(resolve(root, 'src/main.js'), 'utf8');
   const boardUi = await readFile(resolve(root, 'src/board-ui.js'), 'utf8');
   assert.match(boardUi, /piece-\$\{piece\}/);
@@ -633,31 +580,21 @@ test('lobby and game are separate documents with rules and home navigation', asy
   // The context is built in one place, and only once something plays.
   assert.equal([...soundModule.matchAll(/new AudioContextClass\(\)/g)].length, 1);
   assert.ok(soundModule.indexOf('new AudioContextClass()') > soundModule.indexOf('function ensureContext'));
-  assert.match(main, /offered a draw · declined/);
   assert.match(main, /function onBoardKey/);
   assert.match(main, /announceOpponentAction/);
   assert.match(boardUi, /createElement\('img'\)/);
   assert.match(boardUi, /image\.draggable = false/);
   assert.match(await readFile(resolve(root, 'src/carry.js'), 'utf8'), /elementFromPoint/);
   assert.match(main, /getUserMedia\(\{ audio: false, video: true \}\)/);
-  assert.match(main, /function toggleChat/);
   assert.match(main, /network\.onRoomFull\(showRoomFull\)/);
   // A used or stale link is now the expired-link card, not a line of muted text.
   assert.match(main, /function showCard/);
-  assert.match(main, /function renderConnection/);
+  assert.match(main, /function renderTurnLine/);
   assert.match(main, /function flushOutbox/);
   assert.doesNotMatch(main, /networkNote/);
-  assert.match(main, /mobileChatQuery/);
-  assert.match(main, /unreadMessages/);
   assert.match(css, /\.drag-ghost\s*{/);
   assert.match(css, /transform:\s*translate\(-50%, -50%\)/);
   assert.match(css, /touch-action:\s*none/);
-  // Row 6, from the block that actually wins: an earlier copy of this rule
-  // placed it in row 5 and was overridden in full a thousand lines later.
-  assert.match(css, /\.game-page \.match-chat \{[\s\S]*?grid-column:\s*2;[\s\S]*?grid-row:\s*6;/);
-  assert.match(css, /@media\(max-width:899px\)[\s\S]*?\.game-page \.match-chat\s*{[\s\S]*?position:\s*fixed/);
-  assert.match(css, /\.game-page \.match-chat\.chat-collapsed/);
-  assert.match(css, /max-height:\s*calc\(min\(82dvh, 42rem\) - 3\.2rem\)/);
   assert.doesNotMatch(html, />4 × 4 chess</);
 });
 
@@ -670,15 +607,15 @@ test('the call never outranks the game, and never starts itself', async () => {
   assert.match(main, /cameraStarting = true;\s*await explainMedia\('video'\);/);
   assert.match(main, /async function explainMedia\(kind\) \{\s*voiceStatus\.textContent = MEDIA_REASONS\[kind\];/);
   // Both off in the markup, so a match cannot open with either running.
-  assert.match(html, /id="voice-toggle"[^>]*aria-pressed="false"[^>]*>Audio off</);
-  assert.match(html, /id="video-toggle"[^>]*aria-pressed="false"[^>]*>Video off</);
+  assert.match(html, /id="voice-toggle"[^>]*aria-pressed="false"[^>]*>Microphone</);
+  assert.match(html, /id="video-toggle"[^>]*aria-pressed="false"[^>]*>Camera</);
   // Video first, audio second, the clock never.
   assert.match(main, /const drop = nextDegradation\(\{/);
   assert.match(main, /if \(drop === 'video'\) \{\s*stopCamera\(\);/);
   assert.doesNotMatch(main, /nextDegradation[\s\S]{0,400}stopClockTicking/);
   // Said in the interface, not only in a README.
-  assert.match(html, /Peer-to-peer · not recorded · not stored/);
-  assert.match(main, /connectionText = report \? connectionSummary\(report\) : '';/);
+  assert.match(html, /not recorded · not stored/);
+  assert.match(main, /chatNote\.textContent = connectionSummary\(report\);/);
   assert.match(html, /id="on-air"[^>]*role="status"/);
 });
 
@@ -769,38 +706,6 @@ test('adding to a home screen opens the app, not a browser tab', async () => {
     assert.match(html, /<meta name="mobile-web-app-capable" content="yes">/, page);
     assert.match(html, /<meta name="apple-mobile-web-app-title" content="Schness">/, page);
   }
-});
-
-test('the end of a match arrives, rather than simply being there', async () => {
-  const css = await readFile(resolve(root, 'styles.css'), 'utf8');
-  const gated = css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'));
-  const entrance = gated.slice(0, gated.indexOf('\n}\n'));
-  // Gated like everything else that moves, and keyed off :not([hidden]) so it
-  // plays on the frame the overlay appears and not on every render after.
-  assert.match(entrance, /\.result-overlay:not\(\[hidden\]\) \{[^}]*animation: result-veil/);
-  assert.match(entrance, /\.result-overlay:not\(\[hidden\]\) \.result-card \{[^}]*animation: result-rise/);
-  assert.match(entrance, /@keyframes result-rise \{[^}]*translateY\(16px\)/);
-});
-
-test('only a turn still in flight animates, never a finished game', async () => {
-  const main = await readFile(resolve(root, 'src/main.js'), 'utf8');
-  const css = await readFile(resolve(root, 'styles.css'), 'utf8');
-  // is-waiting is also true at checkmate, a draw and a resignation, so the
-  // loader hangs off is-pending instead: a finished game must not sit there
-  // pulsing as though a move is coming.
-  assert.match(css, /\.turn-card\.is-pending \.turn-dot \{[^}]*animation/);
-  assert.doesNotMatch(css, /\.turn-card\.is-waiting \.turn-dot \{[^}]*animation/);
-  assert.match(main, /classList\.toggle\('is-pending'/);
-  // And nobody is marked on-move once the match has ended, however it ended.
-  assert.match(main, /function matchOver\(/);
-  assert.match(main, /active-player', position\.turn === humanColor && !matchOver/);
-});
-
-
-test('turn copy cannot resize the play layout', async () => {
-  const css = await readFile(resolve(root, 'styles.css'), 'utf8');
-  assert.match(css, /\.game-page \.turn-card:not\(\.review-card\)\s*\{[^}]*min-height:\s*6\.375rem;[^}]*margin-bottom:\s*1rem;/);
-  assert.match(css, /@media \(max-width: 760px\)[\s\S]*?\.game-page \.turn-card:not\(\.review-card\)\s*\{[^}]*min-height:\s*4\.75rem;[^}]*margin-bottom:\s*\.875rem;/);
 });
 
 test('the deployed site is the app without the research, and misses nothing the app loads', async () => {

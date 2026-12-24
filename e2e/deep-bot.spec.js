@@ -55,6 +55,8 @@ test('the bot game plays Deep by default, and a chosen level is kept', async ({ 
   await page.locator('#board .square.placement').first().click();
   await asked;
   await expect(page.locator('#board .piece-black')).toHaveCount(1);
+  // On a phone the level sits in the sheet behind More.
+  if (!await page.locator('#bot-level').isVisible()) await page.locator('#dock-more').click();
   await page.locator('#bot-level').selectOption('level 2');
   await page.reload();
   await expect(page.locator('#bot-level')).toHaveValue('level 2');

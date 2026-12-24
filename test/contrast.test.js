@@ -58,6 +58,24 @@ for (const [name, selector] of [['light', ':root {'], ['dark', ':root[data-theme
   });
 }
 
+for (const [name, selector] of [['light', ':root {'], ['dark', ':root[data-theme="dark"]']]) {
+  test(`${name} reserve pieces of both colours can be told from their tile`, async () => {
+    const css = await readFile(resolve(root, 'styles.css'), 'utf8');
+    const ground = css.match(/^\.bank-piece \{[^}]*background: var\(--([\w-]+)\)/m)?.[1];
+    const tile = (await theme(selector))[ground];
+    // Black is told by its body and White by its outline, and both are plain black.
+    const contrast = ratio('#000000', tile);
+    assert.ok(contrast >= 3, `a piece on --${ground} is ${contrast.toFixed(2)}:1, under the 3 needed`);
+  });
+
+  test(`${name} edges of controls clear the 3:1 a control needs`, async () => {
+    const tokens = await theme(selector);
+    for (const surface of ['paper', 'surface']) {
+      assert.ok(tokens.edge && ratio(tokens.edge, tokens[surface]) >= 3, `--edge on --${surface}`);
+    }
+  });
+}
+
 test('a comfortable margin, not a hairline pass', async () => {
   // --muted on --paper was 4.4954:1 — it displayed as "4.50" and failed.
   // Anything this close to the line breaks on the next nudge to a token.

@@ -74,8 +74,8 @@ test('a finished variant says how it was really won', () => {
   line.phase = 'play'; line.turn = 'black';
   ['king', 'rook', 'bishop', 'knight'].forEach((piece, i) => { line.board[8 + i] = { owner: 'white', piece }; });
   line.board[0] = { owner: 'black', piece: 'king' };
-  assert.deepEqual([summary(line, 'white').eyebrow, summary(line, 'white').headline], ['Four in line', 'You win']);
-  assert.deepEqual([summary(line, 'black').eyebrow, summary(line, 'black').headline], ['Four in line', 'White wins']);
+  assert.equal(summary(line, 'white').title, 'You win with four in line');
+  assert.equal(summary(line, 'black').title, 'You lose with four in line');
   assert.doesNotMatch(summary(line, 'black').detail, /king ran out/);
 });
 

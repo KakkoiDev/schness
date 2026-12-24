@@ -5,6 +5,8 @@
      strip pressed into it. Line and hairline are the only two border weights. */
   --paper:#F2EEE4; --surface:#FCFAF4; --sunk:#E9E3D5;
   --line:#D9D2C1; --hairline:#EDE7DA;
+  /* The edge of a thing you can act on. --line stays for dividers, which do not act. */
+  --edge:#837D6B;
 
   /* Ink. --ink 15.3:1 on paper, --muted 5.2:1. */
   --ink:#131A16; --muted:#5B655E; --inverse:#FCFAF4;
@@ -43,6 +45,9 @@
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
   --space-5:24px; --space-6:32px; --space-7:48px; --space-8:64px;
 
+  /* Six sizes. Nothing on a table is smaller than 12px. */
+  --text-xs:.75rem; --text-sm:.875rem; --text-md:1rem; --text-lg:1.25rem; --text-xl:1.75rem; --text-2xl:2.5rem;
+
   font-family: var(--font-sans);
   font-weight: 400;
 }
@@ -50,6 +55,7 @@
   color-scheme:dark;
   --paper:#0E1512; --surface:#18211C; --sunk:#121A16;
   --line:#2B3730; --hairline:#232E27;
+  --edge:#6B7A70;
   --ink:#EEE9DB; --muted:#96A199; --inverse:#0E1512;
   --accent:#F0794C; --accent-text:#F0794C;
   --focus:var(--accent);
@@ -64,7 +70,7 @@
 /* Two weights in the whole product: 400 for anything you read, 640 for the
    things that label it. A third weight is a decision nobody made on purpose. */
 h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
-[hidden] { display: none !important; }body{margin:0;min-width:300px;min-height:100svh;background:var(--paper);color:var(--ink)}button,input{font:inherit}button{color:inherit}.game{width:min(100%,72rem);margin:auto;padding:max(1rem,env(safe-area-inset-top)) clamp(1rem,4vw,3rem) max(1.5rem,env(safe-area-inset-bottom))}header{display:flex;align-items:center;gap:var(--space-4);margin-bottom:clamp(2rem,6vh,5rem);flex-wrap:wrap}.game-page{width:min(100%,66rem)}.game-page header{margin-bottom:.8rem}.brand{display:flex;flex:0 0 auto;align-items:center;gap:var(--space-2);color:inherit;font-size:1.0625rem;font-weight:640;text-decoration:none}
+[hidden] { display: none !important; }body{margin:0;min-width:300px;min-height:100svh;background:var(--paper);color:var(--ink)}button,input{font:inherit}button{color:inherit}.game{width:min(100%,72rem);margin:auto;padding:max(1rem,env(safe-area-inset-top)) clamp(1rem,4vw,3rem) max(1.5rem,env(safe-area-inset-bottom))}header{display:flex;align-items:center;gap:var(--space-4);margin-bottom:clamp(2rem,6vh,5rem);flex-wrap:wrap}.brand{display:flex;flex:0 0 auto;align-items:center;gap:var(--space-2);color:inherit;font-size:1.0625rem;font-weight:640;text-decoration:none}
 .brand-word{letter-spacing:-.03em;white-space:nowrap}
 .brand-glyph{flex:none;width:1.6em;height:1.6em;overflow:visible}
 .site-nav{display:flex;flex:1 1 auto;min-width:0;align-items:center;gap:var(--space-1)}
@@ -72,22 +78,13 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .site-nav a:hover{background:var(--sunk);color:var(--ink)}
 .site-nav a[aria-current="page"]{background:var(--sunk);color:var(--ink)}
 .header-rule{width:1px;height:1.25rem;background:var(--line)}.header-actions{display:flex;flex:0 0 auto;align-items:center;gap:.15rem}h1{margin:0;font-size:clamp(1.9rem,5.5vw,3rem);letter-spacing:-.045em;line-height:1.05}h2{margin:.35rem 0 1rem;font-size:clamp(1.35rem,3.2vw,1.85rem);letter-spacing:-.03em;line-height:1.2}.eyebrow{margin:0 0 .2rem;color:var(--muted);font-size:.68rem;font-weight:640;letter-spacing:.15em;text-transform:uppercase}.text-button{border:0;border-radius:var(--radius-control);background:transparent;padding:.55rem .65rem;color:inherit;text-decoration:none;cursor:pointer}.text-button:hover{background:rgb(127 127 127/.1)}.theme-button{color:var(--muted)}.reset{border-radius:var(--radius-pill)}
-.menu{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(18rem,.75fr);gap:clamp(2rem,7vw,7rem);align-items:end;min-height:calc(100svh - 12rem)}.lobby-intro>p:not(.eyebrow){max-width:34rem;color:var(--muted);font-size:clamp(1rem,2vw,1.18rem);line-height:1.6}.mode-buttons{display:grid;gap:.7rem}.mode{display:grid;width:100%;gap:.2rem;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);padding:1.15rem 1.2rem;text-align:left;cursor:pointer;box-shadow:none;transition:transform 140ms ease,box-shadow 140ms ease,border-color 140ms ease}.mode::after{content:"→";grid-column:2;grid-row:1/span 2;align-self:center;color:var(--muted);font-size:1.1rem}.mode strong{font-size:1.05rem}.mode small{color:var(--muted);font-weight:400}.mode:not(:disabled):hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:none}.mode:disabled{cursor:default}
-.match-actions{display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem}.chat-form{display:flex}.chat-form input{min-width:0;flex:1;border:1px solid var(--line);border-radius:var(--radius-control) 0 0 var(--radius-control);background:var(--paper);color:var(--ink);padding:.7rem}.chat-form button{border-radius:0 var(--radius-control) var(--radius-control) 0}.play-area{width:min(100%,37rem);margin:auto}.bank-piece:disabled{cursor:default;opacity:1}
+.menu{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(18rem,.75fr);gap:clamp(2rem,7vw,7rem);align-items:end;min-height:calc(100svh - 12rem)}.lobby-intro>p:not(.eyebrow){max-width:34rem;color:var(--muted);font-size:clamp(1rem,2vw,1.18rem);line-height:1.6}.mode-buttons{display:grid;gap:.7rem}.mode{display:grid;width:100%;gap:.2rem;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);padding:1.15rem 1.2rem;text-align:left;cursor:pointer;box-shadow:none;transition:transform 140ms ease,box-shadow 140ms ease,border-color 140ms ease}.mode::after{content:"→";grid-column:2;grid-row:1/span 2;align-self:center;color:var(--muted);font-size:1.1rem}.mode strong{font-size:1.05rem}.mode small{color:var(--muted);font-weight:400}.mode:not(:disabled):hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:none}.mode:disabled{cursor:default}.bank-piece:disabled{cursor:default;opacity:1}
 .board{display:grid;grid-template-columns:minmax(0, 1fr);grid-template-rows: repeat(4, minmax(0, 1fr));width:100%;aspect-ratio:1;overflow:hidden;border:6px solid var(--ink);border-radius:var(--radius-card);background:var(--board-light);contain:layout paint;user-select:none;-webkit-user-select:none}.square{position:relative;display:grid;width:100%;height:100%;min-width:0;min-height:0;padding:0;place-items:center;border:0;border-radius:0;background-color:var(--board-light);line-height:1;cursor:pointer;touch-action:manipulation}.board-row{display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));min-width:0;min-height:0}.board-row:nth-child(odd) .square:nth-child(even),.board-row:nth-child(even) .square:nth-child(odd){background-color:var(--board-dark)}.piece { position:relative;z-index:1;pointer-events:none }.square:disabled{cursor:default;opacity:1}.square.last-from, .square.last-to{background-image:linear-gradient(var(--move-highlight),var(--move-highlight))}.square.selected{box-shadow:inset 0 0 0 3px var(--ink);z-index:2}.square.target::after{content:"";position:absolute;width:20%;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb, var(--ink) 55%, transparent)}.square.capture::after{width:74%;background:transparent;border:3px solid var(--accent)}.square.placement{outline:2px dashed var(--accent);outline-offset:-4px}.square.placement::after{width:20%;background:color-mix(in srgb, var(--accent) 80%, transparent)}.square.target:not(:disabled):hover{box-shadow:inset 0 0 0 2px color-mix(in srgb, var(--ink) 45%, transparent)}
-.match-chat{width:min(100%,37rem);margin:1.2rem auto 0;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);padding:1rem}.chat-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem}.chat-heading>div{display:grid;gap:.15rem}.chat-heading h2{margin:0;font-size:1rem;letter-spacing:0;line-height:1}
 /* A badge you cannot miss while you are on it, and a matching tab title. */
 .on-air{display:inline-flex;align-items:center;gap:6px;margin-left:auto;border-radius:var(--radius-pill);background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent-text);padding:4px 10px;font-size:11.5px;font-weight:640;white-space:nowrap}
-.on-air::before{content:"";width:7px;aspect-ratio:1;border-radius:50%;background:var(--accent)}
-.chat-summary{display:none;color:var(--muted)}
-/* Focus mode: presence, connection and unread count, and nothing else. */
-.match-chat.chat-collapsed .chat-heading h2,.match-chat.chat-collapsed #chat-note{display:none}
-.match-chat.chat-collapsed .chat-summary{display:block}
-.match-chat.chat-collapsed{padding:.6rem .75rem}.chat-heading small,.voice-status{color:var(--muted)}.voice-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.35rem}.voice-status{margin:.6rem 0 0;font-size:.78rem}.chat-log{display:flex;max-height:10rem;min-height:3.5rem;flex-direction:column;gap:.5rem;overflow-y:auto;margin:.75rem 0;padding:.75rem;border-radius:var(--radius-control);background:var(--paper)}.chat-empty{margin:auto;color:var(--muted);font-size:.82rem}.chat-message{display:grid;max-width:80%;gap:3px;margin:0;overflow-wrap:anywhere}.chat-own{align-self:end;justify-items:end}.chat-peer{align-self:start;justify-items:start}.quick-chat{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.55rem}.quick-chat button{border-radius:var(--radius-pill);font-size:.75rem}.chat-form button:disabled,
-.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-@media(min-width:900px){.game-page #match{display:grid;grid-template-columns:minmax(0,1fr) 312px;column-gap:32px;align-items:start}.game-page .match-actions,.game-page .network-card,.game-page .announcement{grid-column:1/-1}.game-page .play-area{grid-column:1}}
-@media(max-width:760px){.game{padding-inline:.85rem}header{margin-bottom:1.5rem}.menu{display:flex;min-height:auto;flex-direction:column;align-items:stretch;gap:1.4rem}.game-page header{margin-bottom:.3rem}.game-page .eyebrow{display:none}.match-actions{margin-bottom:.15rem}.player{min-height:3.7rem}}
-@media(max-width:390px){.game-page h1{font-size:1.55rem}.header-actions{gap:0}.text-button{padding-inline:.42rem;font-size:.8rem}.bank{min-width:8.6rem}.bank-piece{width:2.55rem}.chat-heading small{font-size:.68rem}}
+.on-air::before{content:"";width:7px;aspect-ratio:1;border-radius:50%;background:var(--accent)}.voice-status{color:var(--muted)}.voice-status{margin:.6rem 0 0;font-size:.78rem}.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media(max-width:760px){.game{padding-inline:.85rem}header{margin-bottom:1.5rem}.menu{display:flex;min-height:auto;flex-direction:column;align-items:stretch;gap:1.4rem}}
+@media(max-width:390px){.header-actions{gap:0}.text-button{padding-inline:.42rem;font-size:.8rem}.bank{min-width:8.6rem}.bank-piece{width:2.55rem}}
 .lobby-page .game{width:min(100%,42rem);padding-inline:clamp(1rem,5vw,2rem)}
 .lobby-page header{margin-bottom:var(--space-4)}
 .lobby-page .menu{display:block;min-height:0}
@@ -125,7 +122,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .lobby-page .mode{border-color:var(--line);border-radius:var(--radius-card);padding:1rem 1.1rem;box-shadow:none;transition:border-color 120ms ease,background-color 120ms ease}
 .lobby-page .mode:not(:disabled):hover{transform:none;border-color:var(--ink);box-shadow:none}
 
-
 .board { --check-square: #E2A79A; --mate-square: #CE8578; --check-edge: #7A3328; }
 :root[data-theme="dark"] .board { --check-square: #a9706a; --mate-square: #925852; --check-edge: #2a1614; }
 .board .board-row .square.in-check {
@@ -153,17 +149,10 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .board .board-row .square[data-state="checkmate"]::before {
   font-size: clamp(7px, 1.2vw, 9px);
 }
-.game-page .turn-card.is-check {
-  border-color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
-}
-.game-page .turn-card.is-check .turn-headline { color: var(--danger); }
-.game-page .turn-card.is-check .turn-dot { background: var(--danger); }
 
 .board,.bank-piece{touch-action:none}
 .drag-source .piece{opacity:1}
 .drag-ghost{position:fixed;z-index:1000;display:grid;width:4.5rem;height:4.5rem;place-items:center;transform:translate(-50%,-55%);pointer-events:none;filter:var(--shadow-lift)}
-@media(max-width:760px) and (max-height:700px){.game-page{padding-top:max(.25rem,env(safe-area-inset-top))}.game-page header{margin-bottom:0}.game-page .match-actions{height:2.2rem}.game-page .play-area{width:min(100%,calc(100svh - 12rem))}.game-page .player{min-height:3rem;padding:.2rem .1rem}.game-page .bank-piece{width:2.35rem}}
 
 /*
  * One normalized vector box keeps every piece, including the king, exactly
@@ -191,34 +180,10 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   transform: translate(-50%, -50%);
 }
 
-/* Availability is shown by the cursor, never by fading; a dashed empty slot
-   is what makes a shrinking reserve legible. */
-.game-page .bank-piece:disabled,
-.game-page .drag-source .piece {
-  opacity: 1;
-}
-
-@media(prefers-reduced-motion:no-preference){.square,.bank-piece{transition:outline-color 120ms ease,transform 120ms ease}.bank-piece:not(:disabled):active,.square:not(:disabled):active{transform:scale(.96)}.result-card{animation:result-in 160ms ease both}@keyframes result-in{from{opacity:0;transform:translateY(8px)}}}
-.match-action-buttons{display:flex;align-items:center;gap:.25rem}
+@media(prefers-reduced-motion:no-preference){.square,.bank-piece{transition:outline-color 120ms ease,transform 120ms ease}.bank-piece:not(:disabled):active,.square:not(:disabled):active{transform:scale(.96)}}
 .drag-source .piece{visibility:hidden!important;opacity:0!important}
 /* A chosen piece is under the mouse; the one it came from stays as a trace. */
 .piece-in-hand :is(.square, .bank-piece).selected .piece{opacity:.3}
-
-@media(max-width:760px) {
-  .game-page {
-    padding-top: max(.35rem, env(safe-area-inset-top));
-    padding-bottom: max(.35rem, env(safe-area-inset-bottom));
-  }
-
-  .game-page header {
-    min-height: 2.2rem;
-  }
-
-  .game-page .play-area {
-    --mobile-board-size: min(100vw - 1.7rem, 66svh - 5.5rem, 37rem);
-    width: var(--mobile-board-size);
-  }
-}
 
 .language-button { border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--muted);font-size:.75rem;font-weight:640;white-space:nowrap }
 :root[lang="ja"] h1,:root[lang="ja"] h2 { letter-spacing:-.045em }
@@ -229,61 +194,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 @media(max-width:760px) {
   .header-actions { gap:0 }
   .header-actions .text-button { padding-inline:.45rem }
-}
-
-/* Both sides get the same row, so the asymmetry is only in the labels:
-   status dot and a two-line identity on the left, reserve on the right. */
-.player {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 2px;
-}
-
-.player-identity {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 10px;
-}
-
-.player-dot {
-  flex: none;
-  width: 8px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--line);
-}
-
-/* A ring is an outline. Only something that genuinely floats casts a shadow. */
-.player.active-player .player-dot {
-  background: var(--accent);
-  outline: 4px solid color-mix(in srgb, var(--accent) 18%, transparent);
-}
-
-.player-lines {
-  display: grid;
-  min-width: 0;
-  gap: 2px;
-}
-
-.player-lines .eyebrow {
-  margin: 0;
-  font-size: 10px;
-}
-
-.game-page .player strong,
-.game-page .player .eyebrow {
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.game-page .player strong {
-  font-size: clamp(.78rem, 3.4vw, .9375rem);
-  font-weight: 640;
 }
 
 .reserve {
@@ -315,8 +225,8 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 }
 
 .bank-piece {
-  border: 1px solid var(--line);
-  background: var(--surface);
+  border: 1px solid var(--edge);
+  background: var(--board-light);
   padding: 0;
   cursor: pointer;
 }
@@ -333,39 +243,7 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 
 .bank-piece.selected {
   border-color: var(--ink);
-  outline: 3px solid color-mix(in srgb, var(--accent) 18%, transparent);
-}
-
-/* The turn card names both legal action types every turn. */
-.turn-card {
-  display: grid;
-  justify-items: start;
-  gap: 7px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  padding: 16px 18px;
-}
-
-.turn-headline {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 15px;
-  font-weight: 640;
-}
-
-.turn-dot {
-  flex: none;
-  width: 9px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.turn-card.is-waiting .turn-dot {
-  background: var(--muted);
+  outline: 3px solid var(--accent);
 }
 
 .turn-detail {
@@ -376,20 +254,7 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   text-wrap: pretty;
 }
 
-.turn-action {
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--accent-text);
-  font-size: 13px;
-  font-weight: 640;
-  cursor: pointer;
-}
-
 @media(max-width:760px) {
-  .turn-card {
-    margin: 10px 0;
-  }
 
   .bank-piece,
   .bank-slot {
@@ -397,220 +262,11 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   }
 }
 
-.chat-toggle,
-.media-toggle {
-  color: var(--muted);
-  font-size: .76rem;
-}
-
-.media-actions {
-  display: flex;
-  gap: .4rem;
-  margin-top: .8rem;
-}
-
-.media-toggle::before {
-  content: "";
-  display: inline-block;
-  width: .45rem;
-  aspect-ratio: 1;
-  margin-right: .42rem;
-  border-radius: 50%;
-  background: var(--muted);
-}
-
-.media-toggle.is-on {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--inverse);
-}
-
-.media-toggle.is-on::before {
-  background: #65d58a;
-}
-
-.video-stage {
-  position: relative;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  margin-top: .7rem;
-  border-radius: var(--radius-card);
-  background: #101210;
-}
-
-.video-stage #peer-video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.video-stage #local-video {
-  position: absolute;
-  right: .55rem;
-  bottom: .55rem;
-  width: 28%;
-  aspect-ratio: 4 / 3;
-  border: 1px solid rgb(255 255 255 / .55);
-  border-radius: var(--radius-control);
-  background: #202420;
-  object-fit: cover;
-}
-
-@media(min-width:900px) {
-  /* The play area dissolves into the match grid so the turn card can sit in
-     the rail on desktop while staying under the board on mobile. Rows: the
-     wide strip, the opponent, the connection strip, the board, then you. */
-  .game-page .play-area {
-    display: contents;
-  }
-
-  .game-page .player,
-  .game-page .board-frame,
-  .game-page .connection-strip {
-    max-width: 37rem;
-  }
-
-  .game-page .player.opponent {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  .game-page .connection-strip {
-    grid-column: 1;
-    grid-row: 3;
-  }
-
-  .game-page .board-frame {
-    grid-column: 1;
-    grid-row: 4;
-  }
-
-  .game-page .player.you {
-    grid-column: 1;
-    grid-row: 5;
-  }
-
-  .game-page .turn-card,
-  .game-page .review-card {
-    grid-column: 2;
-    grid-row: 2;
-  }
-
-  .game-page .match-rail {
-    grid-column: 2;
-    grid-row: 4;
-  }
-
-  .game-page .match-chat {
-    grid-column: 2;
-    grid-row: 6;
-    align-self: start;
-    margin-top: 0;
-    position: sticky;
-    top: 1rem;
-  }
-}
-
-
-@media(max-width:899px) {
-  .game-page .match-chat {
-    position: fixed;
-    z-index: 50;
-    right: .6rem;
-    bottom: max(.6rem, env(safe-area-inset-bottom));
-    left: .6rem;
-    width: auto;
-    max-height: min(82dvh, 42rem);
-    overflow: hidden;
-    margin: 0;
-    padding: .75rem;
-    border-color: rgb(127 127 127 / .28);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-dialog);
-  }
-
-  .game-page .match-chat.chat-collapsed {
-    right: .6rem;
-    left: auto;
-    width: auto;
-    min-width: 9.5rem;
-    padding: .55rem .65rem;
-  }
-
-  .game-page .match-chat.chat-collapsed .chat-heading > div {
-    display: none;
-  }
-
-  .game-page .match-chat.chat-collapsed .chat-heading {
-    justify-content: flex-end;
-  }
-
-  .game-page .match-chat.chat-collapsed .chat-toggle {
-    width: 100%;
-    border-color: transparent;
-    background: var(--ink);
-    color: var(--inverse);
-  }
-
-  .game-page #chat-body {
-    display: flex;
-    max-height: calc(min(82dvh, 42rem) - 3.2rem);
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  .game-page #chat-body[hidden] {
-    display: none;
-  }
-
-  .game-page .chat-log {
-    min-height: 5rem;
-    max-height: none;
-    flex: 1 1 auto;
-    overscroll-behavior: contain;
-  }
-
-  .game-page .video-stage {
-    flex: 0 1 30dvh;
-    min-height: 8rem;
-  }
-
-  .game-page .chat-form,
-  .game-page .quick-chat,
-  .game-page .media-actions {
-    flex: 0 0 auto;
-  }
-}
-
-/* Right rail: the move list, then the Undo / Resign pair. */
-.match-rail {
-  display: grid;
-  gap: 12px;
-}
-
 .moves {
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--surface);
-}
-
-.moves-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 14px;
-}
-
-.moves-header strong {
-  font-size: 12.5px;
-  font-weight: 640;
-}
-
-.moves-hint {
-  margin-right: auto;
-  color: var(--muted);
-  font-size: 11px;
 }
 
 .stepper {
@@ -626,31 +282,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 #moves-body {
   max-height: 14rem;
   overflow-y: auto;
-}
-
-.moves-row {
-  display: grid;
-  grid-template-columns: 30px 1fr 1fr;
-  gap: 8px;
-  padding: 4px 14px;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.moves-head {
-  border-block: 1px solid var(--hairline);
-  background: var(--sunk);
-  color: var(--muted);
-  font-family: inherit;
-  font-size: 10px;
-  font-weight: 640;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-}
-
-.moves-row > span:first-child {
-  color: var(--muted);
 }
 
 .move-cell {
@@ -673,140 +304,15 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   font-weight: 640;
 }
 
-.last-move {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  border-top: 1px solid var(--hairline);
-  background: var(--sunk);
-  padding: 10px 14px;
-  font-size: 12.5px;
-}
-
-.last-move-dot {
-  flex: none;
-  width: 6px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.moves-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  border-top: 1px solid var(--hairline);
-  padding: 8px 12px;
-}
-
-.moves-legend {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.moves-link {
-  margin-left: auto;
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--accent-text);
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 640;
-}
-
-.rail-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.rail-button {
-  font-size: 13px;
-}
-
-/* A reviewed board must never be mistakable for a live one. */
-.play-area.is-reviewing .reserve {
-  opacity: .45;
-}
-
-/* The log is already --paper, so the pill takes --surface to read as one. */
-.chat-event {
-  display: flex;
-  align-self: center;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin: 0;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  padding: 6px 12px;
-  font-size: 11.5px;
-  text-align: center;
-}
-
-.chat-event::before {
-  content: "";
-  flex: none;
-  width: 6px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.chat-event button {
-  border-radius: var(--radius-pill);
-  font-size: 11px;
-}
-
 @media(min-width:900px) {
   #moves-toggle {
     display: none;
   }
 }
 
-/* Mobile keeps only the last-move strip until the Moves link opens the list. */
-@media(max-width:899px) {
-  .match-rail {
-    width: min(100%, 37rem);
-    margin: 10px auto 0;
-  }
-
-  .moves-header,
-  .moves-table,
-  .moves-footer {
-    display: none;
-  }
-
-  .match-rail.is-open .moves-header {
-    display: flex;
-  }
-
-  .match-rail.is-open .moves-table {
-    display: block;
-  }
-
-  .match-rail.is-open .moves-footer {
-    display: flex;
-  }
-
-  .rail-button {
-    padding: 13px 12px;
-  }
-}
-
 /* Keyboard play: one tab stop on the board, with the cursor tracked in JS. */
 .board:focus-visible {
   outline: none;
-}
-
-.game-page .square.is-cursor {
-  z-index: 3;
-  /* The double ring stays visible on both board colours. */
-  box-shadow: inset 0 0 0 2px var(--surface), inset 0 0 0 4px var(--focus);
 }
 
 /* Square names appear only while the keyboard is in use. */
@@ -1257,34 +763,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   font-size: 12.5px;
 }
 
-/* Says when the disabled action unlocks, rather than leaving it a mystery. */
-.card-note {
-  margin: 10px 0 0;
-  color: var(--muted);
-  font-size: 12.5px;
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-
-/*
- * The way out sits under the sentence, not inside it. Inline it needed vertical
- * padding to reach a 44px target, and that padding stretched the line box —
- * the sentence above it gained a visible gap before its last line.
- */
-.card-note {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.card-note .card-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-left: 0;
-  padding-block: 0;
-}
-
 /* Three dots. They carry "still listening", so they move — but only when
  * motion is welcome, and the pulse is hidden outright once no relay answers,
  * so it never animates over a search that has actually stalled. */
@@ -1315,22 +793,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   font-weight: 640;
 }
 
-.progress {
-  overflow: hidden;
-  height: 5px;
-  border-radius: var(--radius-pill);
-  background: var(--sunk);
-  margin-top: 4px;
-}
-
-.progress i {
-  display: block;
-  width: 0;
-  height: 100%;
-  border-radius: var(--radius-pill);
-  background: var(--warn);
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .pulse i {
     animation: listening 1.1s ease-in-out infinite;
@@ -1348,74 +810,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
     0%, 60%, 100% { opacity: .25; transform: translateY(0) scale(.7); }
     30%           { opacity: 1;   transform: translateY(-5px) scale(1.15); }
   }
-
-  /* The countdown is redrawn once a second; without this it steps. */
-  .progress i {
-    transition: width 1s linear;
-  }
-
-  /* The app's real loading state. "Bot is thinking" showed a grey dot and a
-     line of text, with nothing to say it was working. is-pending, not
-     is-waiting: the latter is also true once the game is over, and a
-     checkmate should not sit there pulsing as though something is coming. */
-  .turn-card.is-pending .turn-dot {
-    animation: thinking 1.1s ease-in-out infinite;
-  }
-
-  @keyframes thinking {
-    0%, 100% { opacity: .35; transform: scale(.7); }
-    50%      { opacity: 1;   transform: scale(1.1); }
-  }
-
-  /* Whose move it is, said by the board rather than in words. */
-  .player.active-player .player-dot {
-    animation: on-move 1.9s ease-in-out infinite;
-  }
-
-  @keyframes on-move {
-    0%, 100% { outline-width: 3px; outline-color: color-mix(in srgb, var(--accent) 22%, transparent); }
-    50%      { outline-width: 9px; outline-color: color-mix(in srgb, var(--accent) 4%, transparent); }
-  }
-
-  /*
-   * The end of a match was a card that was simply there on the next frame.
-   * It is the one moment in a game worth a beat, so the veil fades and the
-   * card arrives from below. It sits on `.board-frame`, not inside a square,
-   * so no render throws it away mid-flight — and `[hidden]` is
-   * `display: none`, so the animation runs on the frame it stops being
-   * hidden and not again until it is dismissed and comes back.
-   */
-  .result-overlay:not([hidden]) {
-    animation: result-veil 220ms ease-out both;
-  }
-
-  .result-overlay:not([hidden]) .result-card {
-    animation: result-rise 320ms cubic-bezier(.2, .8, .25, 1) both;
-  }
-
-  @keyframes result-veil {
-    from { opacity: 0; }
-    to   { opacity: 1; }
-  }
-
-  @keyframes result-rise {
-    from { opacity: 0; transform: translateY(16px) scale(.97); }
-    to   { opacity: 1; transform: none; }
-  }
-}
-
-.progress-legend {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.progress-legend span:last-child {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
 }
 
 .card-actions {
@@ -1430,30 +824,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   font-size: 13px;
   text-align: center;
 }
-
-/* The strip reports your own connection; the cards report theirs. */
-.connection-strip {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0 0 8px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-control);
-  background: var(--sunk);
-  padding: 9px 12px;
-  font-size: 13px;
-}
-
-.conn-dot {
-  flex: none;
-  width: 8px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--ok);
-}
-
-.connection-strip.is-warn .conn-dot { background: var(--warn); }
-.connection-strip.is-danger .conn-dot { background: var(--danger); }
 
 #connection-note {
   margin-left: auto;
@@ -1472,54 +842,8 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   }
 }
 
-/* Message bubbles: theirs on paper, yours in ink, each notched on its own side. */
-.chat-bubble {
-  border-radius: var(--radius-card) var(--radius-card) var(--radius-card) var(--radius-control);
-  padding: 8px 11px;
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.chat-peer .chat-bubble {
-  border: 1px solid var(--hairline);
-  background: var(--paper);
-}
-
-.chat-own .chat-bubble {
-  border-radius: var(--radius-card) var(--radius-card) var(--radius-control) var(--radius-card);
-  background: var(--ink);
-  color: var(--surface);
-}
-
-.chat-meta {
-  color: var(--muted);
-  font-size: 10.5px;
-}
-
-.chat-separator {
-  margin: 0;
-  color: #8a9490;
-  font-size: 11px;
-  text-align: center;
-}
-
-.quick-chat button {
-  font-size: 12px;
-  font-weight: 640;
-}
-
 /* Mobile keeps the phrases on one line so chat stays usable one-handed. */
 @media(max-width:899px) {
-  .quick-chat {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-  }
-
-  .quick-chat button {
-    min-height: 44px;
-    white-space: nowrap;
-  }
 
   /*
    * On a phone the board is already as wide as the screen allows, so it cannot
@@ -1528,15 +852,9 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
    * stay in the accessibility tree; they just stop taking a row on screen.
    */
 
-  /* "Opponent" / "You" over a named row, on its own side of the board, with a
-   * dot that lights up on turn. The word is the least of those four signals. */
-  .game-page .player .eyebrow,
-  /* "Black reserve · 3" / "Your reserve · tap to deploy": the tiles sit under
-   * their owner's name and count themselves. Kept for aria-labelledby. */
-  .reserve-label,
-  /* The toast repeated what the turn card and the Moves line both already say.
-   * Still announced to screen readers, no longer a third copy on screen. */
-  .game-page .announcement {
+  /* "Black reserve · 3": the tiles sit under their owner's name and count
+   * themselves. Kept for aria-labelledby. */
+  .reserve-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1547,21 +865,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
     white-space: nowrap;
   }
 
-  .player {
-    padding: 6px 2px;
-  }
-
-  /*
-   * Usually two words. As a bordered panel it was the second-heaviest shape on
-   * the screen, arguing with the board; as a line it still reads at a glance.
-   * The review card keeps its frame — that one is a warning, not a status.
-   */
-  .turn-card:not(.review-card) {
-    border-color: transparent;
-    background: none;
-    padding: 6px 2px;
-  }
-
   /*
    * Everything you tap is at least 44px tall. Measured before: the header
    * buttons were 33, New game 37, and the Moves toggle 43x14 — a fingertip
@@ -1569,8 +872,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
    */
   .text-button,
   .reset,
-  .rail-button,
-  .moves-link,
   .site-nav a,
   .brand {
     display: inline-flex;
@@ -1618,9 +919,7 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
  * well, and keep the rows that flank it on the board's own width so the
  * column still reads as one object.
  */
-.board-frame,
-.game-page .player,
-.game-page .turn-card {
+.board-frame {
   width: min(100%, calc(100svh - 14rem));
   margin-inline: auto;
 }
@@ -1629,89 +928,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .board-frame {
   position: relative;
 }
-
-.result-overlay {
-  position: absolute;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  inset: 0;
-  background: rgb(24 32 28 / .32);
-  padding: 26px 16px;
-}
-
-.result-card {
-  display: grid;
-  justify-items: start;
-  gap: 14px;
-  width: min(100%, 26rem);
-  max-height: 100%;
-  overflow-y: auto;
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  padding: 22px 24px;
-  box-shadow: var(--shadow-dialog);
-}
-
-.result-card .eyebrow {
-  margin: 0;
-  font-size: 10px;
-}
-
-.result-card.is-win .eyebrow {
-  color: var(--accent-text);
-}
-
-.result-card h2 {
-  margin: 0;
-  font-size: 27px;
-  letter-spacing: -.045em;
-  line-height: 1;
-}
-
-.result-detail {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13.5px;
-  line-height: 1.55;
-  text-wrap: pretty;
-}
-
-.result-card .card-actions {
-  width: 100%;
-  margin: 0;
-}
-
-.result-card .card-link {
-  margin: 0;
-}
-
-@media(max-width:400px) {
-  .result-card {
-    padding: 18px;
-  }
-
-  .result-card h2 {
-    font-size: 24px;
-  }
-}
-
-/* On a short board the card tightens rather than swallowing the position. */
-@media(max-height:640px) {
-  .result-overlay {
-    padding: 12px;
-  }
-
-  .result-card {
-    gap: 10px;
-    padding: 16px 18px;
-  }
-
-  .result-card h2 {
-    font-size: 22px;
-  }
-}
-
 
 /* The clock, chosen before an online match. */
 .clock-choice {
@@ -1780,20 +996,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   outline-offset: -2px;
 }
 
-/* The clock never flashes and never beeps; it only gains weight. */
-.clock {
-  flex: none;
-  margin: 0 0 0 12px;
-  font-family: var(--font-mono);
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.clock.is-low {
-  font-weight: 640;
-}
-
 .cues {
   display: grid;
   grid-column: 1 / -1;
@@ -1848,61 +1050,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 }
 
 /*
- * A phone held sideways has width to spare and almost no height. Stacking the
- * panels under the board there costs the one axis that is scarce, so the board
- * takes the left column sized by height, and everything else sits beside it.
- * Same content, same order for a screen reader — only the arrangement moves.
- */
-@media (orientation: landscape) and (max-height: 620px) {
-  /* Every row above the board costs it the axis that is already scarce. */
-  .game-page {
-    padding-top: max(.5rem, env(safe-area-inset-top));
-  }
-
-  .game-page header {
-    margin-bottom: .4rem;
-  }
-
-  .game-page #match {
-    display: grid;
-    /* A definite first track: sizing it from the board's own width instead
-       would be circular, and the board collapses. */
-    grid-template-columns: min(58vw, calc(100svh - 4.5rem)) minmax(190px, 1fr);
-    column-gap: 18px;
-    align-items: start;
-  }
-
-  .game-page .play-area {
-    display: contents;
-  }
-
-  .game-page .network-card,
-  .game-page .announcement {
-    grid-column: 1 / -1;
-  }
-
-  /* Pinned to row 1: the side stack is earlier in the DOM, so left to
-     auto-placement the board starts a row below it and loses the height. */
-  .game-page .board-frame {
-    grid-column: 1;
-    grid-row: 1 / span 6;
-    width: 100%;
-  }
-
-  /* Home / New game join the side stack rather than pushing the board down. */
-  .game-page .match-actions,
-  .game-page .player,
-  .game-page .turn-card,
-  .game-page .match-rail {
-    grid-column: 2;
-    /* Fill the side column: the shared board width and the centring that go
-       with it belong to the stacked layout, not to this one. */
-    width: auto;
-    margin-inline: 0;
-  }
-}
-
-/*
  * While a copy of the piece is in flight the real one waits, hidden. The class
  * sits on the square rather than the piece because a render replaces the piece
  * and leaves the square alone.
@@ -1950,16 +1097,6 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   .mode:not(:disabled):hover {
     transform: none;
   }
-}
-
-
-/*
- * Turn copy ranges from a two-line instruction to just “Your turn”. Reserve
- * the longest normal state so changing turns never moves the board.
- */
-.game-page .turn-card:not(.review-card) {
-  min-height: 6.375rem;
-  margin-bottom: 1rem;
 }
 
 /* AI spectator: the board remains the visual focus while playback controls
@@ -2033,29 +1170,10 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .position-foot label { display:grid;gap:.25rem;color:var(--muted);font-size:.7rem;font-weight:640;text-transform:uppercase }
 .position-foot select,.position-foot button { min-height:2.75rem }
 .position-error { min-height:1.5rem;margin:.5rem 0 0;color:var(--danger);font-size:.78rem;text-align:center }
-.puzzle-page .game { width:min(100%,65rem) }
-.puzzle-heading { display:flex;align-items:end;justify-content:space-between;gap:1rem;margin-bottom:1rem }
-.puzzle-heading h1 { margin:.15rem 0;font-size:clamp(2rem,6vw,3.5rem) }
-.puzzle-layout { display:grid;grid-template-columns:minmax(0,37rem) minmax(16rem,20rem);gap:clamp(1rem,4vw,2.5rem);align-items:start;justify-content:center }
-.puzzle-stage { min-width:0 }
 .replay-seat { display:flex;min-height:3.75rem;align-items:center;justify-content:space-between;gap:.75rem }
 .replay-seat .replay-player { min-width:0;flex:1 }
 .replay-seat .reserve { flex:0 0 auto }
 .replay-seat .bank-piece,.replay-seat .bank-slot { width:2.85rem }
-.puzzle-panel { display:grid;gap:.75rem;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);padding:1rem }
-.puzzle-settings summary { min-height:2.75rem;display:flex;align-items:center;cursor:pointer;font-size:.75rem;font-weight:640;text-transform:uppercase;letter-spacing:.08em }
-.puzzle-settings .variant-choice { display:grid;gap:.375rem;margin:0 0 .75rem }
-.puzzle-levels { display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.35rem;margin:0;border:0;padding:0 }
-.puzzle-levels legend { position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0) }
-.puzzle-levels label { position:relative;cursor:pointer }
-.puzzle-levels input { position:absolute;opacity:0 }
-.puzzle-levels span { display:grid;min-height:2.5rem;place-items:center;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--paper);color:var(--muted);font-size:.72rem;font-weight:640 }
-.puzzle-levels input:checked + span { border-color:var(--ink);background:var(--ink);color:var(--inverse) }
-.puzzle-levels input:focus-visible + span { outline:2px solid var(--focus);outline-offset:2px }
-.puzzle-toggles { display:grid;margin-top:.5rem;color:var(--muted);font-size:.78rem }
-.puzzle-toggles label { display:flex;min-height:2rem;align-items:center;gap:.5rem;cursor:pointer }
-.puzzle-toggles input { width:1.05rem;height:1.05rem;accent-color:var(--accent) }
-.puzzle-panel h2 { margin:0;font-size:1.2rem }
 .puzzle-feedback { display:grid;grid-template-columns:1.8rem 1fr;min-height:4rem;align-items:center;gap:.65rem;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--paper);padding:.7rem .8rem;color:var(--muted) }
 .puzzle-feedback > span { display:grid;width:1.8rem;aspect-ratio:1;place-items:center;border-radius:50%;background:var(--sunk);color:var(--muted);font-weight:640 }
 .puzzle-feedback p { margin:0;line-height:1.4 }
@@ -2064,22 +1182,9 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .puzzle-feedback[data-state="wrong"] { border-color:color-mix(in srgb,var(--danger) 55%,var(--line));background:color-mix(in srgb,var(--danger) 8%,var(--paper));color:var(--ink) }
 .puzzle-feedback[data-state="wrong"] > span { background:var(--danger);color:white }
 .puzzle-feedback[data-state="solved"] { outline:3px solid color-mix(in srgb,var(--ok) 28%,transparent) }
-/* The id: the rules dialog's lessons use .puzzle-feedback too. */
-/* Two lines tall, so an answer never moves the buttons below it. */
-#puzzle-feedback { min-height:3.75rem;border:0;padding:.5rem .75rem;outline:0;font-size:.875rem }
-#puzzle-feedback[data-state="ready"] { grid-template-columns:1fr;padding-inline:0;background:none }
-#puzzle-feedback[data-state="ready"] > span { display:none }
-.puzzle-actions { display:grid;grid-template-columns:1fr 1fr;gap:.5rem }
-.puzzle-panel .watch-moves { max-height:10rem }
-/* Before the first move there is no line to show, and on a phone that
-   empty strip costs the board a row. */
-#puzzle-line:empty { display:none }
-.puzzle-panel .watch-moves p { margin:.2rem 0;padding:.25rem .4rem;color:var(--muted);font-size:.78rem }
-.puzzle-panel details { color:var(--muted);font-size:.75rem }
-.puzzle-panel .puzzle-settings { margin-top:.25rem;border-top:1px solid var(--line);padding-top:.5rem;color:var(--ink) }
 /* A wrong answer shakes — and shaking is movement, so it is gated like every
-   other transform in this sheet. Under `reduce` the feedback panel's own
-   danger border and fill already say it, with nothing left to substitute. */
+   other transform in this sheet. Under `reduce` the turn line
+   already says it, with nothing left to substitute. */
 @media(prefers-reduced-motion:no-preference) {
   .puzzle-wrong { animation:puzzle-wrong 180ms ease }
   @keyframes puzzle-wrong { 40% { transform:translateX(-4px) } 75% { transform:translateX(3px) } }
@@ -2105,52 +1210,10 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   /* Geometry comes from .is-full; this is only the safe-area padding. */
   .position-dialog { border:0;padding:max(.75rem,env(safe-area-inset-top)) .75rem max(.75rem,env(safe-area-inset-bottom)) }
   .position-tools { grid-template-columns:repeat(5,1fr) }
-  .puzzle-page .game { padding-inline:.75rem }
-  .puzzle-page header { margin-bottom:.4rem }
-  .puzzle-heading { margin-bottom:.35rem }
-  .puzzle-heading h1 { font-size:1.8rem }
-  .puzzle-layout { grid-template-columns:1fr;gap:.5rem }
-  .puzzle-panel { display:contents }
-  .puzzle-panel h2 { order:2;margin:.15rem 0;font-size:1rem }
-  /* The board is the page, so it takes the full width. An earlier pass capped
-     it at calc(100svh - 32rem) to clear the fixed action bar, which bought
-     nothing — the page scrolls at every mobile height anyway (959px of content
-     at 844 tall) — and cost the board a third of itself: 332px at 390x844,
-     188px at 390x700, 128px at 360x640. The bar is cleared by reserving room
-     for it below the content instead, which is what a fixed bar needs. */
-  .puzzle-stage { order:3;width:100%;margin:auto }
   .puzzle-feedback { order:4 }
-  .puzzle-stage .replay-player { min-height:1.75rem }
   .replay-seat { min-height:3rem }
   .replay-seat .bank-piece,.replay-seat .bank-slot { width:2.4rem }
   .puzzle-feedback { min-height:3.4rem;font-size:.8rem }
-  #puzzle-feedback[data-state="ready"] { min-height:0 }
-  #puzzle-line { order:5 }
-  .puzzle-panel .watch-moves { display:flex;max-height:2.8rem;overflow-x:auto }
-  .puzzle-panel .watch-moves p { flex:0 0 auto }
-  .puzzle-panel details { display:none }
-  .puzzle-panel .puzzle-settings { display:block;order:6;margin:0;border:1px solid var(--line) }
-  .puzzle-settings summary { display:none }
-  .puzzle-levels span { min-height:2.25rem }
-  .puzzle-toggles { grid-template-columns:1fr 1fr;margin-top:.4rem;font-size:.7rem }
-  .puzzle-actions { position:fixed;right:.75rem;bottom:max(.65rem,env(safe-area-inset-bottom));left:.75rem;z-index:20;padding:.4rem;border:1px solid var(--line);border-radius:var(--radius-card);background:color-mix(in srgb,var(--surface) 94%,transparent);box-shadow:var(--shadow-dialog);backdrop-filter:blur(10px) }
-  /* Room for the fixed action bar, and for the feedback strip above it once
-     there is something to say. Measured: bar 74px + 10px inset, feedback 54px
-     + its own gap. Without the second case the reserve under the board sat
-     behind the bar. */
-  .puzzle-page .game { padding-bottom:8.25rem }
-  .puzzle-page .game:has(#puzzle-feedback:not([data-state="ready"])) { padding-bottom:10.5rem }
-  /* The id, not the class: every page's rules dialog carries a
-     .puzzle-feedback of its own, and the class form pulled the tutorial's
-     answer out of its panel to the foot of the screen. */
-  #puzzle-feedback:not([data-state="ready"]) { position:fixed;right:.75rem;bottom:4.75rem;left:.75rem;z-index:19;box-shadow:var(--shadow-dialog) }
-}
-
-@media (max-width: 760px) {
-  .game-page .turn-card:not(.review-card) {
-    min-height: 4.75rem;
-    margin-bottom: .875rem;
-  }
 }
 
 /* Recorded games: dense enough to scan, quiet enough to keep the game itself
@@ -2167,7 +1230,7 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .library-stats span { color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em }
 .library-filters { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem;margin:1rem 0 }
 .library-filters label { display:grid;gap:.3rem;color:var(--muted);font-size:.7rem;font-weight:640;text-transform:uppercase;letter-spacing:.08em }
-.library-filters label[hidden], .puzzle-levels label[hidden] { display:none }
+.library-filters label[hidden] { display:none }
 .library-filters select { min-width:0 }
 .filter-count { margin:.75rem 0;color:var(--muted);font-size:.8rem }
 .game-library-list { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem }
@@ -2272,29 +1335,10 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   .header-actions { margin-left:auto }
 }
 
-/*
- * A match is the one screen where leaving is not the job, and every row above
- * the board costs it the axis that is already scarce on a phone. The nav is
- * clipped from the screen, not from the accessibility tree — same rule as the
- * reserve labels and the toast beside it.
- */
-@media(max-width:760px) {
-  .game-page .site-nav {
-    position:absolute;
-    width:1px;
-    height:1px;
-    overflow:hidden;
-    clip:rect(0 0 0 0);
-    white-space:nowrap;
-  }
-}
-
 @media(max-width:480px) {
   .game { padding-inline:1rem }
   header,
-  .game-page header,
   .watch-page header,
-  .puzzle-page header,
   .library-page header,
   .lobby-page header {
     gap:.5rem;
@@ -2410,7 +1454,7 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .variant-description { color: var(--muted); max-width: 76ch; font-size: .875rem; line-height: 1.5; margin: 0; }
 
 .bank-piece { position:relative }
-.bank-count { position:absolute;right:1px;bottom:0;font-size:.7rem;line-height:1;padding:2px;background:var(--paper);color:var(--ink);border-radius:var(--radius-control);pointer-events:none }
+.bank-count { position:absolute;top:-7px;right:-6px;box-sizing:border-box;min-width:18px;height:18px;padding:0 3px;border-radius:var(--radius-control);background:#131A16;color:#FCFAF4;font:640 var(--text-xs)/18px var(--font-sans);text-align:center;pointer-events:none }
 
 /* Quiet-drop refusals use the same striped state as the Classic reference. */
 .square.refused{cursor:not-allowed}

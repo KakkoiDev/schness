@@ -1,15 +1,15 @@
 import { botRequest as botSearch } from './arena.js';
 import {
-  BANK_PIECES, BLACK, KING, WHITE,
-  actionKey, attackersOf, banksCaptures, getResult, isInCheck, kingSquare,
+  BANK_PIECES, WHITE,
+  actionKey, attackersOf, getResult, isInCheck, kingSquare,
   legalActions, opponent,
 } from './rules.js';
-import { colorName, pieceName, squareName } from './notation.js';
-import { captureNotice, gameRecord, moveCount, pairMoves, pliesToUndo } from './history.js';
+import { colorName, squareName } from './notation.js';
+import { capturedInto, gameRecord, keptCapture, moveCount, pliesToUndo } from './history.js';
 import { isCursorKey, moveCursor, readEntry } from './keyboard.js';
-import { refusedDrops, DROP_REFUSAL, actionAt, bankSelection, boardSelection, destinations, setupActionAt, setupDestinations } from './interaction.js';
+import { refusedDrops, actionAt, bankSelection, boardSelection, destinations, setupActionAt, setupDestinations } from './interaction.js';
 import { resultLabel } from './watch.js';
-import { WIN_COPY, applyActionMessage, makeActionMessage, outcomeSummary } from './game-message.js';
+import { applyActionMessage, makeActionMessage, outcomeSummary } from './game-message.js';
 import { chosenActions, forgetMatch, loadMatch, matchRecord, parseMatchRecord, playOn, reconcileActions, replayActions, saveMatch, startGame } from './match.js';
 import { createGameId, gameRoute, gameUrl, matchSeed } from './navigation.js';
 import { variantHref } from './variant-catalog.js';
@@ -21,6 +21,8 @@ import {
 import { searchMessage } from './matchmaking.js';
 import { actionHighlights, checkedSquares, createBoard, pieceElement, renderBoard, renderReserve, setBoardOrientation } from './board-ui.js';
 import { createCarry } from './carry.js';
+import { pipMarks, turnWords } from './turn-line.js';
+import { moveRows, plainCell, renderPips, scrollToCurrent, setText } from './table-ui.js';
 import {
   botDifficulty, clockMode, setBotDifficulty,
   setSoundSettings, soundSettings,
@@ -41,7 +43,7 @@ const board = document.querySelector('#board');
 const trainingPanel = document.querySelector('#training-panel');
 const botLevel = document.querySelector('#bot-level');
 botLevel.value = botDifficulty();
-botLevel.addEventListener('change', () => setBotDifficulty(botLevel.value));
+botLevel.addEventListener('change', () => { setBotDifficulty(botLevel.value); render(); });
 const trainingAnalysis = attachAnalysis({
   toggles: { mate: document.querySelector('#training-mate'), advantage: document.querySelector('#training-advantage') },
   bar: document.querySelector('#training-bar'), fill: document.querySelector('#training-fill'),
@@ -52,47 +54,43 @@ const trainingAnalysis = attachAnalysis({
 let analyzedPosition = null;
 const humanBank = document.querySelector('#human-bank');
 const opponentBank = document.querySelector('#opponent-bank');
-const humanName = document.querySelector('#human-name');
 const opponentName = document.querySelector('#opponent-name');
 const turnCard = document.querySelector('#turn-card');
 const turnTitle = document.querySelector('#turn-title');
 const turnDetail = document.querySelector('#turn-detail');
-const deselectButton = document.querySelector('#deselect');
-const resultOverlay = document.querySelector('#result-overlay');
-const resultCard = resultOverlay.querySelector('.result-card');
-const resultEyebrow = document.querySelector('#result-eyebrow');
-const resultHeadline = document.querySelector('#result-headline');
-const resultDetail = document.querySelector('#result-detail');
-const resultPrimary = document.querySelector('#result-primary');
-const resultSecondary = document.querySelector('#result-secondary');
-const resultHome = document.querySelector('#result-home');
+const turnActions = document.querySelector('#turn-actions');
+const table = document.querySelector('#table');
+const humanStatus = document.querySelector('#human-status');
+const opponentStatus = document.querySelector('#opponent-status');
+const humanPips = document.querySelector('#human-pips');
+const opponentPips = document.querySelector('#opponent-pips');
 const humanClock = document.querySelector('#human-clock');
 const opponentClock = document.querySelector('#opponent-clock');
 const soundDialog = document.querySelector('#sound-dialog');
 const announcement = document.querySelector('#announcement');
 const shortcutsDialog = document.querySelector('#shortcuts-dialog');
-const reviewCard = document.querySelector('#review-card');
-const reviewTitle = document.querySelector('#review-title');
-const reviewLive = document.querySelector('#review-live');
 const matchRail = document.querySelector('#match-rail');
+const sheetClose = document.querySelector('#sheet-close');
 const movesBody = document.querySelector('#moves-body');
-const movesToggle = document.querySelector('#moves-toggle');
-const lastMoveText = document.querySelector('#last-move-text');
+const recentMoves = document.querySelector('#recent-moves');
+const glance = document.querySelector('#glance');
+const dock = document.querySelector('#dock');
+const dockUndo = document.querySelector('#dock-undo');
+const dockTalk = document.querySelector('#dock-talk');
+const dockReview = document.querySelector('#dock-review');
+const dockMore = document.querySelector('#dock-more');
 const copyGame = document.querySelector('#copy-game');
 const undoButton = document.querySelector('#undo');
+const offerDrawButton = document.querySelector('#offer-draw');
 const resignButton = document.querySelector('#resign');
+const reviewButton = document.querySelector('#review');
 const moveFirst = document.querySelector('#move-first');
 const moveBack = document.querySelector('#move-back');
 const moveForward = document.querySelector('#move-forward');
-const opponentBankLabel = document.querySelector('#opponent-bank-label');
-const humanBankLabel = document.querySelector('#human-bank-label');
+const moveLast = document.querySelector('#move-last');
 const networkCard = document.querySelector('#network-card');
-const waitingHeadline = document.querySelector('#waiting-headline');
-const waitingDetail = document.querySelector('#waiting-detail');
 const cardStates = {
   waiting: document.querySelector('#card-waiting'),
-  joined: document.querySelector('#card-joined'),
-  reconnect: document.querySelector('#card-reconnect'),
   expired: document.querySelector('#card-expired'),
 };
 const inviteUrl = document.querySelector('#invite-url');
@@ -103,24 +101,11 @@ const searchPulse = document.querySelector('#search-pulse');
 const waitingBot = document.querySelector('#waiting-bot');
 const inviteQr = document.querySelector('#invite-qr');
 const inviteScan = document.querySelector('#invite-scan');
-const claimNote = document.querySelector('#claim-note');
-const joinedHeadline = document.querySelector('#joined-headline');
 const onAir = document.querySelector('#on-air');
-const chatSummary = document.querySelector('#chat-summary');
 const pageTitle = document.title;
 let connectionTimer = null;
-let connectionText = '';
-let joinedTimer = null;
-const reconnectBar = document.querySelector('#reconnect-bar');
-const reconnectLeft = document.querySelector('#reconnect-left');
-const claimWin = document.querySelector('#claim-win');
-const keepWaiting = document.querySelector('#keep-waiting');
 const newOnline = document.querySelector('#new-online');
 const botInstead = document.querySelector('#bot-instead');
-const connectionStrip = document.querySelector('#connection-strip');
-const connectionLabel = document.querySelector('#connection-label');
-const connectionNote = document.querySelector('#connection-note');
-const resetButton = document.querySelector('#reset');
 const swapSideButton = document.querySelector('#swap-side');
 const rulesDialog = document.querySelector('#rules-dialog');
 const matchChat = document.querySelector('#match-chat');
@@ -128,8 +113,6 @@ const chatLog = document.querySelector('#chat-log');
 const chatForm = document.querySelector('#chat-form');
 const chatMessage = document.querySelector('#chat-message');
 const chatNote = document.querySelector('#chat-note');
-const chatBody = document.querySelector('#chat-body');
-const chatToggle = document.querySelector('#chat-toggle');
 const quickChat = document.querySelector('#quick-chat');
 const voiceStatus = document.querySelector('#voice-status');
 const voiceToggle = document.querySelector('#voice-toggle');
@@ -142,7 +125,8 @@ const peerAudio = document.querySelector('#peer-audio');
 const route = gameRoute(window.location.search);
 const variant = route?.variant ?? 'canonical';
 const seed = route ? matchSeed(route.gameId) : 0;
-const mobileChatQuery = window.matchMedia('(max-width: 899px)');
+// Where the rail has no room beside the table, it is a sheet behind the dock.
+const sheetQuery = window.matchMedia('(max-width: 899px), (max-height: 520px)');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let { position } = startGame(variantRules(variant));
@@ -159,11 +143,10 @@ let microphoneStream = null;
 let microphoneStarting = false;
 let cameraStream = null;
 let cameraStarting = false;
-let chatEnabled = !mobileChatQuery.matches;
-let unreadMessages = 0;
+let latestMessage = '';
 let lastAction = null;
 let opponentLabel = 'Bot';
-let failure = null;
+let botFailed = false;
 let history = [];
 let timeline = [position];
 let reviewPly = null;
@@ -171,6 +154,8 @@ let reviewPly = null;
 let ending = null;
 let outbox = [];
 let sendFailed = false;
+// A saved match is on the board, and its opponent has not been found yet.
+let rejoining = false;
 let reconnectDeadline = null;
 let reconnectTimer = null;
 let cursor = 0;
@@ -182,12 +167,16 @@ let takebackPending = false;
 let takebackAllowed = false;
 // One saved match per pairing: a second could refill a clock.
 let resumeHeard = false;
-let offers = [];
+// What the opponent has asked and we have not answered: 'draw', 'takeback'.
+let offers = new Set();
 let clockAgreed = false;
 let rejoinTimer = null;
 let drawOffered = false;
-let resultDismissed = false;
-let resultAnnounced = false;
+let resigning = false;
+let refused = false;
+// One line of news for the player, until they or the opponent act.
+let note = '';
+let lowTime = false;
 let clock = createClock(clockMode());
 let clockSince = null;
 let clockTimer = null;
@@ -209,7 +198,7 @@ createBoard(board, {
 const carry = createCarry({
   board,
   state: () => ({ position, selection, canAct: canHumanAct() }),
-  lift: (chosen) => { selection = chosen; render(); },
+  lift: (chosen) => { selection = chosen; refused = false; note = ''; render(); },
   drop: (square) => {
     if (square === null) selection = null;
     render();
@@ -222,13 +211,6 @@ const carry = createCarry({
 board.addEventListener('keydown', onBoardKey);
 board.addEventListener('pointerdown', () => setKeyboardActive(false));
 
-mobileChatQuery.addEventListener('change', ({ matches }) => {
-  chatEnabled = !matches;
-  unreadMessages = 0;
-  updateCommunicationUi();
-});
-
-resetButton.addEventListener('click', startNewGame);
 swapSideButton.addEventListener('click', () => {
   if (mode !== 'bot') return;
   resetState('bot', opponent(humanColor));
@@ -236,17 +218,19 @@ swapSideButton.addEventListener('click', () => {
   showMatch();
   requestBotMove();
 });
-deselectButton.addEventListener('click', () => {
-  selection = null;
-  render();
-});
-reviewLive.addEventListener('click', () => goToPly(null));
 moveFirst.addEventListener('click', () => goToPly(0));
 moveBack.addEventListener('click', () => stepReview(-1));
 moveForward.addEventListener('click', () => stepReview(1));
+moveLast.addEventListener('click', () => goToPly(null));
 undoButton.addEventListener('click', undoTurn);
-resignButton.addEventListener('click', resign);
-resultHome.addEventListener('click', () => window.location.assign('./'));
+dockUndo.addEventListener('click', undoTurn);
+offerDrawButton.addEventListener('click', offerDraw);
+resignButton.addEventListener('click', () => { resigning = true; closeSheet(); render(); });
+reviewButton.addEventListener('click', review);
+dockReview.addEventListener('click', review);
+dockTalk.addEventListener('click', () => openSheet('talk'));
+dockMore.addEventListener('click', () => openSheet('moves'));
+sheetClose.addEventListener('click', closeSheet);
 document.querySelectorAll('[data-open-sound]').forEach((button) =>
   button.addEventListener('click', () => soundDialog.showModal()));
 soundDialog.querySelectorAll('[data-cue]').forEach((input) => {
@@ -258,12 +242,9 @@ soundDialog.querySelectorAll('[data-cue]').forEach((input) => {
   });
 });
 copyGame.addEventListener('click', copyGameText);
-movesToggle.addEventListener('click', () => {
-  const open = matchRail.classList.toggle('is-open');
-  movesToggle.setAttribute('aria-expanded', String(open));
-});
 // The board owns the arrow keys, so reviewing is bound to the panel itself.
 matchRail.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') return closeSheet();
   if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
   event.preventDefault();
   stepReview(event.key === 'ArrowUp' ? -1 : 1);
@@ -273,18 +254,12 @@ cancelSearch.addEventListener('click', () => window.location.assign('./'));
 newOnline.addEventListener('click', () => window.location.assign(gameUrl(window.location.href, 'online', createGameId(), variant)));
 botInstead.addEventListener('click', playBotInstead);
 waitingBot.addEventListener('click', playBotInstead);
-claimWin.addEventListener('click', () => {
-  if (endMatch({ reason: 'left', loser: opponent(humanColor) })) showCard(null);
-});
-keepWaiting.addEventListener('click', () => startReconnectCountdown());
 window.addEventListener('online', onConnectionChange);
 window.addEventListener('offline', onConnectionChange);
 // A reload mid-turn must not hand back the time already spent on that turn.
 window.addEventListener('pagehide', () => { if (mode === 'online' && !matchOver()) { pauseClock(); rememberMatch(); } });
 chatForm.addEventListener('submit', sendChatMessage);
-chatToggle.addEventListener('click', toggleChat);
 quickChat.addEventListener('click', (event) => {
-  if (event.target.closest('[data-quick-action="draw"]')) return offerDraw();
   const text = event.target.closest('[data-quick-message]')?.dataset.quickMessage;
   if (text) sendChatText(text);
 });
@@ -300,7 +275,7 @@ document.querySelectorAll('[data-open-rules]').forEach((button) =>
   button.addEventListener('click', () => rulesDialog.showModal()));
 // The rules open from the Rules button and nowhere else. A match that opens
 // behind a modal is not the instant start the lobby promises, and the board
-// itself teaches the game: the turn card names the one thing to do next.
+// itself teaches the game: the turn line names the one thing to do next.
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
 if (route?.mode === 'bot') startBotMatch();
 else if (route?.mode === 'online') startOnlineSearch(route.gameId);
@@ -311,25 +286,25 @@ function showCard(state) {
   networkCard.hidden = state === null;
 }
 
-/**
- * The strip reports your own connection. Their trouble is a card, so the two
- * never get mistaken for each other.
- */
-function renderConnection() {
-  if (mode !== 'online' || !network?.matched || disconnected) {
-    connectionStrip.hidden = true;
-    return;
-  }
-  const offline = !navigator.onLine;
-  connectionStrip.hidden = false;
-  connectionStrip.classList.toggle('is-danger', offline);
-  connectionStrip.classList.toggle('is-warn', !offline && sendFailed);
-  connectionLabel.textContent = offline
-    ? 'Offline · moves will send when you’re back'
-    : sendFailed ? 'Your connection is unstable' : `Connected · ${opponentLabel} is on the board`;
-  // There are no accounts and nothing passes through a server, so the strip
-  // says so — and would say the opposite just as plainly.
-  connectionNote.textContent = !offline && sendFailed ? 'Retrying' : connectionText;
+/** The link, as the opponent's strip says it: one word, and a dot that is square when it is down. */
+function linkState() {
+  if (!navigator.onLine) return 'Offline';
+  if (disconnected && reconnectDeadline !== null) return 'Reconnecting';
+  if (!network?.matched) return 'Not connected';
+  return sendFailed ? 'Reconnecting' : 'Connected';
+}
+
+function openSheet(name) {
+  document.body.dataset.sheet = name;
+  chatLog.scrollTop = chatLog.scrollHeight;
+  scrollToCurrent(movesBody);
+  sheetClose.focus();
+}
+
+function closeSheet() {
+  const opened = document.body.dataset.sheet;
+  delete document.body.dataset.sheet;
+  if (opened) (opened === 'talk' ? dockTalk : dockMore).focus();
 }
 
 /**
@@ -355,8 +330,7 @@ function watchConnectionQuality() {
   connectionTimer = setInterval(async () => {
     if (!chatAvailable()) return;
     const report = await network?.connectionReport?.();
-    connectionText = report ? connectionSummary(report) : '';
-    renderConnection();
+    if (report) chatNote.textContent = connectionSummary(report);
     degradeCall();
   }, 5000);
 }
@@ -366,10 +340,8 @@ function onConnectionChange() {
     if (mode === 'online' && !network && !matchOver()) { startOnlineSearch(route.gameId); return; }
     flushOutbox();
     if (mode === 'online') announce('You are back online.');
-  } else if (mode === 'online') {
-    announce('You are offline. Moves will send when you are back.');
   }
-  renderConnection();
+  render();
 }
 
 /** Moves are queued rather than dropped, which is what the strip promises. */
@@ -389,7 +361,7 @@ function flushOutbox() {
       break;
     }
   }
-  renderConnection();
+  renderStrips();
 }
 
 function startReconnectCountdown(seconds = 60) {
@@ -405,21 +377,15 @@ function stopReconnectCountdown() {
   reconnectDeadline = null;
 }
 
+/**
+ * The rule is that the opponent gets the countdown, so the button that claims
+ * the win is drawn disabled until it is over. The countdown never awards the
+ * game: the player decides, once it is theirs to decide.
+ */
 function tickReconnect() {
-  const total = 60_000;
-  const left = Math.max(0, reconnectDeadline - Date.now());
-  reconnectBar.style.width = `${Math.round(((total - left) / total) * 100)}%`;
-  const secondsLeft = Math.ceil(left / 1000);
-  reconnectLeft.textContent = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`;
-  /*
-   * The rule is that the opponent gets the countdown. A live button that
-   * silently refuses and one that lets you claim early both misstate it, so
-   * the button is drawn disabled and says when it unlocks. The countdown still
-   * never awards the game — the player decides, once it is theirs to decide.
-   */
-  claimWin.disabled = left > 0;
-  claimNote.hidden = left === 0;
-  if (left === 0) stopReconnectCountdown();
+  if (Date.now() < reconnectDeadline) return renderTurnLine();
+  stopReconnectCountdown();
+  render();
 }
 
 /** The arena is where the bot plays every other ruleset. */
@@ -429,6 +395,7 @@ function playBotInstead() {
 
 /** Both players read what they are about to play: on the waiting card, then beside the board. */
 function showVariantRules() {
+  document.querySelector('#room-name').textContent = VARIANT_LABELS[variant];
   for (const element of document.querySelectorAll('[data-variant-rules]')) {
     element.hidden = false;
     element.querySelector('[data-variant-name]').textContent = VARIANT_LABELS[variant];
@@ -440,6 +407,7 @@ function startBotMatch() {
   stopNetwork();
   resetState('bot', WHITE);
   opponentLabel = 'Bot';
+  showVariantRules();
   showMatch();
 }
 
@@ -447,16 +415,19 @@ async function startOnlineSearch(gameId) {
   stopNetwork();
   resetState('online', WHITE);
   showVariantRules();
-  board.closest('.play-area').hidden = true;
-  // resetState already rendered, so the rail needs telling directly here.
-  matchRail.hidden = true;
   inviteUrl.value = window.location.href;
   drawInviteCode(window.location.href);
-  if (loadMatch(gameId)) {
-    waitingHeadline.textContent = 'Rejoining your match';
-    waitingDetail.textContent = 'You are back as soon as your opponent is found. If you were away for over a minute, they may have been able to claim the win.';
+  opponentLabel = 'Opponent';
+  const saved = loadMatch(gameId);
+  if (saved) {
+    // The player is looking at their own game while the opponent is found.
+    rejoining = true;
+    humanColor = saved.color;
+    adoptGame(saved.actions);
+    clock = { ...createClock(saved.clock.mode), ...clockReport(saved.clock) };
   }
-  showCard('waiting');
+  showCard(saved ? null : 'waiting');
+  render();
   if (!navigator.onLine) {
     searchStatus.textContent = 'You are offline. Matching starts when you are back.';
     return;
@@ -476,10 +447,10 @@ async function connect(gameId) {
     network.onControl(receiveControl);
     network.onPeerStream(receivePeerStream);
     network.onOpponentLeave(onOpponentLeave);
-    network.onError(announce);
+    network.onError(tell);
     if (!disconnected) watchRelayReach(relayReach);
   } catch (error) {
-    announce(`Could not start online play: ${error.message}`);
+    tell(`Could not start online play: ${error.message}`);
   }
 }
 
@@ -494,8 +465,6 @@ function onOpponentLeave() {
   disconnected = true;
   expireOffers();
   rememberMatch();
-  announce('Your opponent lost connection.');
-  showCard('reconnect');
   startReconnectCountdown();
   render();
   /*
@@ -560,10 +529,12 @@ function drawInviteCode(url) {
 }
 
 function showRoomFull() {
+  rejoining = false;
   // Two strangers paired while we wait for our opponent: the claim still stands.
   if (disconnected) return;
   stopNetwork();
   showCard('expired');
+  render();
 }
 
 function beginOnlineMatch(color) {
@@ -573,10 +544,11 @@ function beginOnlineMatch(color) {
   ending = null;
   takebackPending = false;
   drawOffered = false;
-  resultDismissed = false;
-  resultAnnounced = false;
+  resigning = false;
+  note = '';
   selection = null;
   disconnected = false;
+  rejoining = false;
   resumeHeard = false;
   outbox = [];
   const saved = loadMatch(route.gameId);
@@ -600,19 +572,8 @@ function beginOnlineMatch(color) {
   }
   resumeClock();
   appendChatSeparator();
-  opponentLabel = 'Online player';
-  /*
-   * There was no success state: the card simply vanished, with nothing
-   * confirming who had arrived. One rung, held briefly, then the board.
-   */
-  joinedHeadline.textContent = saved ? 'Back in the match.'
-    : color === WHITE ? 'Black has joined — your move.' : 'White has joined — their move.';
-  showCard('joined');
   watchConnectionQuality();
-  clearTimeout(joinedTimer);
-  joinedTimer = setTimeout(() => { if (mode === 'online' && network?.matched) showCard(null); }, 1800);
-  board.closest('.play-area').hidden = false;
-  updateCommunicationUi();
+  showCard(null);
   render();
 }
 
@@ -681,17 +642,15 @@ function receiveChatMessage(payload) {
   try {
     const message = parseChatMessage(payload);
     appendChatMessage(message.text, 'Opponent');
-    if (!chatEnabled) {
-      unreadMessages += 1;
-      updateCommunicationUi();
-    }
+    latestMessage = message.text;
+    updateCommunicationUi();
   } catch {
     // Ignore malformed peer messages without interrupting the match.
   }
 }
 
 function canTextChat() {
-  return chatAvailable() && !disconnected && chatEnabled;
+  return chatAvailable() && !disconnected;
 }
 
 /**
@@ -706,26 +665,13 @@ function chatAvailable() {
 
 function updateCommunicationUi() {
   matchChat.hidden = !chatAvailable();
-  chatBody.hidden = !chatEnabled;
-  /*
-   * Focus mode: the whole rail collapses to one bar — who is there, what the
-   * link is, and how many messages are waiting. On a phone it is the default,
-   * because the board keeps the screen.
-   */
-  matchChat.classList.toggle('chat-collapsed', !chatEnabled);
-  chatToggle.textContent = chatEnabled
-    ? (mobileChatQuery.matches ? 'Close' : 'Focus mode')
-    : `Chat${unreadMessages ? ` (${unreadMessages})` : ''}`;
-  chatToggle.setAttribute('aria-expanded', String(chatEnabled));
-  chatSummary.textContent = chatEnabled ? '' : [opponentLabel, connectionText].filter(Boolean).join(' · ');
-  const textReady = canTextChat();
-  chatMessage.disabled = !textReady;
-  chatForm.querySelector('button').disabled = !textReady;
-  quickChat.querySelectorAll('button').forEach((button) => { button.disabled = !textReady; });
-  const drawButton = quickChat.querySelector('[data-quick-action="draw"]');
-  if (drawButton) drawButton.disabled = !textReady || drawOffered || matchEnded();
-  chatMessage.placeholder = 'Message your opponent…';
-  chatNote.textContent = 'Peer-to-peer · not saved';
+  const ready = canTextChat();
+  chatMessage.disabled = !ready;
+  for (const button of [...quickChat.children, chatForm.querySelector('button')]) button.disabled = !ready;
+  dockTalk.hidden = !chatAvailable();
+  // On a phone the talk is closed, so the last thing said is on the button that opens it.
+  setText(dockTalk, latestMessage || 'Talk');
+  dockTalk.setAttribute('aria-label', latestMessage ? `Talk: ${latestMessage}` : 'Talk');
 }
 
 async function startMicrophone() {
@@ -737,7 +683,7 @@ async function startMicrophone() {
     if (disconnected || mode !== 'online') return stopMicrophone();
     network.addStream(microphoneStream);
     voiceStatus.textContent = 'Audio is on.';
-    setMediaButton(voiceToggle, true, 'Audio');
+    setMediaButton(voiceToggle, true, 'Microphone');
   } catch (error) {
     voiceStatus.textContent = error.name === 'NotAllowedError'
       ? 'Microphone permission was not granted.' : 'Could not start the microphone.';
@@ -782,7 +728,7 @@ async function toggleCamera() {
     videoStage.hidden = false;
     await localVideo.play().catch(() => {});
     network.addStream(cameraStream);
-    setMediaButton(videoToggle, true, 'Video');
+    setMediaButton(videoToggle, true, 'Camera');
     voiceStatus.textContent = 'Video is on.';
   } catch (error) {
     voiceStatus.textContent = error.name === 'NotAllowedError'
@@ -793,8 +739,7 @@ async function toggleCamera() {
 }
 
 function setMediaButton(button, enabled, label) {
-  button.textContent = `${label} ${enabled ? 'on' : 'off'}`;
-  button.classList.toggle('is-on', enabled);
+  button.textContent = enabled ? `${label} on` : label;
   button.setAttribute('aria-pressed', String(enabled));
   renderOnAir();
 }
@@ -826,7 +771,7 @@ function stopMicrophone() {
   network?.removeStream(microphoneStream);
   microphoneStream.getTracks().forEach((track) => track.stop());
   microphoneStream = null;
-  setMediaButton(voiceToggle, false, 'Audio');
+  setMediaButton(voiceToggle, false, 'Microphone');
   voiceStatus.textContent = 'Audio is off.';
 }
 
@@ -836,24 +781,12 @@ function stopCamera() {
   cameraStream.getTracks().forEach((track) => track.stop());
   cameraStream = null;
   localVideo.srcObject = null;
-  setMediaButton(videoToggle, false, 'Video');
+  setMediaButton(videoToggle, false, 'Camera');
   videoStage.hidden = !peerVideo.srcObject;
   voiceStatus.textContent = 'Video is off.';
 }
 
-function toggleChat() {
-  chatEnabled = !chatEnabled;
-  if (chatEnabled) unreadMessages = 0;
-  peerAudio.muted = !chatEnabled;
-  if (!chatEnabled) {
-    stopMicrophone();
-    stopCamera();
-  }
-  updateCommunicationUi();
-}
-
 function appendChatMessage(text, author) {
-  chatLog.querySelector('.chat-empty')?.remove();
   const row = document.createElement('p');
   row.className = `chat-message ${author === 'You' ? 'chat-own' : 'chat-peer'}`;
   const bubble = document.createElement('span');
@@ -868,7 +801,6 @@ function appendChatMessage(text, author) {
 }
 
 function appendChatSeparator() {
-  chatLog.querySelector('.chat-empty')?.remove();
   const row = document.createElement('p');
   row.className = 'chat-separator';
   row.textContent = `Match started · ${clockTime()}`;
@@ -879,35 +811,17 @@ function clockTime() {
   return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-/** Buttons in the stream answer one moment in the game, and go when it passes. */
+/** A question is about one moment in the game, and goes when that passes. */
 function expireOffers(kind = null) {
-  offers = offers.filter((offer) => {
-    if (kind && offer.kind !== kind) return true;
-    offer.row.querySelectorAll('button').forEach((button) => button.remove());
-    return false;
-  });
-  if (kind !== 'draw') takebackPending = takebackAllowed = false;
-  if (kind !== 'takeback') drawOffered = false;
+  if (kind !== 'draw') { takebackPending = takebackAllowed = false; offers.delete('takeback'); }
+  if (kind !== 'takeback') { drawOffered = false; offers.delete('draw'); }
 }
 
-function appendChatEvent(text, actions = [], kind = null) {
-  chatLog.querySelector('.chat-empty')?.remove();
+/** The talk keeps a record of what was asked and answered; the asking itself is in the turn line. */
+function appendChatEvent(text) {
   const row = document.createElement('p');
   row.className = 'chat-event';
-  row.append(document.createTextNode(text));
-  for (const { label, run } of actions) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'btn';
-    button.dataset.variant = 'secondary';
-    button.textContent = label;
-    button.addEventListener('click', () => {
-      row.querySelectorAll('button').forEach((other) => other.remove());
-      run();
-    });
-    row.append(button);
-  }
-  if (kind) offers.push({ kind, row });
+  row.textContent = text;
   chatLog.append(row);
   chatLog.scrollTop = chatLog.scrollHeight;
 }
@@ -926,6 +840,7 @@ function receivePeerAction(message) {
     lastAction = action;
     selection = null;
     reviewPly = null;
+    note = '';
     chargeClock(before.turn, message.clock);
     afterPly();
     announceOpponentAction();
@@ -943,25 +858,26 @@ function resetState(nextMode, color) {
   selection = null;
   thinking = false;
   disconnected = false;
-  chatEnabled = !mobileChatQuery.matches;
-  unreadMessages = 0;
+  rejoining = false;
+  latestMessage = '';
   lastAction = null;
-  failure = null;
+  botFailed = false;
   reviewPly = null;
   animatedPlies = 0;
   ending = null;
-  offers = [];
+  offers = new Set();
   takebackPending = false;
   drawOffered = false;
-  resultDismissed = false;
-  resultAnnounced = false;
+  resigning = false;
+  refused = false;
+  note = '';
   clock = createClock(nextMode === 'online' ? clockMode() : 'untimed');
   clockSince = null;
   stopClockTicking();
   cursor = 0;
   pendingFile = null;
   announcement.textContent = '';
-  matchRail.classList.remove('is-open');
+  closeSheet();
   stopMicrophone();
   stopCamera();
   worker.terminate();
@@ -971,13 +887,12 @@ function resetState(nextMode, color) {
   sendFailed = false;
   stopReconnectCountdown();
   matchChat.hidden = true;
-  chatLog.replaceChildren(Object.assign(document.createElement('p'), { className: 'chat-empty', textContent: 'No messages yet.' }));
+  chatLog.replaceChildren();
   chatMessage.value = '';
   peerAudio.srcObject = null;
   peerVideo.srcObject = null;
   localVideo.srcObject = null;
   videoStage.hidden = true;
-  board.closest('.play-area').hidden = false;
 }
 
 function startNewGame() {
@@ -1001,7 +916,6 @@ function flashLabel(button, text, label) {
 }
 
 function showMatch() {
-  board.closest('.play-area').hidden = false;
   showCard(null);
   resumeClock();
   render();
@@ -1009,7 +923,6 @@ function showMatch() {
 
 function stopNetwork() {
   clearInterval(connectionTimer);
-  connectionText = '';
   clearInterval(searchTimer);
   searchTimer = null;
   clearTimeout(rejoinTimer);
@@ -1026,7 +939,7 @@ function createWorker() {
   next.addEventListener('message', onBotMessage);
   next.addEventListener('error', () => {
     thinking = false;
-    failure = { title: 'Bot error', detail: 'The bot hit an error. Start a new game to try again.' };
+    botFailed = true;
     render();
   });
   return next;
@@ -1098,19 +1011,19 @@ function announce(text) {
   announceTimer = setTimeout(() => { announcement.textContent = ''; }, 6000);
 }
 
+/** News that has no moment of its own: seen in the turn line, and read out. */
+function tell(text) {
+  note = text;
+  announce(text);
+  render();
+}
+
 /** Only the opponent's turn is announced: you know what you just played. */
 function announceOpponentAction() {
   const entry = history.at(-1);
   if (!entry) return;
-  const result = getResult(position);
-  if (result?.type === 'win') {
-    announce(`${entry.sentence}. ${WIN_COPY[result.reason]?.eyebrow ?? 'Checkmate'} — ${result.winner === humanColor ? 'you win' : 'you lose'}.`);
-    return;
-  }
-  if (result?.type === 'draw') {
-    announce(`${entry.sentence}. The game is a draw.`);
-    return;
-  }
+  // The turn line is live too, and it says how the game ended.
+  if (getResult(position)) return announce(`${entry.sentence}.`);
   if (isInCheck(position, humanColor)) {
     const attacker = attackersOf(position, kingSquare(position, humanColor), opponent(humanColor))[0];
     const from = attacker === undefined ? ''
@@ -1128,9 +1041,11 @@ function onSquare(square) {
     if (action) play(action);
     return;
   }
+  note = '';
   const chosen = actionAt(position, selection, square);
   if (chosen) return play(chosen);
-  if (refusedDrops(position, selection).has(square)) { announce(DROP_REFUSAL); return; }
+  refused = refusedDrops(position, selection).has(square);
+  if (refused) return render();
   const occupant = position.board[square];
   selection = occupant?.owner === humanColor ? boardSelection(square) : null;
   render();
@@ -1138,6 +1053,8 @@ function onSquare(square) {
 
 function selectBank(piece) {
   if (!canHumanAct() || placingKing()) return;
+  refused = false;
+  note = '';
   selection = selection?.type === 'bank' && selection.piece === piece ? null : bankSelection(piece);
   render();
 }
@@ -1154,7 +1071,7 @@ function matchEnded(result = getResult(position)) {
 }
 
 function matchOver(result = getResult(position)) {
-  return matchEnded(result) || disconnected;
+  return matchEnded(result) || disconnected || rejoining;
 }
 
 /**
@@ -1178,6 +1095,7 @@ function settleMatch() {
   expireOffers();
   selection = null;
   reviewPly = null;
+  resigning = false;
   if (thinking) cancelBot();
   if (disconnected) stopNetwork();
   if (mode === 'online') forgetMatch(route.gameId);
@@ -1185,9 +1103,7 @@ function settleMatch() {
 
 /** A peer that breaks the rules ends the match with nobody losing it. */
 function failMatch(error) {
-  if (!endMatch({ reason: 'fault', loser: null })) return;
-  failure = { title: 'Game stopped', detail: error.message };
-  render();
+  endMatch({ reason: 'fault', loser: null, detail: error.message });
 }
 
 /** A ply was just added: a take-back offer was about the board before it. */
@@ -1217,6 +1133,12 @@ function displayedPosition() {
   return reviewPly === null ? position : timeline[reviewPly];
 }
 
+/** From the last action back. Where the rail is a sheet, its step buttons come with it. */
+function review() {
+  goToPly(history.length - 1);
+  if (sheetQuery.matches) openSheet('moves');
+}
+
 function goToPly(ply) {
   reviewPly = ply === null || ply >= history.length ? null : Math.max(0, ply);
   selection = null;
@@ -1242,7 +1164,8 @@ function takeBack(player) {
   lastAction = history.at(-1)?.action ?? null;
   selection = null;
   reviewPly = null;
-  resultDismissed = false;
+  botFailed = false;
+  note = '';
   expireOffers('takeback');
   // Any reply already in flight from the worker no longer applies — and the
   // worker itself is still searching the position we just left, so the next
@@ -1259,26 +1182,27 @@ function requestTakeback() {
   takebackPending = true;
   try {
     network.sendControl({ kind: 'takeback-request', ply: history.length });
-    appendChatEvent('You asked to take back your move');
+    note = '';
+    appendChatEvent('You asked to undo');
   } catch {
     takebackPending = false;
   }
   render();
 }
 
-/** A draw offer is a game event, so it lives in the stream, not a dialog. */
 function offerDraw() {
   if (drawOffered || matchOver() || !network?.matched) return;
   // Both want it: that is an agreement, not a second offer.
-  if (offers.some(({ kind }) => kind === 'draw')) return agreeToDraw();
+  if (offers.has('draw')) return agreeToDraw();
   drawOffered = true;
   try {
     network.sendControl({ kind: 'draw-offer' });
+    note = '';
     appendChatEvent('You offered a draw');
   } catch {
     drawOffered = false;
   }
-  updateCommunicationUi();
+  render();
 }
 
 /** Takes the opponent's standing offer and tells them. */
@@ -1289,7 +1213,6 @@ function agreeToDraw() {
 function acceptDraw() {
   if (!endMatch({ reason: 'draw', loser: null })) return false;
   appendChatEvent('Draw agreed');
-  announce('The match is a draw by agreement.');
   return true;
 }
 
@@ -1308,24 +1231,17 @@ function receiveControl(payload) {
     if (matchOver()) return;
     // The two offers crossed, so each side accepts the other's.
     if (drawOffered) { acceptDraw(); return; }
-    expireOffers('draw');
-    appendChatEvent(`${opponentLabel} offered a draw`, [
-      { label: 'Accept', run: agreeToDraw },
-      {
-        label: 'Decline',
-        run: () => {
-          network.sendControl({ kind: 'draw-decline' });
-          appendChatEvent(`${opponentLabel} offered a draw · declined`);
-        },
-      },
-    ], 'draw');
+    offers.add('draw');
+    appendChatEvent('Opponent offers a draw');
+    render();
     return;
   }
   if (payload?.kind === 'draw-accept' && drawOffered) { acceptDraw(); return; }
   if (payload?.kind === 'draw-decline' && drawOffered) {
     drawOffered = false;
-    appendChatEvent('You offered a draw · declined');
-    updateCommunicationUi();
+    note = 'They declined the draw.';
+    appendChatEvent('They declined the draw');
+    render();
     return;
   }
   if (payload?.kind === 'flag') {
@@ -1341,9 +1257,7 @@ function receiveControl(payload) {
     return;
   }
   if (payload?.kind === 'resign') {
-    if (!endMatch({ reason: 'resign', loser: opponent(humanColor) })) return;
-    appendChatEvent(`${opponentLabel} resigned`);
-    announce(`${opponentLabel} resigned.`);
+    if (endMatch({ reason: 'resign', loser: opponent(humanColor) })) appendChatEvent('Opponent resigned');
     return;
   }
   if (payload?.kind === 'takeback-request') {
@@ -1354,10 +1268,9 @@ function receiveControl(payload) {
       if (network?.matched) network.sendControl({ kind: 'takeback-decline' });
       return;
     }
-    appendChatEvent(`${opponentLabel} asked to take back move ${moveCount(history)}`, [
-      { label: 'Allow', run: () => { network.sendControl({ kind: 'takeback-allow' }); takebackAllowed = true; render(); } },
-      { label: 'No', run: () => network.sendControl({ kind: 'takeback-decline' }) },
-    ], 'takeback');
+    offers.add('takeback');
+    appendChatEvent('Opponent asks to undo');
+    render();
     return;
   }
   /*
@@ -1368,14 +1281,32 @@ function receiveControl(payload) {
   if (payload?.kind === 'takeback-allow' && takebackPending) {
     takeBack(humanColor);
     network.sendControl({ kind: 'takeback-done' });
-    appendChatEvent('Take-back allowed');
+    note = 'They allowed the undo.';
+    appendChatEvent('They allowed the undo');
+    render();
     return;
   }
   if (payload?.kind === 'takeback-decline' && takebackPending) {
     takebackPending = false;
-    appendChatEvent('Take-back declined');
+    note = 'They declined the undo.';
+    appendChatEvent('They declined the undo');
     render();
   }
+}
+
+/** Answers the opponent's question and puts it away. */
+function answer(kind, accepted) {
+  offers.delete(kind);
+  if (kind === 'draw' && accepted) return agreeToDraw();
+  if (kind === 'draw') {
+    network.sendControl({ kind: 'draw-decline' });
+    appendChatEvent('You declined the draw');
+  } else {
+    network.sendControl({ kind: accepted ? 'takeback-allow' : 'takeback-decline' });
+    takebackAllowed = accepted;
+    appendChatEvent(accepted ? 'You allowed the undo' : 'You declined the undo');
+  }
+  render();
 }
 
 function resign() {
@@ -1397,9 +1328,9 @@ async function copyGameText() {
   const text = gameRecord({ variant: VARIANT_LABELS[variant], result: outcomeText(), history });
   try {
     await navigator.clipboard.writeText(text);
-    flashLabel(copyGame, 'Copied', 'Copy game');
+    flashLabel(copyGame, 'Copied', 'Copy moves');
   } catch {
-    flashLabel(copyGame, 'Copy failed', 'Copy game');
+    flashLabel(copyGame, 'Copy failed', 'Copy moves');
   }
 }
 
@@ -1426,6 +1357,8 @@ function commit(action) {
   ({ position, history, timeline } = playOn({ position, history, timeline }, action, seed));
   lastAction = action;
   selection = null;
+  refused = false;
+  note = '';
   reviewPly = null;
   chargeClock(mover);
   afterPly();
@@ -1496,9 +1429,7 @@ function startClockTicking() {
 
 /** The match ends on time for `side`, however we learned it. */
 function declareFlag(side) {
-  if (!endMatch({ reason: 'time', loser: side })) return false;
-  announce(`${side === humanColor ? 'You' : opponentLabel} ran out of time.`);
-  return true;
+  return endMatch({ reason: 'time', loser: side });
 }
 
 /** Calls a flag seen on this screen, and tells the other one. */
@@ -1523,12 +1454,19 @@ function renderClocks() {
     const spent = running === owner ? (Date.now() - clockSince) / 1000 : 0;
     const left = Math.max(0, clock[owner] - spent);
     element.textContent = formatClock(left);
-    element.classList.toggle('is-low', running === owner && isLow(left));
+    const low = running === owner && isLow(left);
+    element.toggleAttribute('data-on', running === owner);
+    element.toggleAttribute('data-low', low);
+    if (owner === humanColor && low !== lowTime) {
+      lowTime = low;
+      renderTurnLine();
+    }
   }
 }
 
 function requestBotMove() {
   thinking = true;
+  botFailed = false;
   const request = ++botRequest;
   render();
   // The worker keeps slower devices fluid even at the deeper setting.
@@ -1539,7 +1477,7 @@ function onBotMessage({ data }) {
   if (!thinking || data.request !== botRequest) return;
   if (data.error) {
     thinking = false;
-    failure = { title: 'Bot error', detail: data.error };
+    botFailed = true;
     render();
     return;
   }
@@ -1553,7 +1491,6 @@ function onBotMessage({ data }) {
 
 function render() {
   trainingPanel.hidden = mode !== 'bot';
-  botLevel.closest('label').hidden = mode !== 'bot';
   if (mode === 'bot' && displayedPosition() !== analyzedPosition) {
     analyzedPosition = displayedPosition();
     trainingAnalysis.refresh();
@@ -1567,10 +1504,9 @@ function render() {
   const shown = displayedPosition();
   const last = actionHighlights(reviewPly === null ? lastAction : history[reviewPly - 1]?.action ?? null);
   setBoardOrientation(board, humanColor);
-  board.closest('.play-area').classList.toggle('is-reviewing', reviewPly !== null);
-  // Undo and Resign are about a match; while one is being set up there is
-  // nothing to undo or resign, so the rail follows the board on or off screen.
-  matchRail.hidden = board.closest('.play-area').hidden;
+  // Nothing to undo, resign or read while a match is still being set up.
+  table.hidden = matchRail.hidden = dock.hidden = glance.hidden = !networkCard.hidden;
+  table.toggleAttribute('data-dead', disconnected || rejoining || botFailed);
   board.classList.toggle('keyboard-active', keyboardActive);
   if (keyboardActive) board.setAttribute('aria-activedescendant', `square-${cursor}`);
   else board.removeAttribute('aria-activedescendant');
@@ -1590,119 +1526,149 @@ function render() {
   animateLastAction(last, shown);
   renderBank(opponentBank, opponent(humanColor), false, shown);
   renderBank(humanBank, humanColor, true, shown);
-  const enemy = opponent(humanColor);
-  opponentName.textContent = `${opponentLabel} · ${colorName(enemy)}`;
-  humanName.textContent = colorName(humanColor);
-  opponentBankLabel.textContent = `${colorName(enemy)} reserve · ${shown.banks[enemy].length}`;
-  humanBankLabel.textContent = shown.banks[humanColor].length
-    ? 'Your reserve · tap to deploy' : 'Your reserve · empty';
-  humanBank.closest('.player').classList.toggle('active-player', position.turn === humanColor && !matchOver(result));
-  opponentBank.closest('.player').classList.toggle('active-player', position.turn !== humanColor && !matchOver(result));
-  renderTurnCard(result);
+  renderStrips();
+  renderTurnLine();
   renderMoves();
-  renderResult();
+  renderControls();
   renderClocks();
-  renderConnection();
   updateCommunicationUi();
-  swapSideButton.hidden = mode !== 'bot';
-  swapSideButton.textContent = humanColor === WHITE ? 'Play Black' : 'Play White';
   carry.refresh();
 }
 
-function renderTurnCard(result) {
-  const { title, detail, waiting, pending, check } = turnCardContent(result);
-  turnTitle.textContent = title;
-  turnDetail.textContent = detail;
-  turnDetail.hidden = !detail;
-  turnCard.classList.toggle('is-waiting', waiting);
-  turnCard.classList.toggle('is-check', Boolean(check));
-  // Distinct from is-waiting, which is also true once the game is over: this
-  // one means a turn is genuinely in flight, and is what the dot animates on.
-  turnCard.classList.toggle('is-pending', Boolean(pending));
-  turnCard.hidden = reviewPly !== null;
-  reviewCard.hidden = reviewPly === null;
-  reviewTitle.textContent = reviewPly === 0
-    ? 'Reviewing · before the first move'
-    : `Reviewing · move ${moveCount(history.slice(0, reviewPly ?? 0))} of ${moveCount(history)}`;
-  deselectButton.hidden = !selection || !canHumanAct();
+/** One line over the board says what to do, what happened or what is asked, and holds the answer. */
+function renderTurnLine() {
+  const { tone, title, more, actions = [], quiet = false } = turnLine();
+  turnCard.dataset.tone = tone;
+  // A countdown is read once, not every second.
+  turnDetail.setAttribute('aria-live', quiet ? 'off' : 'polite');
+  setText(turnTitle, title);
+  setText(turnDetail, more);
+  turnDetail.hidden = !more;
+  turnActions.hidden = !actions.length;
+  const wanted = JSON.stringify(actions);
+  if (turnActions.dataset.shown === wanted) return;
+  turnActions.dataset.shown = wanted;
+  const focused = turnActions.contains(document.activeElement);
+  turnActions.replaceChildren(...actions.map(({ label, run, primary, disabled = false }) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn';
+    button.dataset.variant = primary ? 'primary' : 'secondary';
+    button.textContent = label;
+    button.disabled = disabled;
+    button.addEventListener('click', run);
+    return button;
+  }));
+  if (focused) board.focus({ preventScroll: true });
 }
 
-/** One sentence, generated from the finished position, over the live board. */
-function renderResult() {
-  const summary = outcomeSummary({
-    position, timeline, history, humanColor, ending, opponentName: opponentLabel,
-  });
-  if (!summary || resultDismissed || reviewPly !== null) {
-    resultOverlay.hidden = true;
-    resultAnnounced = false;
-    return;
+function turnLine() {
+  const ended = outcomeSummary({ position, timeline, history, humanColor, ending });
+  const asked = ended ? null : question();
+  if (asked) return asked;
+  if (reviewPly !== null) {
+    return {
+      tone: 'calm', title: `Turn ${moveCount(history.slice(0, Math.max(1, reviewPly)))} of ${moveCount(history)}`, more: 'Looking back.',
+      actions: [{ label: 'Back to the game', run: () => goToPly(null) }],
+    };
   }
-  const arriving = resultOverlay.hidden;
-  resultOverlay.hidden = false;
-  // The overlay says how it ended, over the board. Leaving the turn card up
-  // printed the same two sentences again, directly underneath it.
-  turnCard.hidden = true;
-  resultCard.classList.toggle('is-win', summary.tone === 'win');
-  resultEyebrow.textContent = summary.eyebrow;
-  resultHeadline.textContent = summary.headline;
-  resultDetail.textContent = summary.detail;
+  if (ended) {
+    return {
+      tone: 'end', title: ended.title, more: ended.detail,
+      actions: [{ label: mode === 'online' ? 'Rematch' : 'Play again', primary: true, run: startNewGame }],
+    };
+  }
+  const words = turnWords({ position, history, timeline }, { me: humanColor, selection, refused, bot: mode === 'bot' });
+  if (words.tone === 'alert' || selection) return words;
+  const waiting = drawOffered ? 'Draw offered. Waiting for an answer.'
+    : takebackPending ? 'Undo asked. Waiting for an answer.' : '';
+  return { ...words, more: waiting || note || (lowTime && 'Under 30 seconds') || words.more };
+}
 
-  const rematch = mode === 'online' ? 'Invite for a rematch' : 'Play again';
-  const lost = summary.tone !== 'win' && summary.eyebrow === 'Checkmate';
-  resultPrimary.textContent = lost ? rematch.replace('Play again', 'Rematch') : rematch;
-  resultPrimary.onclick = startNewGame;
-  // A loss points at the turn where something else was still possible.
-  resultSecondary.textContent = lost && history.length > 1 ? 'See that move' : 'Review moves';
-  resultSecondary.onclick = () => {
-    resultDismissed = true;
-    goToPly(lost && history.length > 1 ? Math.max(0, history.length - 2) : 0);
-  };
+/** What has to be settled before the game goes on, or while it does. */
+function question() {
+  if (botFailed) {
+    return {
+      tone: 'ask', title: 'The bot stopped', more: 'Your game is safe. Nothing was lost.',
+      actions: [{ label: 'Try again', primary: true, run: () => { cancelBot(); requestBotMove(); } }],
+    };
+  }
+  if (resigning) {
+    return {
+      tone: 'ask', title: 'Resign this game?', more: '',
+      actions: [{ label: 'Keep playing', run: () => { resigning = false; render(); } }, { label: 'Resign', primary: true, run: resign }],
+    };
+  }
+  if (rejoining) return { tone: 'calm', title: 'Rejoining your match', more: note || 'Your board is saved. Waiting for your opponent.' };
+  if (mode === 'online' && !navigator.onLine) return { tone: 'alert', title: 'You are offline', more: 'Your move is sent when you are back.' };
+  if (disconnected) {
+    const claim = { label: 'Claim the win', run: () => endMatch({ reason: 'left', loser: opponent(humanColor) }) };
+    if (reconnectDeadline === null) return { tone: 'ask', title: 'You can claim the win', more: 'They did not come back in time.', actions: [{ ...claim, primary: true }] };
+    return {
+      tone: 'ask', title: 'Opponent is away', quiet: true, actions: [{ ...claim, disabled: true }],
+      more: `They have ${formatClock(Math.ceil((reconnectDeadline - Date.now()) / 1000))} to come back`,
+    };
+  }
+  if (offers.has('draw')) {
+    return {
+      tone: 'ask', title: 'Opponent offers a draw', more: 'The game goes on until you answer.',
+      actions: [{ label: 'Decline', run: () => answer('draw', false) }, { label: 'Accept', primary: true, run: () => answer('draw', true) }],
+    };
+  }
+  if (offers.has('takeback')) {
+    return {
+      tone: 'ask', title: 'Opponent asks to undo', more: 'Their last turn would be undone.',
+      actions: [{ label: 'Decline', run: () => answer('takeback', false) }, { label: 'Allow', primary: true, run: () => answer('takeback', true) }],
+    };
+  }
+  return null;
+}
 
-  /*
-   * Only on the frame it arrives — renderResult runs on every render, and a
-   * card that grabs focus or re-announces itself each time is worse than one
-   * that does neither. `announceOpponentAction` covers an ending the opponent
-   * delivered; when you are the one who mates, nothing said so at all, and
-   * focus stayed on a square the overlay had just covered and disabled.
-   */
-  if (!arriving || resultAnnounced) return;
-  resultAnnounced = true;
-  /*
-   * Focus is the announcement. The card is named by its headline and
-   * described by its detail, so landing on it reads the ending out — and
-   * unlike the live region it does not also print those two sentences into
-   * the toast, which on a wide screen is a visible pill. The outcome is
-   * stated once; see the invariant of that name.
-   */
-  resultCard.focus({ preventScroll: true });
+function renderStrips() {
+  const enemy = opponent(humanColor), link = linkState(), level = botDifficulty();
+  setText(opponentName, opponentLabel);
+  setText(opponentStatus, mode === 'online' ? link : botFailed ? 'Stopped' : level[0].toUpperCase() + level.slice(1));
+  if (mode === 'online') opponentStatus.dataset.link = link === 'Connected' ? 'ok' : 'lost';
+  setText(humanStatus, colorName(humanColor));
+  opponentBank.setAttribute('aria-label', `${colorName(enemy)} reserve`);
+  humanBank.setAttribute('aria-label', 'Your reserve');
+  const marks = reviewPly === null && !matchOver() ? pipMarks({ position, history, timeline }) : {};
+  renderPips(humanPips, marks[humanColor]);
+  renderPips(opponentPips, marks[enemy]);
 }
 
 function renderMoves() {
   const shownPly = reviewPly ?? history.length;
-  movesBody.replaceChildren(...pairMoves(history).map(({ number, white, black }) => {
-    const row = document.createElement('div');
-    row.className = 'moves-row';
-    row.setAttribute('role', 'row');
-    const label = document.createElement('span');
-    label.setAttribute('role', 'cell');
-    label.textContent = `${number}.`;
-    row.append(label, turnCell(white, shownPly), turnCell(black, shownPly));
-    return row;
-  }));
-  lastMoveText.textContent = shownPly === 0
-    ? 'Start of the game' : `Last: ${history[shownPly - 1].sentence}`;
-  moveFirst.disabled = !history.length || shownPly === 0;
-  moveBack.disabled = shownPly === 0;
-  moveForward.disabled = reviewPly === null;
-  undoButton.disabled = disconnected || Boolean(ending) || takebackPending || (mode === 'online' && matchEnded()) ||
-    !pliesToUndo(history, timeline, humanColor);
-  undoButton.textContent = mode === 'online' ? 'Ask to undo' : 'Undo';
-  resignButton.disabled = !history.length || matchEnded();
+  movesBody.replaceChildren(...moveRows(history, (entries) => turnCell(entries, shownPly)));
+  recentMoves.replaceChildren(...moveRows(history, plainCell));
+  scrollToCurrent(movesBody);
+  recentMoves.scrollTop = recentMoves.scrollHeight;
+  moveFirst.disabled = moveBack.disabled = shownPly === 0;
+  moveForward.disabled = moveLast.disabled = reviewPly === null;
+}
+
+/** What can be asked for now, in the rail and in the dock. */
+function renderControls() {
+  const online = mode === 'online', over = matchEnded();
+  const canUndo = !disconnected && !rejoining && !ending && !takebackPending && !(online && over) &&
+    pliesToUndo(history, timeline, humanColor) > 0;
+  undoButton.disabled = dockUndo.disabled = !canUndo;
+  setText(undoButton, online ? 'Ask to undo' : 'Undo');
+  undoButton.hidden = over && !canUndo;
+  dockUndo.hidden = online || over;
+  offerDrawButton.hidden = !online || over;
+  offerDrawButton.disabled = !canTextChat() || drawOffered;
+  resignButton.hidden = over;
+  resignButton.disabled = !history.length || resigning || rejoining;
+  reviewButton.hidden = dockReview.hidden = !over || !history.length;
+  copyGame.disabled = !history.length;
+  setText(dockMore, over ? 'Moves' : 'More');
+  botLevel.hidden = swapSideButton.hidden = online;
+  setText(swapSideButton, humanColor === WHITE ? 'Play Black' : 'Play White');
 }
 
 function turnCell(entries, shownPly) {
   const cell = document.createElement('span');
-  cell.setAttribute('role', 'cell');
   cell.append(...entries.map((entry) => moveButton(entry, shownPly)));
   return cell;
 }
@@ -1715,7 +1681,7 @@ function moveButton(entry, shownPly) {
   // The plain-language note rides along rather than crowding the three columns.
   button.title = entry.note;
   button.setAttribute('aria-label', `${entry.notation}. ${entry.note}`);
-  button.classList.toggle('is-current', entry.ply === shownPly);
+  if (entry.ply === shownPly) button.setAttribute('aria-current', 'true');
   button.addEventListener('click', () => goToPly(entry.ply));
   return button;
 }
@@ -1734,6 +1700,8 @@ function renderBank(container, owner, interactive, shown) {
     isDisabled: (piece) => !legalActions(position).some((action) => action.type === 'drop' && action.piece === piece),
     onSelect: selectBank, onPointerDown: (event, piece) => carry.pickUp(event, bankSelection(piece)),
   });
+  const kept = reviewPly === null && keptCapture(history, timeline);
+  if (kept && kept.mover === owner) container.querySelector(`[data-piece="${kept.piece}"]`)?.classList.add('joined');
 }
 
 /**
@@ -1772,18 +1740,17 @@ function positionBeforeLastPly() {
 }
 
 /**
- * The rule the game is built on and the one people get backwards: a captured
- * piece goes to the reserve of whoever owned it, not whoever took it. Showing
- * it travel there teaches that in a way the rules dialog spent months failing
- * to. Your capture flies away from you, to your opponent's tray.
+ * A captured piece travels to the reserve that takes it in: the capturer's in
+ * Double time, its owner's in Classic. Seeing it land teaches whose it is now.
  */
 function returnCapturedPiece(last, frame) {
   if (last.from === null) return;                    // a deployment takes nothing
   const victim = positionBeforeLastPly()?.board[last.to];
   if (!victim) return;
   const square = board.querySelector(`#square-${visualOf(last.to)}`);
-  const bank = victim.owner === humanColor ? humanBank : opponentBank;
-  if (!square || !bank) return;
+  const taker = capturedInto(history, timeline);
+  if (!square || !taker) return;
+  const bank = taker === humanColor ? humanBank : opponentBank;
 
   const start = square.getBoundingClientRect();
   const end = bank.getBoundingClientRect();
@@ -1830,87 +1797,4 @@ function animateLastAction(last, shown) {
   if (!frame) return;
   returnCapturedPiece(last, frame);
   slideMovedPiece(last, shown, frame);
-}
-
-/** Every playable state names both legal action types: move, or deploy. */
-function turnCardContent(result) {
-  if (failure) return { ...failure, waiting: true };
-  if (ending) {
-    const mine = ending.loser === humanColor;
-    const review = `The match ended on move ${moveCount(history)}. You can still walk back through it.`;
-    if (ending.reason === 'draw') {
-      return { title: 'Draw', detail: 'You and your opponent agreed to a draw.', waiting: true };
-    }
-    if (ending.reason === 'left') return { title: 'Opponent left', detail: review, waiting: true };
-    const verb = ending.reason === 'time' ? 'ran out of time' : 'resigned';
-    return { title: `${mine ? 'You' : opponentLabel} ${verb}`, detail: review, waiting: true };
-  }
-  if (disconnected) {
-    return { title: 'Opponent lost connection', detail: 'Waiting for them to come back.', waiting: true };
-  }
-  if (result?.type === 'win') {
-    return {
-      title: WIN_COPY[result.reason]?.eyebrow ?? 'Checkmate',
-      detail: result.winner === humanColor ? 'You win.' : 'Your opponent wins.',
-      waiting: true,
-    };
-  }
-  if (result?.reason === 'stalemate') {
-    return { title: 'Draw', detail: 'Stalemate — no legal move, and no check.', waiting: true };
-  }
-  if (result?.reason === 'threefold-repetition') {
-    return { title: 'Draw', detail: 'The same position came up three times.', waiting: true };
-  }
-  if (result?.reason === 'setup-blocked') {
-    return { title: 'Draw', detail: 'A piece had nowhere to go during setup.', waiting: true };
-  }
-  if (thinking) {
-    return {
-      title: position.phase === 'place-black-king' ? 'Bot is placing its king' : 'Bot is thinking',
-      detail: 'It is choosing from the same moves and deployments you have.',
-      waiting: true,
-      pending: true,
-    };
-  }
-  if (position.turn !== humanColor) {
-    return { title: 'Opponent’s turn', detail: 'Waiting for their move.', waiting: true, pending: true };
-  }
-  if (position.phase === 'setup') {
-    return { title: 'Set up your army', detail: 'Place a reserve piece where it gives no check.', waiting: false };
-  }
-  if (position.phase !== 'play') {
-    return {
-      title: 'Place your king',
-      detail: 'Pick any marked square on your home row. White places first, then Black.',
-      waiting: false,
-    };
-  }
-  if (isInCheck(position, humanColor)) {
-    return { title: 'CHECK — defend your king', detail: playDetail(), waiting: false, check: true };
-  }
-  return { title: 'Your turn', detail: playDetail(), waiting: false };
-}
-
-function playDetail() {
-  if (isInCheck(position, humanColor)) {
-    const attacker = attackersOf(position, kingSquare(position, humanColor), opponent(humanColor))[0];
-    const from = attacker === undefined ? ''
-      : ` from the ${position.board[attacker].piece} on ${squareName(attacker)}`;
-    return `Your king is in check${from}. Move it, capture the attacker, or deploy a piece to block.`;
-  }
-  if (selection?.type === 'board') {
-    return `${pieceName(position.board[selection.square]?.piece)} on ${squareName(selection.square)} is selected. ` +
-      'Move it to a marked square, or pick a reserve piece to deploy instead.';
-  }
-  if (selection?.type === 'bank') {
-    return `${pieceName(selection.piece)} from your reserve is selected. ` +
-      'Drop it on a marked empty square, or pick a piece on the board to move instead.';
-  }
-  if (position.rules?.experiment === 'double-time') {
-    return captureNotice(history, timeline) || (position.research.more ? 'First of two actions' : 'Last action this turn');
-  }
-  if (banksCaptures(position.rules)) return captureNotice(history, timeline);
-  // Nothing to say: "Your turn" over a board you can read is the whole message.
-  // The standing rules belong in the rules dialog, not on every single turn.
-  return '';
 }

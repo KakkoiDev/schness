@@ -31,7 +31,7 @@ test('two independent browsers join the same online invite and exchange a move',
       })));
       throw new Error(JSON.stringify({ details, faults, cause: error.message }));
     }
-    const white = await host.locator('#human-name').textContent() === 'White' ? host : guest;
+    const white = await host.locator('#human-status').textContent() === 'White' ? host : guest;
     const black = white === host ? guest : host;
     await white.locator('#board .square.placement').first().click();
     await expect(black.locator('#board .piece-white')).toHaveCount(1, { timeout: 10_000 });

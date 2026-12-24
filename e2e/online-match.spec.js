@@ -19,7 +19,7 @@ async function pair(browser, baseURL, { clock = null, variant = '' } = {}) {
   const pages = [await context.newPage(), await context.newPage()];
   for (const page of pages) await page.goto(url);
   for (const page of pages) await expect(page.locator('#board')).toBeVisible({ timeout: 20_000 });
-  const first = await pages[0].locator('#human-name').textContent();
+  const first = await pages[0].locator('#human-status').textContent();
   const [white, black] = first === 'White' ? pages : [pages[1], pages[0]];
   return { context, white, black, url };
 }
@@ -32,6 +32,12 @@ const placeKings = async ({ white, black }) => {
   await click(black, '#board .square.placement');
   await expect(white.locator('#board .piece-black')).toHaveCount(1, { timeout: 10_000 });
 };
+/** Presses one of the turn line's answers, once it is there. */
+const answer = async (page, label) => {
+  await expect(page.locator('#turn-actions button', { hasText: label })).toBeEnabled({ timeout: 10_000 });
+  await page.evaluate((text) => [...document.querySelectorAll('#turn-actions button')].find((button) => button.textContent === text).click(), label);
+};
+const resign = async (page) => { await click(page, '#resign'); await answer(page, 'Resign'); };
 const deploy = async (page) => {
   await click(page, '#human-bank .bank-piece');
   await click(page, '#board .square.target');
@@ -55,19 +61,19 @@ test('both colours play by clicking and see the same board', async ({ browser, b
 test('a resignation stays a resignation: no flag, no draw', async ({ browser, baseURL }) => {
   const match = await pair(browser, baseURL, { clock: '3+2' });
   await placeKings(match);
-  await match.black.evaluate(() => document.querySelector('[data-quick-action="draw"]').click());
-  await expect(match.white.locator('.chat-event button', { hasText: 'Accept' })).toHaveCount(1);
-  await click(match.white, '#resign');
-  await expect(match.black.locator('#result-headline')).toHaveText('Online player resigned');
-  await expect(match.white.locator('.chat-event button')).toHaveCount(0);
+  await click(match.black, '#offer-draw');
+  await expect(match.white.locator('#turn-actions button', { hasText: 'Accept' })).toHaveCount(1);
+  await resign(match.white);
+  await expect(match.black.locator('#turn-detail')).toHaveText('Your opponent resigned.');
+  await expect(match.white.locator('#turn-actions button')).toHaveText(['Rematch']);
   const before = await match.white.locator('#human-clock').textContent();
   // The clock used to run on and turn this into a loss on time.
   for (const page of [match.white, match.black]) {
     await page.evaluate(() => { const real = Date.now; Date.now = () => real() + 400_000; });
   }
   await match.white.waitForTimeout(800);
-  await expect(match.white.locator('#result-headline')).toHaveText('You resigned');
-  await expect(match.black.locator('#result-headline')).toHaveText('Online player resigned');
+  await expect(match.white.locator('#turn-title')).toHaveText('You resigned');
+  await expect(match.black.locator('#turn-detail')).toHaveText('Your opponent resigned.');
   expect(await match.white.locator('#human-clock').textContent()).toBe(before);
   await match.context.close();
 });
@@ -75,12 +81,11 @@ test('a resignation stays a resignation: no flag, no draw', async ({ browser, ba
 test('leaving after the match does not offer the loser a win', async ({ browser, baseURL }) => {
   const match = await pair(browser, baseURL);
   await placeKings(match);
-  await click(match.white, '#resign');
-  await expect(match.black.locator('#result-headline')).toHaveText('Online player resigned');
+  await resign(match.white);
+  await expect(match.black.locator('#turn-detail')).toHaveText('Your opponent resigned.');
   await match.black.close();
   await match.white.waitForTimeout(500);
-  await expect(match.white.locator('#card-reconnect')).toBeHidden();
-  await expect(match.white.locator('#result-headline')).toHaveText('You resigned');
+  await expect(match.white.locator('#turn-title')).toHaveText('You resigned');
   await match.context.close();
 });
 
@@ -90,9 +95,9 @@ test('a take-back offer expires once the board moves on', async ({ browser, base
   await deploy(match.white);
   await expect(match.black.locator('#board .piece-white')).toHaveCount(2);
   await click(match.white, '#undo');
-  await expect(match.black.locator('.chat-event button', { hasText: 'Allow' })).toHaveCount(1);
+  await expect(match.black.locator('#turn-actions button', { hasText: 'Allow' })).toHaveCount(1);
   await deploy(match.black);
-  await expect(match.black.locator('.chat-event button')).toHaveCount(0);
+  await expect(match.black.locator('#turn-actions button')).toHaveCount(0);
   await expect(match.white.locator('#board .piece-black')).toHaveCount(2);
   await expect(match.white.locator('#undo')).toBeEnabled();
   await match.context.close();
@@ -106,11 +111,12 @@ for (const side of ['white', 'black']) {
     await expect(match.black.locator('#board .piece-white')).toHaveCount(2);
     const stayed = side === 'white' ? match.black : match.white;
     await match[side].reload();
-    await expect(stayed.locator('#card-reconnect')).toBeVisible();
+    await expect(stayed.locator('#turn-title')).toHaveText('Opponent is away');
     await expect(match[side].locator('#board')).toBeVisible({ timeout: 20_000 });
-    await expect(match[side].locator('#human-name')).toHaveText(side === 'white' ? 'White' : 'Black');
+    await expect(match[side].locator('#human-status')).toHaveText(side === 'white' ? 'White' : 'Black');
     await expect(match[side].locator('#board .piece-white')).toHaveCount(2);
-    await expect(stayed.locator('#card-reconnect')).toBeHidden();
+    await expect(stayed.locator('#turn-title')).not.toHaveText('Opponent is away');
+    await expect(match[side].locator('#turn-title')).not.toHaveText('Rejoining your match');
     await expect(match[side].locator('#human-clock')).toHaveText(/^(10:00|9:\d\d)$/);
     await deploy(match.black);
     await expect(match.white.locator('#board .piece-black')).toHaveCount(2);
@@ -124,23 +130,23 @@ test('an opponent who never returns can be claimed against', async ({ browser, b
   const match = await pair(browser, baseURL);
   await placeKings(match);
   await match.black.close();
-  await expect(match.white.locator('#card-reconnect')).toBeVisible();
-  await expect(match.white.locator('#claim-win')).toBeDisabled();
+  await expect(match.white.locator('#turn-title')).toHaveText('Opponent is away');
+  await expect(match.white.locator('#turn-actions button')).toBeDisabled();
   await match.white.evaluate(() => { const real = Date.now; Date.now = () => real() + 61_000; });
-  await expect(match.white.locator('#claim-win')).toBeEnabled({ timeout: 5000 });
-  await click(match.white, '#claim-win');
-  await expect(match.white.locator('#result-headline')).toHaveText('You win');
-  await expect(match.white.locator('#result-eyebrow')).toHaveText('Opponent left');
+  await expect(match.white.locator('#turn-actions button')).toBeEnabled({ timeout: 5000 });
+  await answer(match.white, 'Claim the win');
+  await expect(match.white.locator('#turn-title')).toHaveText('You win');
+  await expect(match.white.locator('#turn-detail')).toHaveText('Your opponent left.');
   await match.context.close();
 });
 
 test('two players offering a draw have agreed to one', async ({ browser, baseURL }) => {
   const match = await pair(browser, baseURL);
   await placeKings(match);
-  await click(match.white, '[data-quick-action="draw"]');
-  await expect(match.black.locator('.chat-event button', { hasText: 'Accept' })).toHaveCount(1);
-  await click(match.black, '[data-quick-action="draw"]');
-  for (const page of [match.white, match.black]) await expect(page.locator('#result-headline')).toHaveText('Draw agreed');
+  await click(match.white, '#offer-draw');
+  await expect(match.black.locator('#turn-actions button', { hasText: 'Accept' })).toHaveCount(1);
+  await click(match.black, '#offer-draw');
+  for (const page of [match.white, match.black]) await expect(page.locator('#turn-title')).toHaveText('Draw agreed');
   await match.context.close();
 });
 
@@ -149,7 +155,7 @@ test('taking back the first king is remembered across a reload', async ({ browse
   await click(match.white, '#board .square.placement');
   await expect(match.black.locator('#board .piece-white')).toHaveCount(1);
   await click(match.white, '#undo');
-  await click(match.black, '.chat-event button');
+  await answer(match.black, 'Allow');
   for (const page of [match.white, match.black]) await expect(page.locator('#board .piece-white')).toHaveCount(0);
   const saved = () => Object.keys(sessionStorage).filter((key) => key.startsWith('schness-match-')).length;
   for (const page of [match.white, match.black]) expect(await page.evaluate(saved)).toBe(0);
@@ -161,8 +167,11 @@ test('coming back to an interrupted match says so instead of inviting a stranger
   await placeKings(match);
   await match.white.close();
   await match.black.reload();
-  await expect(match.black.locator('#card-waiting')).toContainText('Rejoining your match');
-  await expect(match.black.locator('#card-waiting')).toContainText('claim the win');
+  await expect(match.black.locator('#turn-title')).toHaveText('Rejoining your match');
+  await expect(match.black.locator('#network-card')).toBeHidden();
+  // Their own board, as they left it, and nothing on it can be moved yet.
+  await expect(match.black.locator('#board .piece')).toHaveCount(2);
+  await expect(match.black.locator('#human-bank .bank-piece').first()).toBeDisabled();
   await match.context.close();
 });
 
@@ -213,9 +222,9 @@ test('a peer cannot open the match with a finished game', async ({ browser, base
   await match.black.evaluate((keys) => window.peer.sendControl({
     kind: 'resume', match: { v: 1, color: 'black', actions: keys, clock: { mode: 'untimed', white: 0, black: 0 } },
   }), actions);
-  await expect(match.white.locator('#result-headline')).not.toHaveText(/wins/);
+  await expect(match.white.locator('#turn-title')).toHaveText('Game stopped');
   await expect(match.white.locator('body')).toContainText('The saved match is already over.');
-  await expect(match.white.locator('#human-name')).toHaveText('White');
+  await expect(match.white.locator('#human-status')).toHaveText('White');
   await match.context.close();
 });
 
@@ -235,14 +244,14 @@ test('a move that crosses an allowed take-back wins, and both boards agree', asy
   await deploy(match.black).catch(() => {});
   await expect(match.white.locator('#board .piece-black')).toHaveCount(2);
   await click(match.white, '#undo');
-  await expect(match.black.locator('.chat-event button', { hasText: 'Allow' })).toHaveCount(1);
+  await expect(match.black.locator('#turn-actions button', { hasText: 'Allow' })).toHaveCount(1);
   // White's move is on the wire when Allow is pressed.
   await match.white.evaluate(() => {
     const send = window.peer.sendGame;
     window.peer.sendGame = (message) => { window.late = () => send(message); };
   });
   await deploy(match.white);
-  await click(match.black, '.chat-event button');
+  await answer(match.black, 'Allow');
   await match.black.waitForTimeout(300);
   await match.white.evaluate(() => window.late());
   for (const page of [match.white, match.black]) {
@@ -276,8 +285,8 @@ test('running out of time ends the match once, the same way on both screens', as
   const match = await pair(browser, baseURL, { clock: '3+2' });
   await placeKings(match);
   await match.white.evaluate(() => { const real = Date.now; Date.now = () => real() + 400_000; });
-  await expect(match.white.locator('#result-headline')).toHaveText('You ran out of time');
-  await expect(match.black.locator('#result-headline')).toHaveText('Online player ran out of time');
+  await expect(match.white.locator('#turn-title')).toHaveText('You lose on time');
+  await expect(match.black.locator('#turn-title')).toHaveText('You win on time');
   await expect(match.white.locator('#human-clock')).toHaveText('0:00');
   // A move after the flag reaches nobody.
   await click(match.white, '#human-bank .bank-piece');
@@ -291,24 +300,24 @@ test('Double time gives each player two actions online, and one increment for th
   for (const page of [match.white, match.black]) await expect(page.locator('#match-rules')).toContainText('Two actions every turn');
   await placeKings(match);
   await deploy(match.white);
-  await expect(match.black.locator('#turn-detail')).toHaveText('First of two actions');
+  await expect(match.black.locator('#human-pips')).toHaveAttribute('aria-label', '2 actions');
   const seconds = async () => {
     const [minutes, rest] = (await match.black.locator('#human-clock').textContent()).split(':').map(Number);
     return minutes * 60 + rest;
   };
   const before = await seconds();
   await deploy(match.black);
-  await expect(match.black.locator('#turn-detail')).toHaveText('Last action this turn');
+  await expect(match.black.locator('#human-pips')).toHaveAttribute('aria-label', 'One action left');
   expect(await seconds()).toBeLessThanOrEqual(before);
-  await expect(match.white.locator('#turn-title')).toHaveText('Opponent’s turn');
+  await expect(match.white.locator('#turn-title')).toHaveText('Their turn');
   await deploy(match.black);
   await expect(match.white.locator('#board .piece-black')).toHaveCount(3);
-  await expect(match.white.locator('#turn-title')).toHaveText(/Your turn|CHECK/);
+  await expect(match.white.locator('#turn-title')).toHaveText(/Your turn|You are in check/);
   await click(match.black, '#undo');
-  await expect(match.white.locator('.chat-event button', { hasText: 'Allow' })).toHaveCount(1);
-  await match.white.evaluate(() => [...document.querySelectorAll('.chat-event button')].find((button) => button.textContent === 'Allow').click());
+  await expect(match.white.locator('#turn-actions button', { hasText: 'Allow' })).toHaveCount(1);
+  await answer(match.white, 'Allow');
   for (const page of [match.white, match.black]) await expect(page.locator('#board .piece-black')).toHaveCount(2);
-  await expect(match.black.locator('#turn-detail')).toHaveText('Last action this turn');
+  await expect(match.black.locator('#human-pips')).toHaveAttribute('aria-label', 'One action left');
   await match.context.close();
 });
 
@@ -324,7 +333,7 @@ test('hidden armies are the same on both screens, and a reload rejoins them', as
   const before = await armies(match.white);
   await match.black.reload();
   await expect(match.black.locator('#board .piece')).toHaveCount(8, { timeout: 30_000 });
-  await expect(match.white.locator('#card-reconnect')).toBeHidden({ timeout: 30_000 });
+  await expect(match.white.locator('#turn-title')).not.toHaveText('Opponent is away', { timeout: 30_000 });
   expect(await armies(match.black)).toEqual(before);
   await match.context.close();
 });
@@ -332,7 +341,7 @@ test('hidden armies are the same on both screens, and a reload rejoins them', as
 test('armies are set up by hand online', async ({ browser, baseURL }) => {
   const match = await pair(browser, baseURL, { variant: 'setup-white-quiet' });
   await placeKings(match);
-  await expect(match.white.locator('#turn-title')).toHaveText('Set up your army');
+  await expect(match.white.locator('#turn-title')).toHaveText('Place your army');
   await deploy(match.white);
   await expect(match.black.locator('#board .piece-white')).toHaveCount(2);
   await deploy(match.black);
