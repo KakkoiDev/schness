@@ -20,7 +20,7 @@ import {
 } from './communication.js';
 import { searchMessage } from './matchmaking.js';
 import { actionHighlights, checkedSquares, createBoard, pieceElement, renderBoard, renderReserve, setBoardOrientation } from './board-ui.js';
-import { movedEnough } from './drag.js';
+import { createCarry } from './carry.js';
 import {
   botDifficulty, clockMode, setBotDifficulty,
   setSoundSettings, soundSettings,
@@ -194,8 +194,6 @@ let clockTimer = null;
 let sound = soundSettings();
 const soundBoard = createSoundBoard(() => sound);
 let animatedPlies = 0;
-let pointerDrag = null;
-let suppressClick = false;
 
 // A `role="grid"` whose children are not rows is not a grid — axe calls it a
 // critical violation, and a screen reader gets no row or column position out
@@ -204,8 +202,19 @@ let suppressClick = false;
 // accessibility tree before.
 createBoard(board, {
   idPrefix: 'square',
-  onSquare: (square) => { if (!suppressClick) onSquare(square); },
-  onPointerDown: (event, square, button) => beginBoardDrag(event, button),
+  onSquare,
+  onPointerDown: (event, square) => carry.pickUp(event, boardSelection(square)),
+});
+
+const carry = createCarry({
+  board,
+  state: () => ({ position, selection, canAct: canHumanAct() }),
+  lift: (chosen) => { selection = chosen; render(); },
+  drop: (square) => {
+    if (square === null) selection = null;
+    render();
+    if (square !== null) onSquare(square);
+  },
 });
 
 // The board keeps a single tab stop; the cursor is tracked here rather than
@@ -213,9 +222,6 @@ createBoard(board, {
 board.addEventListener('keydown', onBoardKey);
 board.addEventListener('pointerdown', () => setKeyboardActive(false));
 
-window.addEventListener('pointermove', movePointerDrag, { passive: false });
-window.addEventListener('pointerup', endPointerDrag);
-window.addEventListener('pointercancel', cancelPointerDrag);
 mobileChatQuery.addEventListener('change', ({ matches }) => {
   chatEnabled = !matches;
   unreadMessages = 0;
@@ -1136,68 +1142,6 @@ function selectBank(piece) {
   render();
 }
 
-function beginBoardDrag(event, button) {
-  const square = Number(button.dataset.square);
-  const occupant = position.board[square];
-  if (!event.isPrimary || !canHumanAct() || position.phase !== 'play' || occupant?.owner !== humanColor) return;
-  pointerDrag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
-    pieceRect: button.querySelector('.piece')?.getBoundingClientRect(),
-    selection: boardSelection(square), sourceSquare: square, owner: occupant.owner, piece: occupant.piece };
-}
-
-function beginBankDrag(event, piece) {
-  if (!event.isPrimary || !canHumanAct() || placingKing()) return;
-  pointerDrag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
-    pieceRect: event.currentTarget.querySelector('.piece')?.getBoundingClientRect(),
-    selection: bankSelection(piece), sourcePiece: piece, owner: humanColor, piece };
-}
-
-function movePointerDrag(event) {
-  if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
-  if (!pointerDrag.active && movedEnough(pointerDrag, event)) {
-    pointerDrag.active = true;
-    selection = pointerDrag.selection;
-    pointerDrag.ghost = pieceElement(pointerDrag.owner, pointerDrag.piece);
-    pointerDrag.ghost.classList.add('drag-ghost');
-    if (pointerDrag.pieceRect) {
-      pointerDrag.ghost.style.width = `${pointerDrag.pieceRect.width}px`;
-      pointerDrag.ghost.style.height = `${pointerDrag.pieceRect.height}px`;
-    }
-    document.body.append(pointerDrag.ghost);
-    render();
-  }
-  if (!pointerDrag.active) return;
-  event.preventDefault();
-  pointerDrag.ghost.style.left = `${event.clientX}px`;
-  pointerDrag.ghost.style.top = `${event.clientY}px`;
-}
-
-function endPointerDrag(event) {
-  if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
-  const drag = pointerDrag;
-  pointerDrag = null;
-  drag.ghost?.remove();
-  if (!drag.active) return;
-  const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('.square');
-  const action = target ? actionAt(position, drag.selection, Number(target.dataset.square)) : null;
-  event.preventDefault();
-  suppressClick = true;
-  setTimeout(() => { suppressClick = false; }, 0);
-  if (action) play(action);
-  else {
-    const refused = target && refusedDrops(position, drag.selection).has(Number(target.dataset.square));
-    selection = refused ? drag.selection : null;
-    render();
-    if (refused) announce(DROP_REFUSAL);
-  }
-}
-
-function cancelPointerDrag() {
-  pointerDrag?.ghost?.remove();
-  pointerDrag = null;
-  render();
-}
-
 /**
  * Nobody is on move once the match has ended, however it ended. Checking only
  * getResult left the on-move marker lit after a resignation, a draw or a lost
@@ -1636,7 +1580,7 @@ function render() {
     refused: canHumanAct() ? refusedDrops(position, selection) : new Set(),
     placements: choosingKing ? targets : new Set(), last, checked,
     cursor: keyboardActive ? squareAtCursor() : null,
-    dragging: pointerDrag?.active ? pointerDrag.sourceSquare : null, disabled: !canHumanAct(),
+    dragging: carry.dragged?.square, disabled: !canHumanAct(),
     mate: result?.reason === 'checkmate' && reviewPly === null ? kingSquare(shown, shown.turn) : undefined,
     label: (square, occupant, warning) => occupant
       ? `${occupant.owner} ${occupant.piece}, square ${square + 1}${warning ? `, in ${warning}` : ''}`
@@ -1662,6 +1606,7 @@ function render() {
   updateCommunicationUi();
   swapSideButton.hidden = mode !== 'bot';
   swapSideButton.textContent = humanColor === WHITE ? 'Play Black' : 'Play White';
+  carry.refresh();
 }
 
 function renderTurnCard(result) {
@@ -1784,10 +1729,10 @@ function renderBank(container, owner, interactive, shown) {
   renderReserve(container, held, owner, {
     interactive,
     selected: selection?.type === 'bank' ? selection.piece : null,
-    dragging: pointerDrag?.active ? pointerDrag.sourcePiece : null,
+    dragging: carry.dragged?.piece,
     disabled: !interactive || !canHumanAct() || placingKing(),
     isDisabled: (piece) => !legalActions(position).some((action) => action.type === 'drop' && action.piece === piece),
-    onSelect: (piece) => { if (!suppressClick) selectBank(piece); }, onPointerDown: beginBankDrag,
+    onSelect: selectBank, onPointerDown: (event, piece) => carry.pickUp(event, bankSelection(piece)),
   });
 }
 

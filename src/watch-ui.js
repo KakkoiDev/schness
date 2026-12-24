@@ -7,7 +7,7 @@ import { replayActions } from './match.js';
 import { captureNotice, gameRecord, pairMoves, recordAction } from './history.js';
 import { refusedDrops, DROP_REFUSAL, actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations } from './interaction.js';
 import { buildEditedPosition, botRequest, humanSeatControllers, putEditorPiece } from './arena.js';
-import { movedEnough } from './drag.js';
+import { createCarry } from './carry.js';
 import { createBoard, pieceElement, renderBoard, renderReserve as renderPieceReserve } from './board-ui.js';
 import { initTheme } from './theme.js';
 import { initI18n, translateText } from './i18n.js';
@@ -52,8 +52,6 @@ let searchError = '';
 let nextMoveTimer;
 let editorBoard = [];
 let editorPiece = { owner: WHITE, piece: KING };
-let pointerDrag = null;
-let suppressClick = false;
 const trainingAnalysis = attachAnalysis({
   toggles: { mate: $('#watch-training-mate'), advantage: $('#watch-training-advantage') },
   bar: $('#watch-analysis-bar'), fill: $('#watch-analysis-fill'),
@@ -66,6 +64,16 @@ let analyzedPosition = null;
 const imported = loadImportedPosition();
 if (imported) { timeline = [imported.position]; chosenVariant = variantChoice = imported.variant; }
 
+const carry = createCarry({
+  board,
+  state: () => ({ position: current(), selection, canAct: humanToAct() }),
+  lift: (chosen) => { selection = chosen; render(); },
+  drop: (square) => {
+    if (square === null) selection = null;
+    render();
+    if (square !== null) chooseSquare(square);
+  },
+});
 buildBoard(board, false);
 buildBoard($('#position-board'), true);
 buildEditorTools();
@@ -133,9 +141,6 @@ function bindControls() {
       scheduleBot();
     });
   }
-  document.addEventListener('pointermove', movePointerDrag, { passive: false });
-  document.addEventListener('pointerup', endPointerDrag);
-  document.addEventListener('pointercancel', cancelPointerDrag);
 }
 
 function controller(side) {
@@ -224,10 +229,13 @@ function playAction(action, botMoved = false) {
   }
 }
 
+function humanToAct() {
+  return reviewIndex === history.length && !getResult(current()) && controller(current().turn) === 'human';
+}
+
 function chooseSquare(square) {
-  if (suppressClick) return;
   const position = current();
-  if (reviewIndex !== history.length || getResult(position) || controller(position.turn) !== 'human') return;
+  if (!humanToAct()) return;
   if (position.phase.startsWith('place-')) {
     const action = setupActionAt(position, square);
     if (action) playAction(action);
@@ -242,9 +250,8 @@ function chooseSquare(square) {
 }
 
 function chooseReserve(piece) {
-  if (suppressClick) return;
   const position = current();
-  if (reviewIndex !== history.length || getResult(position) || controller(position.turn) !== 'human' || position.phase.startsWith('place-')) return;
+  if (!humanToAct() || position.phase.startsWith('place-')) return;
   selection = selection?.type === 'bank' && selection.piece === piece ? null : bankSelection(piece);
   render();
 }
@@ -300,7 +307,7 @@ function restart() {
 function buildBoard(element, editor) {
   createBoard(element, {
     onSquare: (square) => editor ? editSquare(square) : chooseSquare(square),
-    onPointerDown: editor ? undefined : (event, square, button) => beginBoardDrag(event, square, button),
+    onPointerDown: editor ? undefined : (event, square) => carry.pickUp(event, boardSelection(square)),
   });
 }
 
@@ -321,7 +328,7 @@ function render() {
     last, selected: selection?.type === 'board' ? selection.square : null, targets,
     refused: humanTurn ? refusedDrops(position, selection) : new Set(),
     placements: humanTurn ? placements : new Set(),
-    dragging: pointerDrag?.active ? pointerDrag.selection?.square : null, disabled: !humanTurn,
+    dragging: carry.dragged?.square, disabled: !humanTurn,
   });
   renderReserve('#white-reserve', position.banks[WHITE], WHITE);
   renderReserve('#black-reserve', position.banks[BLACK], BLACK);
@@ -362,6 +369,7 @@ function render() {
   $('#watch-eyebrow').textContent = eyebrow;
   document.querySelector('.arena-turn').classList.toggle('is-check', eyebrow === 'Check');
   renderControls();
+  carry.refresh();
 }
 
 function renderReserve(selector, pieces, owner) {
@@ -370,75 +378,11 @@ function renderReserve(selector, pieces, owner) {
   renderPieceReserve(element, pieces, owner, {
     interactive,
     selected: selection?.type === 'bank' && current().turn === owner ? selection.piece : null,
-    dragging: pointerDrag?.active ? pointerDrag.selection?.piece : null,
+    dragging: carry.dragged?.piece,
     disabled: !interactive,
     onSelect: chooseReserve,
-    onPointerDown: beginBankDrag,
+    onPointerDown: (event, piece) => carry.pickUp(event, bankSelection(piece)),
   });
-}
-
-function beginBoardDrag(event, square, button) {
-  const position = current();
-  const occupant = position.board[square];
-  if (!event.isPrimary || reviewIndex !== history.length || controller(position.turn) !== 'human' ||
-      position.phase !== 'play' || occupant?.owner !== position.turn || getResult(position)) return;
-  pointerDrag = dragStart(event, boardSelection(square), occupant.owner, occupant.piece, button);
-}
-
-function beginBankDrag(event, piece, button) {
-  const position = current();
-  if (!event.isPrimary || reviewIndex !== history.length || controller(position.turn) !== 'human' ||
-      position.phase.startsWith('place-') || getResult(position)) return;
-  pointerDrag = dragStart(event, bankSelection(piece), position.turn, piece, button);
-}
-
-function dragStart(event, chosen, owner, piece, element) {
-  return { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
-    selection: chosen, owner, piece, pieceRect: element.querySelector('.piece')?.getBoundingClientRect() };
-}
-
-function movePointerDrag(event) {
-  if (!pointerDrag || pointerDrag.pointerId !== event.pointerId) return;
-  if (!pointerDrag.active && movedEnough(pointerDrag, event)) {
-    pointerDrag.active = true;
-    selection = pointerDrag.selection;
-    pointerDrag.ghost = pieceElement(pointerDrag.owner, pointerDrag.piece);
-    pointerDrag.ghost.classList.add('drag-ghost');
-    if (pointerDrag.pieceRect) Object.assign(pointerDrag.ghost.style, {
-      width: `${pointerDrag.pieceRect.width}px`, height: `${pointerDrag.pieceRect.height}px`,
-    });
-    document.body.append(pointerDrag.ghost);
-    render();
-  }
-  if (!pointerDrag.active) return;
-  event.preventDefault();
-  Object.assign(pointerDrag.ghost.style, { left: `${event.clientX}px`, top: `${event.clientY}px` });
-}
-
-function endPointerDrag(event) {
-  if (!pointerDrag || pointerDrag.pointerId !== event.pointerId) return;
-  const ended = pointerDrag;
-  pointerDrag = null;
-  ended.ghost?.remove();
-  if (!ended.active) return;
-  const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('#watch-board .square');
-  const action = target ? actionAt(current(), ended.selection, Number(target.dataset.square)) : null;
-  event.preventDefault();
-  suppressClick = true;
-  setTimeout(() => { suppressClick = false; }, 0);
-  if (action) playAction(action); else {
-    const refused = target && refusedDrops(current(), ended.selection).has(Number(target.dataset.square));
-    selection = refused ? ended.selection : null;
-    render();
-    if (refused) status.textContent = DROP_REFUSAL;
-  }
-}
-
-function cancelPointerDrag() {
-  pointerDrag?.ghost?.remove();
-  pointerDrag = null;
-  selection = null;
-  render();
 }
 
 /**

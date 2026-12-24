@@ -1,4 +1,4 @@
-import { actionKey, legalActions } from './rules.js';
+import { KING, actionKey, legalActions } from './rules.js';
 
 export function boardSelection(square) {
   return { type: 'board', square };
@@ -6,6 +6,15 @@ export function boardSelection(square) {
 
 export function bankSelection(piece) {
   return { type: 'bank', piece };
+}
+
+/** The piece a player is holding: the king they are placing, or the piece they chose. */
+export function pieceInHand(position, selection) {
+  const owner = position.turn;
+  if (position.phase.startsWith('place-')) return { owner, piece: KING, placing: true };
+  if (selection?.type === 'bank') return { owner, piece: selection.piece, placing: false };
+  const occupant = selection && position.board[selection.square];
+  return occupant?.owner === owner ? { owner, piece: occupant.piece, placing: false } : null;
 }
 
 export function actionsForSelection(position, selection) {

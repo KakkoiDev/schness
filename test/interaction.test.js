@@ -6,10 +6,12 @@ import {
   KNIGHT,
   ROOK,
   WHITE,
+  createInitialPosition,
   createPosition,
 } from '../src/rules.js';
 import {
   actionAt,
+  pieceInHand,
   actionsForSelection,
   bankSelection,
   boardSelection,
@@ -130,4 +132,18 @@ test('only a reserve piece during play has refused drops, and never where drops 
   assert.equal(refusedDrops({ ...position, phase: 'setup' }, bankSelection(piece)).size, 0);
   assert.equal(refusedDrops({ ...position, rules: { ...position.rules, allowCheckingDrops: true } }, bankSelection(piece)).size, 0);
   assert.equal(refusedDrops({ ...position, rules: { ...position.rules, experiment: 'unlisted' } }, bankSelection(piece)).size, 0);
+});
+
+test('the piece in hand is the king being placed, then whatever the side to move chose', () => {
+  const board = Array(16).fill(null);
+  board[12] = { owner: WHITE, piece: KING };
+  board[3] = { owner: BLACK, piece: KING };
+  const banks = { [WHITE]: [ROOK], [BLACK]: [] };
+  const play = createPosition({ board, banks, turn: WHITE, phase: 'play' });
+  assert.equal(pieceInHand(play, null), null);
+  assert.deepEqual(pieceInHand(play, { type: 'bank', piece: ROOK }), { owner: WHITE, piece: ROOK, placing: false });
+  assert.deepEqual(pieceInHand(play, { type: 'board', square: 12 }), { owner: WHITE, piece: KING, placing: false });
+  assert.equal(pieceInHand(play, { type: 'board', square: 3 }), null);
+  assert.equal(pieceInHand(play, { type: 'board', square: 5 }), null);
+  assert.deepEqual(pieceInHand(createInitialPosition(), null), { owner: WHITE, piece: KING, placing: true });
 });

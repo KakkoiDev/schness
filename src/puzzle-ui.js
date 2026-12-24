@@ -4,8 +4,8 @@ import { actionAt, actionsForSelection, bankSelection, boardSelection } from './
 import { decodeAction, encodeAction } from './library.js';
 import { decodePuzzlePosition, lineThrough } from './puzzle.js';
 import { normalizePuzzleLevels, puzzlePool } from './puzzle-settings.js';
-import { movedEnough } from './drag.js';
-import { createBoard, pieceElement, renderBoard, renderReserve } from './board-ui.js';
+import { createCarry } from './carry.js';
+import { createBoard, renderBoard, renderReserve } from './board-ui.js';
 import { initTheme } from './theme.js';
 import { initI18n } from './i18n.js';
 import { DEFAULT_VARIANT, variantRules } from './variants.js';
@@ -25,8 +25,6 @@ let lineIndex = 0;
 let history = [];
 let finished = false;
 let replyTimer;
-let pointerDrag;
-let suppressClick = false;
 let nextTimer;
 
 document.querySelectorAll('[name="puzzle-level"]').forEach((input) => input.addEventListener('change', changeLevels));
@@ -35,9 +33,16 @@ $('#puzzle-hide-depth').addEventListener('change', () => { savePreferences(); re
 $('#puzzle-auto-next').addEventListener('change', savePreferences);
 $('#puzzle-next').addEventListener('click', nextPuzzle);
 $('#puzzle-reveal').addEventListener('click', reveal);
-document.addEventListener('pointermove', movePointerDrag, { passive: false });
-document.addEventListener('pointerup', endPointerDrag);
-document.addEventListener('pointercancel', cancelPointerDrag);
+const carry = createCarry({
+  board: $('#puzzle-board'),
+  state: () => ({ position, selection, canAct: Boolean(position) && !finished && position.turn === attacker }),
+  lift: (chosen) => { selection = chosen; render(); },
+  drop: (square) => {
+    if (square === null) selection = null;
+    render();
+    if (square !== null) chooseSquare(square);
+  },
+});
 loadPreferences();
 load();
 
@@ -91,12 +96,11 @@ function nextPuzzle() {
 function buildBoard() {
   createBoard($('#puzzle-board'), {
     orientation: attacker, onSquare: chooseSquare,
-    onPointerDown: (event, square, button) => beginBoardDrag(event, square, button),
+    onPointerDown: (event, square) => carry.pickUp(event, boardSelection(square)),
   });
 }
 
 function chooseSquare(square) {
-  if (suppressClick) return;
   if (finished || position.turn !== attacker) return;
   const action = actionAt(position, selection, square);
   if (action) return tryAction(action);
@@ -106,7 +110,6 @@ function chooseSquare(square) {
 }
 
 function chooseReserve(piece) {
-  if (suppressClick) return;
   if (finished || position.turn !== attacker) return;
   selection = selection?.type === 'bank' && selection.piece === piece ? null : bankSelection(piece);
   render();
@@ -182,13 +185,14 @@ function render() {
   const last = history.at(-1)?.action;
   renderBoard($('#puzzle-board'), position, {
     selected: selection?.type === 'board' ? selection.square : null, targets, last,
-    dragging: pointerDrag?.active ? pointerDrag.selection?.square : null,
+    dragging: carry.dragged?.square,
     disabled: finished || position.turn !== attacker,
   });
   const defender = attacker === WHITE ? BLACK : WHITE;
   renderSeat('top', defender, 'Defense', false);
   renderSeat('bottom', attacker, 'You', true);
   $('#puzzle-line').replaceChildren(...history.map((entry) => textElement(`${entry.ply}. ${entry.notation}`)));
+  carry.refresh();
 }
 
 function renderSeat(place, owner, name, interactive) {
@@ -197,10 +201,10 @@ function renderSeat(place, owner, name, interactive) {
   renderReserve($(`#puzzle-${place}-reserve`), position.banks[owner], owner, {
     interactive,
     selected: selection?.type === 'bank' ? selection.piece : null,
-    dragging: pointerDrag?.active ? pointerDrag.selection?.piece : null,
+    dragging: carry.dragged?.piece,
     disabled: finished || position.turn !== attacker,
     onSelect: chooseReserve,
-    onPointerDown: beginBankDrag,
+    onPointerDown: (event, piece) => carry.pickUp(event, bankSelection(piece)),
   });
 }
 
@@ -255,63 +259,6 @@ function savePreferences() {
       levels: [...document.querySelectorAll('[name="puzzle-level"]:checked')].map((input) => Number(input.value)), hideDepth: $('#puzzle-hide-depth').checked, autoNext: $('#puzzle-auto-next').checked,
     }));
   } catch { /* The puzzle remains fully usable when storage is unavailable. */ }
-}
-
-function beginBoardDrag(event, square, button) {
-  const occupant = position.board[square];
-  if (!event.isPrimary || finished || position.turn !== attacker || occupant?.owner !== attacker) return;
-  pointerDrag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
-    pieceRect: button.querySelector('.piece')?.getBoundingClientRect(), selection: boardSelection(square),
-    owner: attacker, piece: occupant.piece };
-}
-
-function beginBankDrag(event, piece, button) {
-  if (!event.isPrimary || finished || position.turn !== attacker) return;
-  pointerDrag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
-    pieceRect: button.querySelector('.piece')?.getBoundingClientRect(), selection: bankSelection(piece),
-    owner: attacker, piece };
-}
-
-function movePointerDrag(event) {
-  if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
-  if (!pointerDrag.active && movedEnough(pointerDrag, event)) {
-    pointerDrag.active = true;
-    selection = pointerDrag.selection;
-    pointerDrag.ghost = pieceElement(pointerDrag.owner, pointerDrag.piece);
-    pointerDrag.ghost.classList.add('drag-ghost');
-    if (pointerDrag.pieceRect) {
-      pointerDrag.ghost.style.width = `${pointerDrag.pieceRect.width}px`;
-      pointerDrag.ghost.style.height = `${pointerDrag.pieceRect.height}px`;
-    }
-    document.body.append(pointerDrag.ghost);
-    render();
-  }
-  if (!pointerDrag.active) return;
-  event.preventDefault();
-  pointerDrag.ghost.style.left = `${event.clientX}px`;
-  pointerDrag.ghost.style.top = `${event.clientY}px`;
-}
-
-function endPointerDrag(event) {
-  if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
-  const drag = pointerDrag;
-  pointerDrag = null;
-  drag.ghost?.remove();
-  if (!drag.active) return;
-  const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('.square');
-  const action = target ? actionAt(position, drag.selection, Number(target.dataset.square)) : null;
-  event.preventDefault();
-  suppressClick = true;
-  setTimeout(() => { suppressClick = false; }, 0);
-  if (action) tryAction(action);
-  else { selection = null; render(); }
-}
-
-function cancelPointerDrag() {
-  pointerDrag?.ghost?.remove();
-  pointerDrag = null;
-  selection = null;
-  render();
 }
 
 function textElement(text) {
