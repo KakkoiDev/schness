@@ -27,8 +27,8 @@ export function searchMessage(waited, stalled) {
   if (waited < 90_000) return 'Still listening — no one has opened the link yet';
   /*
    * The failure the app cannot see. Peers exchange nothing until WebRTC is up,
-   * and the bundled config carries STUN and no TURN, so a pair behind
-   * symmetric NAT never connects however long they wait. This names the
+   * and a pair behind
+   * symmetric NAT needs the fallback relay, which can be down as well. This names the
    * possibility without claiming to have detected anything, because it has not.
    */
   return 'Nothing yet. Check both browsers opened this exact link, and that neither network blocks a direct connection.';

@@ -227,6 +227,7 @@ const JA = new Map(Object.entries({
   'Edit this position': '局面を編集',
   'On air · mic': '配信中・マイク', 'On air · camera': '配信中・カメラ', 'On air · mic and camera': '配信中・マイクとカメラ',
   'Peer-to-peer · direct': 'P2P・直接接続',
+  'Voice and video need a direct connection. This match has none, so use the chat.': '音声とビデオには直接接続が必要です。この対局は直接つながっていないため、チャットをお使いください。',
   'Hear audio': '相手の音声を聞く',
   'Good luck': 'よろしくお願いします', 'Nice move': 'いい手ですね', 'Oops': 'しまった', 'Good game': 'ありがとうございました', 'Offer draw': '引き分けを提案', 'Send': '送信',
   'Move': '移動', 'A soft wooden knock.': '木の駒を置く柔らかな音。', 'Capture': '駒を取る', 'Sharper click, as the piece lands in a reserve.': '取った駒が手元へ戻る、はっきりした音。',
@@ -527,7 +528,8 @@ const DOUBLE_JA = {
   'Each player’s first turn has one action.': '各自の最初のターンは1回だけ行動します。', 'White’s first turn has two actions too.': '白の最初のターンも2回行動します。',
 };
 const PATTERNS = [
-  [/^(\d+) games at level (\d)\.$/, 'レベル$2で$1局。'], [/^About (\d+) actions a game\.$/, '1局は約$1回の行動。'],
+  [/^(\d+) games at level (\d)\.$/, 'レベル$2で$1局。'], [/^Relayed, not direct(?: · ~(\d+) ms)?$/, (_, ms) => `中継サーバー経由${ms ? ` · 約${ms}ミリ秒` : ''}`],
+  [/^About (\d+) actions a game\.$/, '1局は約$1回の行動。'],
   [/^With kings placed well, White scores (\d+)% at level (\d)\.$/, 'キングをうまく置くと、白の得点率は$1%（レベル$2）。'],
   [/^White (\d+)% · (\d+) actions$/, '白$1%・$2回'],
   [/^Double time, with a change\. (.*)$/, (_, rest) => `二手指しに変更を加えたルールです。${rest.match(/[^.;]+[.;]/g).map((part) => DOUBLE_JA[part.trim()] ?? part).join('')}`],

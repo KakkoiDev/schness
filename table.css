@@ -367,6 +367,7 @@ body .panel { box-sizing:border-box; width:min(100vw - 2rem, 28rem); max-height:
 .fair-mixes .btn { display:grid; justify-items:start; gap:2px; height:auto; min-height:52px; padding:var(--space-2) var(--space-3); text-align:left; white-space:normal; }
 .fair-mixes small { color:var(--muted); font-size:var(--text-xs); font-weight:400; }
 .fair-mixes .btn[aria-pressed="true"] { border-color:var(--accent); outline:1px solid var(--accent); }
+.fair-mixes .btn[aria-pressed="true"] small { color:inherit; }
 @media (min-width:900px) {
   .mixer { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); }
   .mixer > :is(h2, h3, .results-note, .fair-mixes) { grid-column:1 / -1; }

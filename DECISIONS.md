@@ -169,7 +169,7 @@ is cached and a full bot game plays with no network.
 
 ### Networking comes from p2p-core, and is not edited here
 
-`vendor/p2p-core/` is a pinned copy of [p2p-core](https://github.com/KakkoiDev/p2p-core) v0.1.0,
+`vendor/p2p-core/` is a pinned copy of [p2p-core](https://github.com/KakkoiDev/p2p-core) 0.2.0 (commit 7ef4941, untagged),
 the library extracted from this app's `net.js` and kakkoi-online's. Do not edit it; upgrade it:
 
 ```sh
@@ -219,14 +219,16 @@ three buttons for one job, on a card that grew taller the worse things got. **Th
 in one fixed place from the first second** — a player who has to wait should never have to fail
 first to find something to do.
 
-**There is a second failure, and the app cannot see it at all.** The bundled trystero carries STUN
-servers and **no TURN**, so a pair behind symmetric NAT — mobile carriers, plenty of office networks
-— will never connect, however long they wait. Peers exchange nothing until WebRTC is up, so neither
-side learns the other is even there: it looks like a friend who has not clicked, on relays that are
-answering fine. A TURN server is the only real fix and it costs money and credentials, so what is
-here instead is honesty: after 45 seconds the waiting card stops implying that patience is the
-answer and names the possibility, with the bot as a way out. It does not claim to have detected
-anything, because it has not. Never show it over the stalled card, which contradicts it.
+**Networks that block every direct link** (mobile carriers, plenty of offices) go through `FALLBACK_RELAY`, the owner's
+Cloudflare Worker ([p2p-core-cloudflare](https://github.com/KakkoiDev/p2p-core-cloudflare)). p2p-core treats it as one
+more route to the same opponent and takes the direct link whenever there is one. Three things to know:
+
+- **The Worker answers only the origins in its `ALLOWED_ORIGINS`**, so `https://schness.com` has to be listed there and
+  the Worker redeployed. Until then it answers 403 and matches run on direct links alone. Only schness.com dials it.
+- The Worker can read the moves and chat it forwards. The talk panel says "Relayed, not direct" then.
+- It carries text, not media, so the voice and video buttons say they need a direct link (`network.direct`).
+
+The waiting card still names a blocked connection after 90 seconds: the relay can be down too.
 
 ### Motion is opt-out, and animates outside the rebuilt subtree
 
@@ -844,9 +846,7 @@ The rail is a place to talk during a match, not a video app with a board in it.
   rewriting it on every change never stacks.
 - **The interface says it is peer-to-peer**, and would say the opposite just as plainly.
   `connectionReport()` in `net.js` reads the selected candidate pair off the real peer connection —
-  relayed or not, and the round-trip time. **The bundled configuration carries STUN and no TURN, so
-  `relayed` cannot currently be true**; the branch exists because adding a TURN server later should
-  not also require remembering to make the strip honest.
+  relayed or not, and the round-trip time. With no peer connection at all the match is on the fallback relay.
 - **Degrade in order: video, then audio, never the clock.** `nextDegradation()` is pure and tested;
   a test also checks that nothing in that path touches the clock.
 - **On a phone the talk is a sheet.** The dock button that opens it carries the last message, so
@@ -1011,9 +1011,8 @@ checks to every PR and serves nothing anyone visits. There is no Netlify config 
 
 Honest list of what is not done and what cannot be checked from a sandbox:
 
-- **There is no TURN server, so some pairs can never connect.** Not a bug to fix in this repo — it
-  needs infrastructure. It is the largest single limit on "invite a friend" actually working, and
-  nobody has measured how often it bites, because that needs real peers on real networks.
+- **There is no TURN server, so voice and video fail where direct links are blocked.** The game and the chat go through
+  the fallback relay there, once the Worker lists this site; that has run against a local copy of the Worker only.
 - **Relay liveness is unverified.** The ten relays are taken on trystero's authority. Prune dead
   ones from the *end* of the list only, and only after checking with real network access.
 - **Resuming has only run between two tabs of one browser.** The countdown, the claim and a reload
@@ -1287,6 +1286,10 @@ comparing `experiment`, which only names the older rulesets. `test/mix.test.js` 
 `mix-results.js` is written by `scripts/write-mix-results.js` from `scripts/measure-rule-mixes.py`. The named rulesets
 have two results: `variant-results.js` at level 5 on their cards, and this one in the mixer.
 
+**A mix is called fair only when two level 8 checks agree** (`fairMixes`): 400 games from random kings, and 200 more from
+the kings two good players choose (`MIX_KINGS`, from `scripts/measure-king-starts.js`). Random kings alone hide who
+places first, which moved the score by up to 24 points.
+
 ### Opt-in playable variants (2026-10-24)
 
 `variants.js` is the shared pure preset registry for Actions and the Bot Arena. The arena offers
@@ -1557,3 +1560,5 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-25: #136 to #140 released together. Engine flags 1024, 2048 and 4096 are Black wins draws, king's crossing and two different pieces: two branches had given the same bits to different rules, which no merge conflict shows. A lab link opens the library's folded filters, where the ruleset menu now is. The arena writes the board as played into its session entry, so a refresh cannot go back and overwrite a longer saved game. CACHE v163.
 - 2026-12-25: The site keeps the deep engine in WebAssembly. The same engine in JavaScript takes 1.8 times as long, and runs at half speed at first. Rejected: replacing the Rust with it, which would end the second language but halve the speed; phones are not measured.
 - 2026-12-25: Players put a game together from rule switches in the lab, and each bot weighs a position by the switches that are on. Rejected: weights tuned for each ruleset, which would leave 600 mixes with none, and one long menu of mixes. Picking a side is no longer a candidate. CACHE v164.
+- 2026-12-25: Ten of 630 mixes are listed as fair. Rejected: calling 119 fair on random kings alone. The default ruleset is unchanged; see DEVLOG. CACHE v165.
+- 2026-12-25: p2p-core 0.2.0. With 0.1.0 a page whose signalling dropped, or failed on the first try, was never found again. Added the Cloudflare relay for networks that block direct links. Rejected: TURN, which costs money and needs credentials in the page. `offchain.pub` left the list because it refuses our notes. CACHE v165.

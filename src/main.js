@@ -707,6 +707,7 @@ function updateCommunicationUi() {
 
 async function startMicrophone() {
   if (microphoneStream || microphoneStarting || disconnected || !network?.matched) return;
+  if (!network.direct) { voiceStatus.textContent = 'Voice and video need a direct connection. This match has none, so use the chat.'; return; }
   microphoneStarting = true;
   await explainMedia('audio');
   try {
@@ -750,6 +751,7 @@ function toggleMicrophone() {
 async function toggleCamera() {
   if (cameraStream) return stopCamera();
   if (cameraStarting || disconnected || !network?.matched) return;
+  if (!network.direct) { voiceStatus.textContent = 'Voice and video need a direct connection. This match has none, so use the chat.'; return; }
   cameraStarting = true;
   await explainMedia('video');
   try {

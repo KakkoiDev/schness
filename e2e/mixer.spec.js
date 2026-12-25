@@ -41,7 +41,7 @@ test('a measured mix says who it favours, and from how many games', async ({ pag
 test('a fair mix loads with one tap, and an invitation keeps it', async ({ page }) => {
   await page.goto('/variants.html');
   const chip = page.locator('#fair-mixes button').first();
-  if (!await chip.count()) return expect(page.locator('#fair-title')).toBeHidden();
+  await expect(page.locator('#fair-title')).toBeVisible();
   const id = await chip.getAttribute('value');
   await chip.click();
   await expect(chip).toHaveAttribute('aria-pressed', 'true');

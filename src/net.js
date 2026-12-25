@@ -21,12 +21,23 @@ import { colorsForPair } from './matchmaking.js';
  */
 export const RELAYS = [...SHARED_RELAYS];
 
+/**
+ * Some networks (mobile carriers, offices) block every direct link. There, and until a direct link is up,
+ * the players talk through this WebSocket relay, a Cloudflare Worker run by the same owner. p2p-core takes the
+ * direct link whenever there is one. The Worker answers only the origins it lists, so other hosts, such as a
+ * deploy preview, do not dial it; a page from `p2p-core serve` finds its own server.
+ */
+export const FALLBACK_RELAY = 'wss://p2p-core-cloudflare.kakkoidev.workers.dev';
+export function relayServer(host = globalThis.location?.hostname) {
+  return /^(www\.)?schness\.com$/.test(host ?? '') ? { url: FALLBACK_RELAY, roomInUrl: true } : 'auto';
+}
+
 const APP_ID = 'schness-v2';
 const PROTOCOL = 1;
 const SOCKET_OPEN = 1;
 
 /**
- * How many of the relays we asked for are actually answering. Trystero opens
+ * How many of the relays we asked for are actually answering, the fallback included. Trystero opens
  * them in the background and never reports a failure, so without this a player
  * whose network blocks the relays waits on "listening" until they give up.
  *
@@ -35,8 +46,8 @@ const SOCKET_OPEN = 1;
 let liveRoom = null;
 export function relayReach(sockets) {
   if (sockets === undefined) {
-    const relays = liveRoom?.status().transports.relays;
-    return { total: RELAYS.length, open: relays?.open ?? 0 };
+    const { relays, server } = liveRoom?.status().transports ?? {};
+    return { total: RELAYS.length, open: (relays?.open ?? 0) + (server?.state === 'ready' ? 1 : 0) };
   }
   const open = Object.values(sockets ?? {})
     .filter((socket) => socket?.readyState === SOCKET_OPEN).length;
@@ -50,7 +61,7 @@ export function relayReach(sockets) {
  * from, so two tabs and an offline classroom can both play.
  */
 function defaultJoinRoom(config, roomId) {
-  const room = p2pJoinRoom({ app: config.appId, room: roomId, relays: config.relayUrls });
+  const room = p2pJoinRoom({ app: config.appId, room: roomId, relays: config.relayUrls, server: relayServer() });
   liveRoom = room;
   return room;
 }
@@ -103,19 +114,21 @@ export function joinMatchmaking(gameId, {
     sendPreferences: (payload) => { sendPreferencesPacket(payload); },
     /** Out-of-band match control: take-back requests and resignations. */
     sendControl: (payload) => { sendControlPacket(payload); },
+    /** Voice and video need a direct link; the fallback relay carries text only. */
+    get direct() { return Boolean(match.matched && match.connection()); },
     addStream: (stream) => { match.addStream(stream); },
     removeStream: (stream) => { match.removeStream(stream); },
     /**
      * What the link actually is, read from the peer connection rather than
      * assumed: whether the selected candidate pair goes through a relay, and
-     * the round-trip time. The bundled configuration carries STUN and no TURN,
-     * so `relayed` cannot currently be true — the branch exists because the
-     * interface has to stop claiming "nothing passes through a server" the
-     * moment that stops being so, and adding a TURN server should not also
-     * require remembering to make the strip honest.
+     * the round-trip time. With no peer connection at all, a match on two
+     * devices runs through the fallback relay, and the strip has to say so.
      */
     async connectionReport() {
       const connection = match.matched ? match.connection() : null;
+      if (match.matched && !connection && (await room.route?.(match.opponentId))?.transport === 'server') {
+        return { relayed: true, latency: await room.ping(match.opponentId).catch(() => null) };
+      }
       if (!connection?.getStats) return null;
       let stats;
       try { stats = await connection.getStats(); } catch { return null; }
