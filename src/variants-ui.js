@@ -1,16 +1,18 @@
 import { VARIANT_LABELS, description, variantRules } from './variants.js';
 import { TAGLINES, VARIANT_FAMILIES, inviteHref, variantHref } from './variant-catalog.js';
 import { RESULTS_NOTE } from './variant-results.js';
-import { variantResults } from './variant-picker.js';
+import { resultRow, variantResults } from './variant-picker.js';
+import { VARIANT_ARCHIVE } from './variant-archive.js';
 import { EXAMPLES, examplePictures } from './pictures.js';
 import { initTheme } from './theme.js';
-import { initI18n } from './i18n.js';
+import { initI18n, translateText } from './i18n.js';
 
 document.querySelector('#results-note').textContent = RESULTS_NOTE;
 const [featured, ...families] = VARIANT_FAMILIES;
 document.querySelector('#new-games').append(...featured.ids.map(card));
 document.querySelector('#variant-families').append(...families.map((family) =>
   family.ids.length === 1 ? card(family.ids[0]) : section(family)));
+document.querySelector('#archive').append(...VARIANT_ARCHIVE.map(archived));
 
 initTheme();
 initI18n();
@@ -43,7 +45,17 @@ function action(variant, text, label, href) {
 }
 
 function section({ title, blurb, ids }) {
+  return family(title, blurb, ids.map(card));
+}
+
+/** Rules the app cannot play: what changed, and who won. */
+function archived({ title, blurb, rows }) {
+  return family(title, blurb, rows.map(([rule, counts]) =>
+    element('div', 'archive-row', element('p', '', rule.map((part) => translateText(part)).join(' · ')), resultRow(counts))));
+}
+
+function family(title, blurb, cards) {
   const summary = element('summary', '', element('strong', '', title), element('small', '', blurb),
-    element('span', 'variant-count', String(ids.length)));
-  return element('details', 'variant-family', summary, element('div', 'variant-grid', ...ids.map(card)));
+    element('span', 'variant-count', String(cards.length)));
+  return element('details', 'variant-family', summary, element('div', 'variant-grid', ...cards));
 }

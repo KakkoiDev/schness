@@ -38,13 +38,53 @@ export const HOUSE_VARIANTS = Object.freeze({
   'over-the-edge': { allowCheckingDrops: false, experiment: 'shove' },
 });
 
+const CHECKING_DOUBLE = { allowCheckingDrops: true, experiment: 'double-time', bankCapacity: 6 };
+/** Double time with one or two switches changed: the hunt for a faster game that is still fair. */
+export const DOUBLE_VARIANTS = Object.freeze({
+  'double-fair': { ...CHECKING_DOUBLE, dropLimit: 'no-drop-mate', kings: 'one-for-both' },
+  'double-no-mate': { ...CHECKING_DOUBLE, dropLimit: 'no-drop-mate' },
+  'double-checks': CHECKING_DOUBLE,
+  'double-checks-pick': { ...CHECKING_DOUBLE, kings: 'one-for-both' },
+  'double-checks-black-first': { ...CHECKING_DOUBLE, kings: 'black-first' },
+  'double-checks-one-each': { ...CHECKING_DOUBLE, opening: 'both-one' },
+  'double-checks-two-each': { ...CHECKING_DOUBLE, opening: 'both-two' },
+  'double-checks-quiet-start': { ...CHECKING_DOUBLE, dropLimit: 'first-turn-quiet' },
+  'double-checks-after-drop': { ...CHECKING_DOUBLE, dropLimit: 'protected-opening' },
+  'double-checks-after-two': { ...CHECKING_DOUBLE, dropLimit: 'mutual-two' },
+  'double-checks-once': { ...CHECKING_DOUBLE, dropLimit: 'limited-check' },
+  'double-pick': { ...CHECKING_DOUBLE, allowCheckingDrops: false, kings: 'one-for-both' },
+});
+
 export function variantRules(id) {
-  return HOUSE_VARIANTS[id] ?? VARIANTS[id];
+  return HOUSE_VARIANTS[id] ?? DOUBLE_VARIANTS[id] ?? VARIANTS[id];
+}
+
+const DROP_LIMITS = {
+  'no-drop-mate': 'Drops may give check, but not checkmate.',
+  'first-turn-quiet': 'Drops may give check and checkmate, except in a player’s first action.',
+  'protected-opening': 'Drops may give check and checkmate once the opponent has dropped a piece.',
+  'mutual-two': 'Drops may give check and checkmate once both players have dropped two different pieces.',
+  'limited-check': 'Drops may give check and checkmate, but only once per player.',
+};
+const KING_ORDERS = {
+  'black-first': ' Black places a king first, then White.',
+  'one-for-both': ' White places both kings, then Black picks a side. White’s side starts; if Black takes it, the kings trade files and Black starts.',
+};
+const OPENINGS = {
+  'both-one': ' Each player’s first turn has one action.',
+  'both-two': ' White’s first turn has two actions too.',
+};
+
+/** Only what differs from Double time. */
+function doubleDescription({ allowCheckingDrops, dropLimit, kings, opening }) {
+  const drops = !allowCheckingDrops ? 'Drops may not give check.' : DROP_LIMITS[dropLimit] ?? 'Drops may give check and checkmate.';
+  return `Double time, with a change. ${drops}${KING_ORDERS[kings] ?? ''}${OPENINGS[opening] ?? ''}`;
 }
 
 export function description(rules) {
   switch (rules.experiment) {
-    case 'double-time': return 'Two actions every turn: move, drop, or both. White’s very first turn has only one. Giving check ends your turn at once. You keep what you capture: it joins your reserve and does not go back to its owner. Drops may not give check. Win by checkmate; repeating a position a third time loses.';
+    case 'double-time': if (rules.allowCheckingDrops || rules.kings || rules.opening) return doubleDescription(rules);
+      return 'Two actions every turn: move, drop, or both. White’s very first turn has only one. Giving check ends your turn at once. You keep what you capture: it joins your reserve and does not go back to its owner. Drops may not give check. Win by checkmate; repeating a position a third time loses.';
     case 'turncoat': return 'Nobody captures. After you move a piece, every enemy piece it attacks joins your side, except the king. Drops turn nothing and may not give check. Win by checkmate.';
     case 'four-in-line': return 'Get all four of your pieces, king included, into one row, column or long diagonal to win. Checkmate wins too. Captures return to their owner, and drops may not give check.';
     case 'shove': return 'Captures shove. The taken piece is pushed one step further the same way, or one more jump for a knight. Off the board it is gone for good; onto another piece it returns to its owner’s reserve. Drops may not give check.';
@@ -80,6 +120,15 @@ export function description(rules) {
 export const VARIANT_LABELS = Object.freeze({
   canonical: 'Classic',
   'double-time': 'Double time', turncoat: 'Turncoat', 'four-in-line': 'Four in line', 'over-the-edge': 'Over the edge',
+  'double-fair': 'Double time · no drop mate, pick a side', 'double-no-mate': 'Double time · no drop mate',
+  'double-checks': 'Double time · checking drops', 'double-checks-pick': 'Double time · checking drops, pick a side',
+  'double-checks-black-first': 'Double time · checking drops, Black’s king first',
+  'double-checks-one-each': 'Double time · checking drops, one action each to start',
+  'double-checks-two-each': 'Double time · checking drops, two actions each to start',
+  'double-checks-quiet-start': 'Double time · checking drops after your first action',
+  'double-checks-after-drop': 'Double time · checking drops after theirs',
+  'double-checks-after-two': 'Double time · checking drops after two each',
+  'double-checks-once': 'Double time · one checking drop each', 'double-pick': 'Double time · pick a side',
   'permanent-loss-quiet': 'Permanent captures · quiet drops', 'permanent-loss-checking': 'Permanent captures · checking drops',
   ...Object.fromEntries([3,4,5,6].flatMap(n => [false,true].map(check => [`capture-bank-${n}-${check ? 'checking' : 'quiet'}`, `Capture bank ${n} · ${check ? 'checking' : 'quiet'} drops`]))),
   'home-half-check': 'Checking drops from home half', 'distant-check': 'Distant checking drops',

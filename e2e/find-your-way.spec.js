@@ -62,7 +62,7 @@ test('the variants page links to every ruleset the arena can play', async ({ pag
 test('the lab arena menu is grouped, games first with Classic among them, and links to the full list', async ({ page }) => {
   await page.goto('/watch.html?variant=canonical');
   const groups = page.locator('#game-variant optgroup');
-  await expect(groups).toHaveCount(4);
+  await expect(groups).toHaveCount(5);
   await expect(groups.first().locator('option').first()).toHaveText('Double time');
   await expect(groups.first().locator('option')).toHaveText(['Double time', 'Turncoat', 'Four in line', 'Over the edge', 'Classic']);
   await page.locator('#all-variants').click();

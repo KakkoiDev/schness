@@ -7,7 +7,7 @@ import {
 import { colorName, squareName } from './notation.js';
 import { gameRecord, keptCapture, moveCount, pliesToUndo } from './history.js';
 import { isCursorKey, moveCursor, readEntry } from './keyboard.js';
-import { refusedDrops, actionAt, bankSelection, boardSelection, destinations, setupActionAt, setupDestinations } from './interaction.js';
+import { refusedDrops, actionAt, bankSelection, boardSelection, destinations, setupActionAt, setupDestinations, settingKings } from './interaction.js';
 import { resultLabel } from './watch.js';
 import { applyActionMessage, makeActionMessage, outcomeSummary } from './game-message.js';
 import { chosenActions, forgetMatch, loadMatch, matchRecord, parseMatchRecord, playOn, reconcileActions, replayActions, saveMatch, startGame } from './match.js';
@@ -1156,7 +1156,7 @@ function cancelBot() {
 }
 
 function placingKing() {
-  return position.phase.startsWith('place-');
+  return settingKings(position);
 }
 
 function canHumanAct() {

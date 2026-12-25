@@ -2,12 +2,14 @@ const PIECES = ['rook', 'bishop', 'knight'];
 
 export function encodeAction(action) {
   if (action.type === 'place-king') return ['k', action.to];
+  if (action.type === 'choose-side') return ['s', action.to];
   if (action.type === 'drop') return ['d', PIECES.indexOf(action.piece), action.to];
   return ['m', action.from, action.to];
 }
 
 export function decodeAction(action) {
   if (action[0] === 'k') return { type: 'place-king', to: action[1] };
+  if (action[0] === 's') return { type: 'choose-side', to: action[1] };
   if (action[0] === 'd') return { type: 'drop', piece: PIECES[action[1]], to: action[2] };
   return { type: 'move', from: action[1], to: action[2] };
 }

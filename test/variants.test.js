@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOUSE_VARIANTS, VARIANTS, VARIANT_IDS, VARIANT_LABELS, resolveVariant, variantSettings } from '../src/variants.js';
+import { DOUBLE_VARIANTS, HOUSE_VARIANTS, VARIANTS, VARIANT_IDS, VARIANT_LABELS, resolveVariant, variantSettings } from '../src/variants.js';
 import { pairMoves } from '../src/history.js';
 
 test('random variants choose complete known presets and links retain the resolved identity', () => {
   assert.equal(resolveVariant('random',()=>0),'canonical');
   for(let i=0;i<VARIANT_IDS.length;i++) assert.equal(resolveVariant('random',()=>(i+.5)/VARIANT_IDS.length),VARIANT_IDS[i]);
   for(const id of VARIANT_IDS) {
-    const rules=VARIANTS[id]??HOUSE_VARIANTS[id]; assert.ok(rules); assert.ok(VARIANT_LABELS[id]);
+    const rules=VARIANTS[id]??HOUSE_VARIANTS[id]??DOUBLE_VARIANTS[id]; assert.ok(rules); assert.ok(VARIANT_LABELS[id]);
     assert.deepEqual(variantSettings(`?variant=${id}&seed=4294967295`),{id,seed:4294967295,rules});
   }
   assert.throws(()=>variantSettings('?variant=unsupported'));

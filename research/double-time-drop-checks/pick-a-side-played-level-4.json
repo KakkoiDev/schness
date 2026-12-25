@@ -1,0 +1,38 @@
+{
+ "level": 4,
+ "games": 600,
+ "opening": 0,
+ "noise": 0.1,
+ "cap": 200,
+ "results": {
+  "double-fair": {
+   "white": 215,
+   "black": 375,
+   "draw": 10,
+   "reasons": {
+    "checkmate": 590,
+    "stalemate": 10
+   },
+   "median": 24
+  },
+  "double-checks-pick": {
+   "white": 166,
+   "black": 434,
+   "draw": 0,
+   "reasons": {
+    "checkmate": 600
+   },
+   "median": 10
+  },
+  "double-pick": {
+   "white": 342,
+   "black": 256,
+   "draw": 2,
+   "reasons": {
+    "checkmate": 598,
+    "stalemate": 2
+   },
+   "median": 36
+  }
+ }
+}

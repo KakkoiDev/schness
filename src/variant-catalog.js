@@ -1,9 +1,10 @@
-import { DEFAULT_VARIANT, variantRules } from './variants.js';
+import { DEFAULT_VARIANT, DOUBLE_VARIANTS, variantRules } from './variants.js';
 
 // How players browse the rulesets in `variants.js`: families, in the order they are offered.
 export const VARIANT_FAMILIES = Object.freeze([
   { id: 'games', title: 'Games', blurb: 'The same pieces and board, a different game.',
     ids: ['double-time', 'turncoat', 'four-in-line', 'over-the-edge', 'canonical'] },
+  { id: 'double', title: 'A faster Double time', blurb: 'Drops that give check, and ways to keep it fair.', ids: Object.keys(DOUBLE_VARIANTS) },
   { id: 'captures', title: 'Captured pieces', blurb: 'Keep what you take, or lose it for good.',
     ids: ['permanent-loss-quiet', 'permanent-loss-checking',
       ...[3, 4, 5, 6].flatMap((size) => [`capture-bank-${size}-quiet`, `capture-bank-${size}-checking`])] },

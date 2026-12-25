@@ -5,7 +5,7 @@ import { DEFAULT_VARIANT, variantRules, VARIANT_LABELS, resolveVariant, descript
 import { hiddenSetupPlacements } from './tournament.js';
 import { replayActions } from './match.js';
 import { gameRecord, moveCount, recordAction } from './history.js';
-import { refusedDrops, actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations } from './interaction.js';
+import { refusedDrops, actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations, settingKings } from './interaction.js';
 import { boardInventory, buildEditedPosition, botRequest, humanSeatControllers, putEditorPiece } from './arena.js';
 import { createCarry } from './carry.js';
 import { createPace } from './pace.js';
@@ -252,7 +252,7 @@ function humanToAct() {
 function chooseSquare(square) {
   const position = current();
   if (!humanToAct()) return;
-  if (position.phase.startsWith('place-')) {
+  if (settingKings(position)) {
     const action = setupActionAt(position, square);
     if (action) playOwn(action);
     return;
@@ -272,7 +272,7 @@ function playOwn(action) {
 
 function chooseReserve(piece) {
   const position = current();
-  if (!humanToAct() || position.phase.startsWith('place-')) return;
+  if (!humanToAct() || settingKings(position)) return;
   refused = false;
   selection = selection?.type === 'bank' && selection.piece === piece ? null : bankSelection(piece);
   render();
@@ -353,7 +353,7 @@ function renderGame(position) {
   setText($('#variant-description'), `${translateText(VARIANT_LABELS[chosenVariant])} · ${translateText(description(position.rules))}${chosenVariant === 'canonical' ? '' : ` ${translateText('Experimental rules.')}`}`);
   $('#variant-results').replaceChildren(variantResults(chosenVariant));
   const humanTurn = reviewIndex === history.length && controller(position.turn) === 'human';
-  const placing = position.phase.startsWith('place-');
+  const placing = settingKings(position);
   const placements = placing ? setupDestinations(position) : new Set();
   renderBoard(board, position, {
     last: history[reviewIndex - 1]?.action, selected: selection?.type === 'board' ? selection.square : null,

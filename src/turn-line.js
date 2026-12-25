@@ -13,7 +13,9 @@ function turnCutShort({ position, history, timeline }) {
     && timeline.at(-2).research.more > 0 && isInCheck(position, position.turn);
 }
 
-const isFirstTurn = ({ position, history }) => !position.research.more && history.at(-1)?.action.type === 'place-king';
+/** A turn that began with one action left: normally only the starter's first. */
+const isFirstTurn = ({ position, history }) => !position.research.more
+  && (['place-king', 'choose-side'].includes(history.at(-1)?.action.type) || history.at(-1)?.mover === opponent(position.turn));
 
 /** One mark per action beside the name of whoever is on move: used, lost to a check, or left. */
 export function pipMarks(game) {
@@ -39,7 +41,12 @@ export function turnWords(game, { me, selection = null, refused = false, bot = f
   const say = (title, more = '', tone = 'calm') => ({ tone, title, more });
   if (position.turn !== me && bot && loading) return say(BOT_LOADING.title, BOT_LOADING.more);
   if (position.turn !== me) return bot ? say('Bot is thinking') : say('Their turn', 'Waiting for their move.');
-  if (position.phase.startsWith('place-')) return say('Place your king', 'Pick a square on your bottom row.');
+  if (position.phase === 'choose-side') return say('Pick a side', 'Tap a king. White’s side starts; take it and the kings trade files.');
+  if (position.phase.startsWith('place-')) {
+    return position.phase === (me === WHITE ? 'place-white-king' : 'place-black-king')
+      ? say('Place your king', 'Pick a square on your bottom row.')
+      : say('Place your opponent’s king', 'Pick a square on their row. Then they pick a side.');
+  }
   if (refused) return say('Not there: a drop may not give check', 'Your piece is still in your hand.', 'alert');
   if (selection) {
     const piece = selection.type === 'bank' ? selection.piece : position.board[selection.square].piece;

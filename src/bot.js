@@ -56,7 +56,8 @@ function make(position,action) {
   state.maskDepth++;
   state.masks=masksAfter(state.masks,position.board,player,action,scratch);
   const undo=makeSearchAction(position,action,state.masks);
-  if(reshapesBoard(position.rules)){state.masks=boardMasks(position.board);state.material=material(position);}
+  // Under some rules the king placed is not the mover's, and picking a side moves both kings.
+  if(reshapesBoard(position.rules)||position.rules?.kings){state.masks=boardMasks(position.board);state.material=material(position);}
   state.key=undo.key ?? positionKey(position);
   if(state.competitive){
     if(undo.key)state.historyCounts.set(undo.key,(state.historyCounts.get(undo.key)??0)+1);

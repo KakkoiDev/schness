@@ -1,4 +1,4 @@
-import { KING, actionKey, legalActions } from './rules.js';
+import { BLACK, KING, WHITE, actionKey, legalActions } from './rules.js';
 
 export function boardSelection(square) {
   return { type: 'board', square };
@@ -11,7 +11,8 @@ export function bankSelection(piece) {
 /** The piece a player is holding: the king they are placing, or the piece they chose. */
 export function pieceInHand(position, selection) {
   const owner = position.turn;
-  if (position.phase.startsWith('place-')) return { owner, piece: KING, placing: true };
+  if (position.phase.startsWith('place-')) return { owner: position.phase === 'place-white-king' ? WHITE : BLACK, piece: KING, placing: true };
+  if (position.phase === 'choose-side') return null;
   if (selection?.type === 'bank') return { owner, piece: selection.piece, placing: false };
   const occupant = selection && position.board[selection.square];
   return occupant?.owner === owner ? { owner, piece: occupant.piece, placing: false } : null;
@@ -34,15 +35,21 @@ export function actionAt(position, selection, square) {
   return actionsForSelection(position, selection).find((action) => action.to === square) ?? null;
 }
 
+const SETUP_ACTIONS = new Set(['place-king', 'choose-side']);
+/** Kings are still being placed or picked, so a tap on a square is the whole action. */
+export function settingKings(position) {
+  return position.phase.startsWith('place-') || position.phase === 'choose-side';
+}
+
 export function setupActionAt(position, square) {
   return legalActions(position).find(
-    (action) => action.type === 'place-king' && action.to === square,
+    (action) => SETUP_ACTIONS.has(action.type) && action.to === square,
   ) ?? null;
 }
 
 export function setupDestinations(position) {
   return new Set(legalActions(position)
-    .filter((action) => action.type === 'place-king')
+    .filter((action) => SETUP_ACTIONS.has(action.type))
     .map((action) => action.to));
 }
 

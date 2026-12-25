@@ -54,7 +54,7 @@ impl Search {
 
     pub fn outcome(&self, p: &Position, repeats: u32) -> Option<Outcome> {
         if p.phase == SETUP && p.legal(&self.rules).n == 0 { return Some(Outcome::Draw("setup-blocked")); }
-        if p.phase < PLAY { return None; }
+        if !p.playing() { return None; }
         let mover = p.mover(&self.rules);
         if self.rules.line && p.has_line(mover) { return Some(Outcome::Win(mover, "line")); }
         if repeats >= 3 { return Some(if self.rules.repeat_loses { Outcome::Win(1 - mover, "repeat") } else { Outcome::Draw("repeat") }); }
@@ -140,7 +140,7 @@ impl Search {
         self.nodes += 1;
         if self.nodes & 1023 == 0 && (self.clock)() >= self.limits.deadline || self.limits.nodes > 0 && self.nodes >= self.limits.nodes { self.stop = true; }
         if self.stop { return 0; }
-        let playing = p.phase >= PLAY;
+        let playing = p.playing();
         let key = p.key();
         self.path[ply] = key;
         if playing {

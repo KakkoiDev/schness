@@ -8,6 +8,7 @@ export function moverOfPly(ply) {
 
 export function actionNotation(position, action, next) {
   const suffix = notationSuffix(position, next);
+  if (action.type === 'choose-side') return `${colorName(position.board[action.to].owner)} side${suffix}`;
   if (action.type === 'place-king') return `@K${squareName(action.to)}${suffix}`;
   // Standard algebraic has no notation for a drop; @ follows shogi and crazyhouse.
   if (action.type === 'drop') return `@${pieceCode(action.piece)}${squareName(action.to)}${suffix}`;
@@ -16,7 +17,13 @@ export function actionNotation(position, action, next) {
   return `${pieceCode(moving?.piece)}${captured ? 'x' : ''}${squareName(action.to)}${suffix}`;
 }
 
+/** Only Black picks a side, once White has placed both kings. */
+function sideChoice(position, action) {
+  return position.board[action.to].owner === BLACK ? 'Black kept their side. White starts' : 'Black took White’s side and starts';
+}
+
 export function actionNote(history, position, action) {
+  if (action.type === 'choose-side') return sideChoice(position, action);
   if (action.type === 'place-king') return `King placed on ${squareName(action.to)}`;
   if (action.type === 'drop') return `${pieceName(action.piece)} deployed from reserve`;
   const moving = pieceName(position.board[action.from]?.piece);
@@ -29,7 +36,9 @@ export function actionNote(history, position, action) {
 
 export function actionSentence(history, position, action) {
   const mover = colorName(position.turn);
-  if (action.type === 'place-king') return `${mover} placed their king on ${squareName(action.to)}`;
+  if (action.type === 'choose-side') return sideChoice(position, action);
+  if (action.type === 'place-king') return position.phase === 'place-black-king' && position.turn === WHITE
+    ? `White placed Black’s king on ${squareName(action.to)}` : `${mover} placed their king on ${squareName(action.to)}`;
   if (action.type === 'drop') return `${mover} dropped a ${action.piece} on ${squareName(action.to)}`;
   const moving = position.board[action.from]?.piece;
   const captured = position.board[action.to];
