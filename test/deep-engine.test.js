@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import * as R from '../src/rules.js';
+import {decodePuzzlePosition, lineThrough} from '../src/puzzle.js';
 import {deepEngine, engineRules} from '../src/deep-engine.js';
 import {VARIANT_IDS, variantRules} from '../src/variants.js';
 
@@ -67,5 +69,28 @@ test('a level searches exactly as many actions ahead as its number, and repeats 
     const first = ask(level);
     assert.equal(first.completedDepth, level);
     assert.deepEqual(ask(level), first);
+  }
+});
+
+test('the engine proves the same mates as JavaScript, and its line mates in time', async () => {
+  const engine = await deepEngine();
+  for (const [name, id] of [['standard-', 'mix-dkcx'], ['double-time-', 'double-time'], ['', 'canonical']]) {
+    const rules = variantRules(id), {puzzles} = JSON.parse(await readFile(new URL(`../data/${name}puzzles.json`, import.meta.url), 'utf8'));
+    engine.newGame(engineRules(rules));
+    let mates = 0;
+    const short = puzzles.filter(({mate}) => mate <= 3);
+    for (let index = 0; index < 150; index++) {
+      const {position, mate} = short[index * 41 % short.length], start = decodePuzzlePosition(position, rules);
+      const actions = R.legalActions(start), action = actions[index * 7 % actions.length];
+      const line = engine.lineThrough(start, action, mate);
+      assert.equal(Boolean(line), Boolean(lineThrough(start, action, mate)), `${id} ${index}`);
+      if (!line) continue;
+      mates++;
+      let current = start, own = 0;
+      for (const step of line) { own += current.turn === start.turn; current = R.applyAction(current, step); }
+      assert.deepEqual([R.getResult(current).reason, R.getResult(current).winner], ['checkmate', start.turn]);
+      assert.ok(own <= mate);
+    }
+    assert.ok(mates > 5, `${id}: only ${mates} mates`);
   }
 });

@@ -62,7 +62,7 @@ export function attachAnalysis({ toggles, bar, fill, scoreLabel, warning, getPos
           fill.style.height = `${percent}%`;
           bar.setAttribute('aria-valuenow', String(Math.round(percent * 2 - 100)));
           scoreLabel.textContent = Math.abs(score) >= 1_000_000
-            ? (score > 0 ? 'White has mate' : 'Black has mate')
+            ? (score > 0 ? 'White has a forced win' : 'Black has a forced win')
             : `${score > 0 ? 'White' : score < 0 ? 'Black' : 'Even'} advantage · ${Math.abs(score / 100).toFixed(1)} (estimate)`;
           bar.setAttribute('aria-valuetext', scoreLabel.textContent);
         } else if (data.kind === 'mate') {

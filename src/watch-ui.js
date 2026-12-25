@@ -370,7 +370,7 @@ function render() {
 }
 
 function renderGame(position) {
-  setText($('#variant-description'), `${translateText(variantName(chosenVariant))} · ${translateText(description(position.rules))}${chosenVariant === 'canonical' ? '' : ` ${translateText('Experimental rules.')}`}`);
+  setText($('#variant-description'), `${translateText(variantName(chosenVariant))} · ${translateText(description(position.rules))}${['canonical', DEFAULT_VARIANT].includes(chosenVariant) ? '' : ` ${translateText('Experimental rules.')}`}`);
   $('#variant-results').replaceChildren(variantResults(chosenVariant));
   const humanTurn = reviewIndex === history.length && controller(position.turn) === 'human';
   const placing = settingKings(position);

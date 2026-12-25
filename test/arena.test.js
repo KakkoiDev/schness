@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BLACK, KING, ROOK, WHITE } from '../src/rules.js';
 import { boardInventory, buildEditedPosition, controllerSearch, putEditorPiece } from '../src/arena.js';
+import { DEFAULT_VARIANT, variantRules } from '../src/variants.js';
 
 test('two configurable seats map human to no search and bots to their strength', () => {
   assert.equal(controllerSearch('human'), null);
@@ -48,4 +49,12 @@ test('the editor refuses a board of the wrong size, a doubled piece and two king
   doubled[13] = doubled[14] = { owner: 'white', piece: 'knight' };
   assert.throws(() => buildEditedPosition(doubled, 'white'), /have only one knight/);
   assert.equal(putEditorPiece(board, 0, null).length, 16);
+});
+
+test('a drawn board that is already won cannot be started', () => {
+  const rules = variantRules(DEFAULT_VARIANT), board = Array(16).fill(null);
+  board[0] = { owner: 'white', piece: 'king' };
+  board[7] = { owner: 'black', piece: 'king' };
+  for (const turn of ['white', 'black']) assert.throws(() => buildEditedPosition(board, turn, rules), /already decided/);
+  assert.equal(buildEditedPosition(board, 'white', variantRules('double-time')).turn, 'white');
 });

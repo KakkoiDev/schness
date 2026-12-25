@@ -1,5 +1,5 @@
 import {
-  BANK_PIECES, BLACK, KING, WHITE, banksCaptures, createInitialPosition, createPosition, isInCheck, opponent, positionKey,
+  BANK_PIECES, BLACK, KING, WHITE, banksCaptures, createInitialPosition, createPosition, getResult, isInCheck, opponent, positionKey,
 } from './rules.js';
 import { AI_DEPTHS, BOT_LEVELS } from './settings.js';
 import { levelDepth } from './watch.js';
@@ -61,6 +61,8 @@ export function buildEditedPosition(board, turn, rules) {
   if ('more' in research) research.more = 1;
   const base = createPosition({ board, banks: boardInventory(board, rules), turn, phase: 'play', rules, research });
   if (isInCheck(base, opponent(turn))) throw new Error(`${title(opponent(turn))} is in check, so ${title(opponent(turn))} must move.`);
+  // A king across the board or four in a line has won before anyone moves.
+  if (getResult(base)?.type === 'win' && getResult(base).reason !== 'checkmate') throw new Error('This position is already decided.');
   return createPosition({
     board, banks: base.banks, turn, phase: 'play', rules, research, repetitions: { [positionKey(base)]: 1 },
   });

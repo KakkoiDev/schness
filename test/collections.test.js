@@ -5,12 +5,15 @@ import { applyAction, createInitialPosition, getResult, legalActions, positionKe
 import { decodeAction } from '../src/library.js';
 import { decodePuzzlePosition, encodePuzzlePosition, forcedMate } from '../src/puzzle.js';
 import { slidePosition, viewKey } from '../src/puzzle-view.js';
-import { variantRules } from '../src/variants.js';
+import { collectionFile } from '../src/variant-catalog.js';
+import { DEFAULT_VARIANT, variantRules } from '../src/variants.js';
 
 const read = async (name) => JSON.parse(await readFile(new URL(`../data/${name}.json`, import.meta.url), 'utf8'));
+const tested = [];
 for (const [name, variant, unchecked] of [['standard', 'mix-dkcx', 0], ['double-time', 'double-time', 754]]) {
   const library = await read(`${name}-games`), corpus = await read(`${name}-puzzles`);
   const rules = variantRules(variant);
+  tested.push(variant);
 
 
   function replay(game) {
@@ -79,3 +82,11 @@ for (const [name, variant, unchecked] of [['standard', 'mix-dkcx', 0], ['double-
     }
   });
 }
+
+test('the game a player gets without choosing has its own games and puzzles', async () => {
+  for (const kind of ['games', 'puzzles']) {
+    const file = collectionFile(DEFAULT_VARIANT, kind);
+    assert.match(file, /standard-/);
+    assert.ok(tested.includes(DEFAULT_VARIANT), 'and the tests above replay them');
+  }
+});

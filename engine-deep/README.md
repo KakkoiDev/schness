@@ -6,7 +6,8 @@ bot levels (`src/deep-engine.js`), our side of the Fairy-Stockfish match, and th
 judging whether a ruleset is balanced.
 
 `src/position.rs` holds the rules on bitboards, `src/search.rs` the search and evaluation, `src/wasm.rs`
-the browser interface, `src/bin/lab.rs` the self-play program.
+the browser interface, `src/mate.rs` the proof of forced mates (puzzle files and the puzzle page), `src/bin/lab.rs`
+the self-play program.
 
 ```sh
 cargo build --release --locked --target wasm32-unknown-unknown --manifest-path engine-deep/Cargo.toml
