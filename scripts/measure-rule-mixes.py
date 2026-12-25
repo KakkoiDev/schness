@@ -38,13 +38,14 @@ if __name__ == '__main__':
     ap.add_argument('--from', dest='source')
     ap.add_argument('--band', default='0,100', help='White\'s share in the source, draws counted as half')
     ap.add_argument('--drawn', type=float, default=100, help='most draws in the source, in percent')
+    ap.add_argument('--actions', type=int, default=999, help='the longest typical game in the source')
     ap.add_argument('--out')
     ap.add_argument('--lab', default=os.path.join(ROOT, 'engine-deep/target/release/lab'))
     a = ap.parse_args()
     if a.source:
         low, high = map(float, a.band.split(','))
         rows = [json.loads(l) for l in open(a.source)]
-        todo = [tuple(r['mix']) for r in rows if 100 * r['won'][2] / sum(r['won']) <= a.drawn and low <= 100 * (r['won'][0] + r['won'][2] / 2) / sum(r['won']) <= high]
+        todo = [tuple(r['mix']) for r in sorted(rows, key=lambda r: r['seconds']) if r['actions'] <= a.actions and 100 * r['won'][2] / sum(r['won']) <= a.drawn and low <= 100 * (r['won'][0] + r['won'][2] / 2) / sum(r['won']) <= high]
     else: todo = list(mixes())
     done = {tuple(json.loads(l)['mix']) for l in open(a.out)} if a.out and os.path.exists(a.out) else set()
     todo = [m for m in todo[::a.stride] if m not in done]
