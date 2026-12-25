@@ -3,7 +3,8 @@
  * first pick the square whose worst answer costs least, and the other pick that answer. The chosen placement is played
  * again (`--again`) with other seeds: picking the extremes of noisy scores flatters them. After the kings, one action in
  * ten is random, so games differ. A rule is one of `RULES` or any variant id, mixes included.
- *   node scripts/measure-king-starts.js [--rules checking,mix-2kcx] [--again 200] [--levels 5,6] [--games 60] [--workers 4] [--from 0] [--out file]
+ *   node scripts/measure-king-starts.js [--rules checking,mix-2kcx] [--again 200] [--levels 5,6] [--games 60] [--workers 4] [--from 0] [--orders both] [--out file]
+ * The same 16 placements answer for either player placing first: `--orders both` reports both.
  */
 import { writeFile } from 'node:fs/promises';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
@@ -60,15 +61,17 @@ if (isMainThread) {
   await run(jobs, ({ id, level, kings: [white, black], score }) => {
     ((table[`${id} level ${level}`] ??= {})[`abcd`[white % 4] + 1] ??= {})[`abcd`[black] + 4] = score;
   });
-  const well = Object.fromEntries(Object.entries(table).map(([name, rows]) => [name, chosenWell(rows, rulesOf(name.split(' ')[0]).kings === 'black-first')]));
+  const orders = (name) => (args.orders === 'both' ? [false, true] : [rulesOf(name.split(' ')[0]).kings === 'black-first']);
+  const well = Object.fromEntries(Object.entries(table).flatMap(([name, rows]) => orders(name).map((blackFirst) => [`${name} ${blackFirst ? 'black' : 'white'} first`, chosenWell(rows, blackFirst)])));
   const block = 20, more = Math.ceil(Number(args.again ?? 200) / block);
   await run(Object.entries(well).flatMap(([name, [white, black]]) => Array.from({ length: more }, (_, i) => ({ name, id: name.split(' ')[0],
-    level: Number(name.split(' ').at(-1)), kings: ['abcd'.indexOf(white[0]) + 12, 'abcd'.indexOf(black[0])], games: block, first: 100_000 + i * block }))),
+    level: Number(name.split(' ')[2]), kings: ['abcd'.indexOf(white[0]) + 12, 'abcd'.indexOf(black[0])], games: block, first: 100_000 + i * block }))),
   ({ name, score }) => (again[name] ??= []).push(score));
   const report = {};
-  for (const [name, rows] of Object.entries(table).sort()) {
+  for (const [name, best] of Object.entries(well).sort()) {
+    const rows = table[name.split(' ').slice(0, 3).join(' ')];
     const cells = Object.values(rows).flatMap((row) => Object.values(row));
-    const mean = (all) => all.reduce((a, b) => a + b, 0) / all.length, best = well[name];
+    const mean = (all) => all.reduce((a, b) => a + b, 0) / all.length;
     report[name] = { white: rows, average: mean(cells), best, again: mean(again[name]) };
     console.log(name, `| all starts ${mean(cells).toFixed(1)}% White | best choices: White ${best[0]}, Black ${best[1]}: ${best[2].toFixed(1)}%, played again ${mean(again[name]).toFixed(1)}%`);
     if (args.table) console.table(rows);
