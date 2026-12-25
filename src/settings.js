@@ -29,6 +29,7 @@ const DIFFICULTY_KEY = 'schness-difficulty';
 const PAUSE_KEY = 'schness-bot-pause';
 const CLOCK_KEY = 'schness-clock';
 const SOUND_KEY = 'schness-sound';
+const LESSONS_KEY = 'schness-lessons';
 
 export const DEFAULT_SOUND = Object.freeze({
   move: false, capture: false, deploy: false, check: false, haptics: false,
@@ -65,6 +66,15 @@ export function clockMode(storage = globalThis.localStorage) {
 export function setClockMode(mode, storage = globalThis.localStorage) {
   write(CLOCK_KEY, String(mode), storage);
   return mode;
+}
+
+/** The rules exercises that were finished, by id. */
+export function finishedLessons(storage = globalThis.localStorage) {
+  return new Set((read(LESSONS_KEY, storage) ?? '').split(' ').filter(Boolean));
+}
+
+export function finishLesson(id, storage = globalThis.localStorage) {
+  write(LESSONS_KEY, [...finishedLessons(storage).add(id)].join(' '), storage);
 }
 
 export function normalizeSound(value) {

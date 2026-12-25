@@ -461,12 +461,16 @@ body .panel { box-sizing:border-box; width:min(100vw - 2rem, 28rem); max-height:
 .library-pick:hover strong { text-decoration:underline; text-underline-offset:4px; }
 @media (max-width:699px) { .library-picks { gap:12px; } .library-pick strong { font-size:var(--text-md); } }
 
-/* ---- The rules: six steps on a real board -------------------------------- */
+/* ---- The rules: eight exercises against the bot -------------------------------- */
 .rules-dialog[open] { display:block; }
 body .rules-dialog { box-sizing:border-box; width:min(100vw - 2rem, 54rem); max-height:calc(100svh - 2rem); overflow:auto; }
 .lesson-close { position:absolute; z-index:1; top:8px; right:8px; margin:0; }
-.lesson { --board:min(22rem, 100svh - 11rem); display:grid; grid-template-columns:var(--board) minmax(0,1fr); grid-template-rows:1fr auto; gap:16px 40px; padding:32px; }
-.lesson .gt { --tile:48px; --strip:56px; --w:var(--board); grid-row:1 / span 2; grid-template-rows:auto var(--strip); }
+.lesson { --board:min(22rem, 100svh - 13.5rem); display:grid; grid-template-columns:var(--board) minmax(0,1fr); grid-template-rows:1fr auto; gap:16px 40px; padding:32px; }
+.lesson .gt { --tile:48px; --strip:56px; --w:var(--board); grid-row:1 / span 2; grid-template-rows:40px auto var(--strip); }
+.lesson .strip.opp { --tile:32px; }
+.lesson .strip.opp .who { display:flex; }
+.lesson .strip.opp .who strong, .lesson .pip { flex:none; }
+.lesson .strip .bank { justify-content:flex-end; }
 .lesson-words { display:flex; flex-direction:column; gap:14px; padding-top:28px; }
 .lesson-words h2 { font-size:var(--text-xl); line-height:1.15; letter-spacing:-.02em; }
 .lesson-words h2:focus { outline:none; }
@@ -477,16 +481,22 @@ body .rules-dialog { box-sizing:border-box; width:min(100vw - 2rem, 54rem); max-
 .steps { display:flex; gap:6px; }
 .steps i { flex:1; height:6px; border-radius:3px; background:var(--line); }
 .steps i[data-done] { background:var(--ink); }
+.steps i[data-now] { background:var(--accent); }
 @media (max-width:760px) {
   body .rules-dialog { width:100vw; max-height:none; }
-  .lesson { --board:min(100vw - 32px, 100svh - 22.5rem); grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto 1fr; box-sizing:border-box; min-height:100%; padding:8px 16px 16px; }
+  .lesson { --board:min(100vw - 32px, 100svh - 25.5rem); grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto 1fr; box-sizing:border-box; min-height:100%; padding:8px 16px 16px; }
   .lesson-words { gap:10px; padding-top:44px; }
   .lesson .gt { grid-row:2; justify-self:center; }
   .lesson-foot { align-self:end; }
 }
+@media (max-width:760px) and (max-height:700px) { .lesson .gt { --tile:40px; } .lesson .strip.opp small { display:none; } }
 @media (max-height:520px) and (min-width:560px) {
-  .lesson { --board:min(20rem, 100svh - 96px); grid-template-columns:var(--board) minmax(0,1fr); grid-template-rows:1fr auto; gap:8px 24px; padding:8px 16px; }
-  .lesson .gt { grid-row:1 / span 2; }
+  .lesson { --board:min(20rem, 100svh - 56px); grid-template-columns:auto minmax(0,1fr); grid-template-rows:1fr auto; gap:8px 24px; padding:8px 16px; }
+  .lesson .gt { --w:var(--board); display:grid; grid-row:1 / span 2; grid-template:minmax(0,1fr) / 48px var(--board) 56px; column-gap:10px; width:auto; }
+  .lesson .gt > * { grid-row:1; }
+  .lesson .strip .bank { justify-content:flex-start; }
+  .lesson .strip.opp small { display:none; }
+  .lesson .steps { margin-right:40px; }
 }
 
 /* Home hides what is under its board until this file is here; see scripts/write-first-paint.js. */

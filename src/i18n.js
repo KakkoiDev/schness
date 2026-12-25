@@ -374,6 +374,28 @@ const JA = new Map(Object.entries({
   'Act twice. The orange marks count down.': '2回行動します。オレンジの印が減っていきます。',
   'Take the black bishop. Watch it land in your reserve.': '黒のビショップを取ります。持ち駒に加わります。',
   'Good.': 'できました。', 'Check. Giving check ends your turn.': '王手です。王手をかけると手番は終わります。',
+  'The bot placed its king too. Now White starts.': 'ボットもキングを置きました。次は白から始めます。',
+  'Race the bot: be first to walk your king to the far row. Kings may not touch.': 'ボットと競走です。先にキングを一番奥の段へ進めましょう。キング同士は隣り合えません。',
+  'A king that reaches the far row wins the game.': 'キングが一番奥の段に着けば勝ちです。',
+  'Tap a piece below the board, then a marked square. Drop two pieces.': '盤の下の駒を選び、印のあるマスに置きます。2駒置きましょう。',
+  'Every action is a drop or a move.': '1回の行動は、駒を置くか動かすかのどちらかです。',
+  'Take the black bishop with your rook. Then drop it as your own.': 'ルークで黒のビショップを取ります。次に、それを自分の駒として置きます。',
+  'What you capture is yours to drop. The bot keeps its captures too.': '取った駒は自分の駒として置けます。ボットも同じです。',
+  'Take the bishop first. It then waits below the board.': '先にビショップを取りましょう。取ると盤の下に入ります。',
+  'From now on a turn has two actions, with two different pieces.': 'ここからは1手番に2回、違う2駒で行動します。',
+  'The bot took two as well. Only White’s very first turn has one.': 'ボットも2回行動しました。1回だけなのは、白の最初の手番だけです。',
+  'Giving check ended your turn.': '王手をかけたので手番が終わりました。',
+  'The bishop is yours.': 'ビショップを取りました。', 'Tap it below the board and drop it.': '盤の下から選んで、置いてみましょう。', 'Take two actions without it this time.': '今度は王手をかけずに2回行動しましょう。',
+  'Give check': '王手をかける', 'Attack the black king, with a move or a drop.': '駒を動かすか置くかして、黒のキングを攻めます。',
+  'Check ends your turn at once, even with an action left.': '王手をかけると、行動が残っていても手番は終わります。',
+  'Checkmate': 'チェックメイト', 'Attack the king so that it cannot get away. One move does it.': '逃げられないようにキングを攻めます。1手で決まります。',
+  'Checkmate wins. A drop may give check, but never checkmate.': 'チェックメイトで勝ちです。駒を置いて王手はできますが、詰ませることはできません。',
+  'The king got away. Keep the upper rook still: it guards the way out.': '逃げられました。上のルークは逃げ道をふさいでいます。動かさずに攻めましょう。',
+  'Win a game': '対局に勝つ', 'You are a rook ahead. Give checkmate or cross the board.': 'ルーク1つ分リードしています。チェックメイトするか、盤を渡りましょう。',
+  'You know the whole game.': 'これでルールはすべてです。',
+  'Nobody wins this one.': '引き分けです。', 'The bot’s king crossed first.': 'ボットのキングが先に渡りました。',
+  'The bot gave checkmate.': 'ボットにチェックメイトされました。', 'The bot wins this one.': 'ボットの勝ちです。', 'Try it again.': 'もう一度やってみましょう。',
+  'Bot’s reserve': 'ボットの持ち駒',
   'Practice board': '練習用の盤', 'Every rule': 'すべてのルール',
   'White places a king first, then Black. Pieces move as in chess.': '白、黒の順にキングを置きます。駒の動きはチェスと同じです。',
   'Only the king was left. It crossed the board.': '残ったのはキングだけ。それでも盤を渡って勝ちました。',
@@ -654,6 +676,8 @@ export function language(storage = localStorage, navigatorLanguage = navigator.l
 export function translateText(text, locale = language()) {
   if (locale !== 'ja' || !text) return text;
   if (JA.has(text)) return JA.get(text);
+  // A title said as a sentence.
+  if (text.endsWith('.') && JA.has(text.slice(0, -1))) return `${JA.get(text.slice(0, -1))}。`;
   for (const [pattern, replacement] of PATTERNS) if (pattern.test(text)) return text.replace(pattern, replacement);
   // The name of a mix, and its rules, are put together from parts.
   for (const [between, join] of [[' · ', '・'], [/(?<=\.) /, '']]) {

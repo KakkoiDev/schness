@@ -1,60 +1,35 @@
-import {
-  BLACK, WHITE, createInitialPosition, createPosition, getResult, occupantOf,
-} from './rules.js';
-import { actionAt, actionsForSelection, bankSelection, boardSelection, setupActionAt, setupDestinations } from './interaction.js';
+import { BLACK, WHITE } from './rules.js';
+import { actionAt, actionsForSelection, bankSelection, boardSelection, refusedDrops, setupActionAt, setupDestinations } from './interaction.js';
+import { botRequest } from './arena.js';
 import { createCarry } from './carry.js';
-import { DEFAULT_VARIANT, variantRules } from './variants.js';
+import { createPace } from './pace.js';
 import { createBoard, renderBoard, renderReserve } from './board-ui.js';
 import { animateAction } from './motion.js';
 import { playOn } from './match.js';
+import { LESSONS, LESSON_BOT, lessonPosition, lessonState, lessonWords } from './lessons.js';
+import { finishedLessons, finishLesson } from './settings.js';
+import { pipMarks } from './turn-line.js';
 import { renderPips, setText } from './table-ui.js';
-
-const KINGS = [[14, WHITE, 'king'], [1, BLACK, 'king']], ROOK = [8, WHITE, 'rook'];
-
-/** One sentence each. The board takes only the action the step teaches, `count` times. */
-export const LESSONS = Object.freeze([
-  { title: 'Place your king', words: 'Tap any marked square on your bottom row.', allows: ({ type }) => type === 'place-king', count: 1 },
-  { title: 'Drop a piece', words: 'Tap your rook below the board, then a marked square.', pieces: KINGS, allows: ({ type, piece }) => type === 'drop' && piece === 'rook', count: 1 },
-  { title: 'Move a piece', words: 'Tap your rook on the board, then where it should go.', pieces: [...KINGS, ROOK], allows: ({ type, from }) => type === 'move' && from === 8, count: 1 },
-  { title: 'Take two actions', words: 'Act twice, with two different pieces. The orange marks count down.', pieces: [...KINGS, ROOK], allows: () => true, count: 2 },
-  { title: 'Capture and keep', words: 'Take the black bishop. Watch it land in your reserve.', pieces: [[12, WHITE, 'king'], [1, BLACK, 'king'], ROOK, [11, BLACK, 'bishop']], allows: ({ type, to }) => type === 'move' && to === 11, count: 1 },
-  { title: 'Cross the board', words: 'Move your king to the far row. Checkmate wins, and so does this.', pieces: [[5, WHITE, 'king'], [11, BLACK, 'king']], allows: ({ type, from, to }) => type === 'move' && from === 5 && to < 4, count: 1 },
-]);
-
-export function lessonPosition({ pieces }) {
-  const rules = variantRules(DEFAULT_VARIANT), opening = createInitialPosition(rules);
-  if (!pieces) return opening;
-  const board = Array(16).fill(null);
-  for (const [square, owner, piece] of pieces) board[square] = occupantOf(owner, piece);
-  const reserve = (owner) => ['rook', 'bishop', 'knight'].filter((name) => !pieces.some(([, side, piece]) => side === owner && piece === name));
-  return createPosition({
-    board, banks: { [WHITE]: reserve(WHITE), [BLACK]: reserve(BLACK) }, turn: WHITE, phase: 'play', rules,
-    research: { ...opening.research, more: 1 },
-  });
-}
-
-/** Giving check, or mate, ends the turn before the second action. */
-export function lessonState({ count }, { position, history }) {
-  if (history.length === count) return 'done';
-  return getResult(position) || position.turn !== WHITE ? 'cut' : 'open';
-}
 
 export function initTutorial() {
   const dialog = document.querySelector('#rules-dialog');
   if (!dialog) return;
   const $ = (selector) => dialog.querySelector(selector);
-  const board = $('#demo-board'), bank = $('#demo-white-reserve'), back = $('.rules-back'), next = $('.rules-next');
-  const segments = [...dialog.querySelectorAll('.steps i')];
-  let step = 0, game, selection = null;
+  const board = $('#demo-board'), back = $('.rules-back'), next = $('.rules-next'), restart = $('#demo-restart');
+  const banks = { [WHITE]: $('#demo-white-reserve'), [BLACK]: $('#demo-black-reserve') };
+  const segments = [...dialog.querySelectorAll('.steps i')], pace = createPace();
+  let step = 0, game, selection = null, refused = false;
+  // `request` numbers the questions: an answer to an exercise that was left or restarted is dropped.
+  let worker = null, request = 0, loading = true, failed = false;
 
   const lesson = () => LESSONS[step];
-  const canAct = () => Boolean(game) && lessonState(lesson(), game) === 'open';
+  const canAct = () => Boolean(game) && !failed && game.position.turn === WHITE && lessonState(lesson(), game) === 'open';
   const carry = createCarry({
     board,
     // Inside the dialog: only its own children show above it.
     host: dialog,
     state: () => ({ position: game?.position, selection, canAct: canAct() }),
-    lift: (chosen) => { selection = chosen; render(); },
+    lift: (chosen) => { selection = chosen; refused = false; render(); },
     drop: (square) => {
       if (square === null) selection = null;
       render();
@@ -64,16 +39,42 @@ export function initTutorial() {
   createBoard(board, { onSquare: chooseSquare, onPointerDown: (event, square) => carry.pickUp(event, boardSelection(square)) });
   back.addEventListener('click', () => show(step - 1));
   next.addEventListener('click', () => { if (step === LESSONS.length - 1) dialog.close(); else show(step + 1); });
-  $('#demo-restart').addEventListener('click', () => show(step));
-  dialog.addEventListener('close', () => carry.cancel());
-  dialog.addEventListener('rules-open', () => show(0));
+  restart.addEventListener('click', () => show(step));
+  dialog.addEventListener('close', () => { carry.cancel(); request += 1; });
+  dialog.addEventListener('rules-open', () => {
+    const done = finishedLessons(), first = LESSONS.findIndex(({ id }) => !done.has(id));
+    show(Math.max(first, 0));
+  });
+
+  /** Only once the rules are open: most visits never need this bot. */
+  function createWorker() {
+    const next = new Worker('./src/bot-worker.js', { type: 'module', name: 'says-ready' });
+    next.addEventListener('message', pace.hold(({ data }) => {
+      if (data.request !== request) return;
+      if (data.error) return fail();
+      play(data.action);
+    }, () => { loading = false; if (game) renderBot(); }));
+    next.addEventListener('error', fail);
+    return next;
+  }
+
+  function fail() {
+    failed = true;
+    worker?.terminate();
+    worker = null;
+    if (game) render();
+  }
 
   function show(index) {
     carry.cancel();
+    request += 1;
     step = index;
+    failed = false;
+    if (!worker) { loading = true; worker = createWorker(); }
     const position = lessonPosition(lesson());
     game = { position, history: [], timeline: [position] };
     selection = null;
+    refused = false;
     render();
     $('#demo-title').focus({ preventScroll: true });
   }
@@ -82,13 +83,15 @@ export function initTutorial() {
     if (!canAct()) return;
     const { position } = game;
     const action = position.phase === 'play' ? actionAt(position, selection, square) : setupActionAt(position, square);
-    if (action && lesson().allows(action)) return play(action);
-    selection = position.board[square]?.owner === WHITE ? boardSelection(square) : null;
+    if (action) return play(action);
+    refused = refusedDrops(position, selection).has(square);
+    if (!refused) selection = position.board[square]?.owner === WHITE ? boardSelection(square) : null;
     render();
   }
 
   function chooseReserve(piece) {
     if (!canAct()) return;
+    refused = false;
     selection = selection?.type === 'bank' && selection.piece === piece ? null : bankSelection(piece);
     render();
   }
@@ -97,32 +100,66 @@ export function initTutorial() {
     const { position: before } = game, carried = carry.holding;
     game = playOn(game, action);
     selection = null;
+    refused = false;
+    const state = lessonState(lesson(), game);
+    if (state === 'done') finishLesson(lesson().id);
     render();
-    animateAction(board, { action, before, after: game.position, carried, banks: { [WHITE]: bank } });
+    animateAction(board, { action, before, after: game.position, carried, banks });
+    if (state === 'open' && game.position.turn === BLACK) {
+      request += 1;
+      pace.asked();
+      worker?.postMessage({ ...botRequest(LESSON_BOT, game.timeline), request });
+    }
   }
 
   function render() {
-    const { position, history } = game, { title, words, count } = lesson(), state = lessonState(lesson(), game), live = state === 'open';
-    const targets = live && position.phase === 'play' ? actionsForSelection(position, selection).filter(lesson().allows) : [];
+    const { position, history } = game, state = lessonState(lesson(), game), live = canAct(), done = state === 'done';
+    const { targets, placements } = tutorialHighlights(position, selection);
     renderBoard(board, position, {
       selected: selection?.type === 'board' ? selection.square : null,
-      targets: new Set(targets.map(({ to }) => to)), placements: live ? tutorialHighlights(position).placements : new Set(),
+      targets: live ? targets : new Set(), placements: live ? placements : new Set(), refused: live ? refusedDrops(position, selection) : new Set(),
       last: history.at(-1)?.action, dragging: carry.dragged?.square, disabled: !live,
     });
-    renderReserve(bank, position.banks[WHITE], WHITE, {
+    renderReserve(banks[WHITE], position.banks[WHITE], WHITE, {
       interactive: true, selected: selection?.type === 'bank' ? selection.piece : null, dragging: carry.dragged?.piece,
       disabled: !live || position.phase !== 'play', onSelect: chooseReserve, onPointerDown: (event, piece) => carry.pickUp(event, bankSelection(piece)),
     });
-    const used = Array(history.length).fill('used');
-    renderPips($('#demo-pips'), count === 1 ? null : state === 'cut' ? [...used, 'lost'] : [...used, ...Array(count - history.length).fill('left')]);
-    setText($('#demo-title'), title);
-    setText($('#demo-instruction'), state === 'done' ? 'Good.' : state === 'cut' ? 'Check. Giving check ends your turn.' : words);
+    renderReserve(banks[BLACK], position.banks[BLACK], BLACK);
+    const marks = pipMarks(game);
+    renderPips($('#demo-pips'), marks[WHITE]);
+    renderPips($('#demo-bot-pips'), marks[BLACK]);
+    renderBot();
+    setText($('#demo-title'), lesson().title);
+    say(failed ? ['The bot stopped.', 'Try it again.'] : lessonWords(lesson(), game, { selection, refused }));
     dialog.querySelector('.steps').setAttribute('aria-label', `Step ${step + 1} of ${LESSONS.length}`);
-    segments.forEach((segment, index) => segment.toggleAttribute('data-done', index <= step));
-    $('#demo-restart').hidden = !history.length;
+    const finished = finishedLessons();
+    segments.forEach((segment, index) => {
+      segment.toggleAttribute('data-done', finished.has(LESSONS[index].id));
+      segment.toggleAttribute('data-now', index === step);
+    });
+    const again = failed || state === 'lost' || state === 'missed';
+    restart.hidden = !again && !history.length;
+    restart.dataset.variant = again ? 'primary' : 'secondary';
     back.hidden = step === 0;
-    setText(next, step === LESSONS.length - 1 ? 'Start playing' : 'Next');
+    next.dataset.variant = done ? 'primary' : 'ghost';
+    setText(next, step === LESSONS.length - 1 ? 'Start playing' : done ? 'Next' : 'Skip');
     carry.refresh();
+  }
+
+  /** A sentence each, so each is translated on its own. */
+  function say(sentences) {
+    const line = $('#demo-instruction'), key = sentences.join(' ');
+    if (line.dataset.said === key) return;
+    line.dataset.said = key;
+    line.replaceChildren(...sentences.flatMap((sentence, index) => {
+      const part = document.createElement(sentences.length > 1 && !index ? 'strong' : 'span');
+      part.textContent = sentence;
+      return index ? [' ', part] : [part];
+    }));
+  }
+
+  function renderBot() {
+    setText($('#demo-bot-state'), failed ? 'Stopped' : loading ? 'Loading…' : 'Level 1');
   }
 }
 

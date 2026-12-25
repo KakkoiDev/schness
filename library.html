@@ -39,10 +39,12 @@
   <link rel="modulepreload" href="./src/turn-line.js">
   <link rel="modulepreload" href="./src/interaction.js">
   <link rel="modulepreload" href="./src/carry.js">
+  <link rel="modulepreload" href="./src/pace.js">
   <link rel="modulepreload" href="./src/motion.js">
+  <link rel="modulepreload" href="./src/lessons.js">
+  <link rel="modulepreload" href="./src/settings.js">
   <link rel="modulepreload" href="./src/bot.js">
   <link rel="modulepreload" href="./src/watch.js">
-  <link rel="modulepreload" href="./src/settings.js">
   <link rel="modulepreload" href="./src/drag.js">
   <link rel="modulepreload" href="./src/exchange.js">
   <link rel="modulepreload" href="./src/search.js">
@@ -173,6 +175,10 @@
     <form method="dialog" class="lesson-close"><button class="dialog-close btn" type="submit" aria-label="Close rules" data-variant="ghost">✕</button></form>
     <div class="lesson">
       <div class="gt">
+        <section class="strip opp" aria-label="Bot">
+          <div class="who"><strong>Bot</strong><span id="demo-bot-pips" class="pips" hidden></span><small id="demo-bot-state">Level 1</small></div>
+          <div id="demo-black-reserve" class="bank" role="group" aria-label="Bot’s reserve"></div>
+        </section>
         <div class="board-frame"><div id="demo-board" class="board" role="grid" aria-label="Practice board"></div></div>
         <section class="strip you" aria-label="You">
           <div class="who"><strong>You</strong><span id="demo-pips" class="pips" hidden></span><small>White</small></div>
@@ -180,7 +186,7 @@
         </section>
       </div>
       <div class="lesson-words">
-        <div class="steps" role="img" aria-label="Step 1 of 6"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="steps" role="img" aria-label="Step 1 of 8"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <h2 id="demo-title" tabindex="-1">Place your king</h2>
         <p id="demo-instruction" role="status"></p>
         <details class="tools">
@@ -200,7 +206,7 @@
       <div class="lesson-foot">
         <button class="rules-back btn" type="button" data-variant="ghost" hidden>Back</button>
         <button id="demo-restart" class="btn" type="button" data-variant="secondary" hidden>Try again</button>
-        <button class="rules-next btn" type="button" data-variant="primary">Next</button>
+        <button class="rules-next btn" type="button" data-variant="ghost">Skip</button>
       </div>
     </div>
   </dialog>
