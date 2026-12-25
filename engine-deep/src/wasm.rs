@@ -1,3 +1,4 @@
+use crate::mate::Proof;
 use crate::position::*;
 use crate::search::*;
 
@@ -73,6 +74,21 @@ pub unsafe extern "C" fn think(millis: f64, depth: i32) -> u32 {
     let found = s.think(&tracked(read(&b[..]), &s.rules), Limits { depth, nodes: 0, deadline });
     OUT = [found.score, found.depth, found.nodes.min(i32::MAX as u64) as i32, 0];
     found.best.0 as u32
+}
+/// Whether one action (a square, 16 for a reserve; a piece for a drop) forces mate within `actions` of the mover's
+/// own actions. Writes a line of play that does, 2 bytes a move, and returns its length; 0 if it does not.
+#[no_mangle]
+#[allow(static_mut_refs)]
+pub unsafe extern "C" fn mate_line(from: usize, to: usize, piece: usize, actions: i32) -> usize {
+    let rules = SEARCH.as_ref().unwrap().rules;
+    let p = tracked(read(&BUFFER), &rules);
+    let moves = p.legal(&rules);
+    let Some(&first) = moves.all().iter().find(|m| m.from() as usize == from && m.to() as usize == to && (from != 16 || m.piece() as usize == piece)) else { return 0 };
+    let mut proof = Proof::new(rules, p.turn, false);
+    if !proof.forces(&p.play(first, &rules), actions as i8 - 1) { return 0; }
+    let line = proof.line(&p, first, actions as i8, None).unwrap_or_default();
+    for (i, m) in line.iter().enumerate() { BUFFER[i * 2] = m.0 as u8; BUFFER[i * 2 + 1] = (m.0 >> 8) as u8; }
+    line.len()
 }
 /// Rewrites the position in the buffer the way the engine holds it.
 #[no_mangle]

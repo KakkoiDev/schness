@@ -59,7 +59,8 @@ A puzzle is shown from one of 16 sides (`puzzle-view.js`): four quarter turns, m
 colour. The board and the rules are the same from every side, so the recorded solution turns with it and
 nothing is searched again. Only quarter turns exist: at 45 degrees a square board does not land on itself.
 **Try again** keeps the side; the next puzzle draws a new one. Checking a move that is not in the recorded
-line can take seconds with five actions to go, so `puzzle-worker` does it and the board waits.
+line is `puzzle-worker`'s job, with the prover in `assets/deep.wasm`: under 0.1 s in the browser, where
+JavaScript took up to 4. JavaScript still answers if the engine cannot load, and a test compares the two.
 
 Hints look three full turns ahead where a turn is two actions (`deepestSearch`: 6 actions, otherwise 4),
 within the same five seconds. The sixth action rarely fits, and the line says how far it got.
@@ -584,7 +585,7 @@ drawings: change them by hand if the default game's rules change.
 ### Which way is forward matters to a puzzle
 
 `viewsFor` in `src/puzzle-view.js` shows a puzzle from sixteen sides, but only four where a king wins by crossing: turning the
-board a quarter would change which row wins. The prover (`engine-deep/src/bin/mates.rs`) also leaves out a mate when
+board a quarter would change which row wins. The generator (`engine-deep/src/bin/mates.rs`) also leaves out a mate when
 crossing wins as fast, because the page asks for mate and would refuse the winning move. `test/collections.test.js` checks both sets.
 
 ### What a player may not do is said on the board
@@ -1039,7 +1040,8 @@ Honest list of what is not done and what cannot be checked from a sandbox:
 - **A lost connection can still split a result.** If it drops exactly on the mating move, the mated player
   never sees the mate and can claim the win a minute later. Each reload also restarts that minute.
 - **Two resignations that cross on the wire each show a loss.** Everything else that crosses is settled; see "What
-  crosses on the wire".
+  crosses on the wire". A draw agreed while the last move is still travelling ends as a draw for both, but one
+  player's list can hold a move more.
 - **Chat and voice are untested** for the same reason.
 - **No real device has run this.** Every layout judgement is Chromium at a phone viewport.
 - **Install behaviour is structural only** — whether iOS launches standalone and whether Android
@@ -1584,3 +1586,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-25: `mix-dkcx`, labelled Standard, is what a player gets without choosing: two different pieces a turn, captures kept, drops may check but not mate, crossing wins. The owner chose it as even, simple and fast. It has its own games and puzzles (`collectionFile` in `variant-catalog.js`); Double time's stay for old links but are no longer kept for offline use. The id did not change, so links and saved games keep their rules. A `game.html` link with no variant is still Classic. CACHE v167.
 - 2026-12-25: The rules became eight exercises against the bot, one rule each, with progress kept. Crossing comes second because it needs only kings. CACHE v168.
 - 2026-12-25: The match page never asked the bot for its second action, so every bot match under a two-action ruleset stopped after its first. `askBot` in `main.js` now runs after every action, at the start and after a side swap. The tests had only watched the bot act once. CACHE v169.
+- 2026-12-25: Audit. The puzzle page proves an unlisted move with the engine instead of JavaScript. A drawn board where a king has already crossed cannot be started. The advantage bar says "forced win", not "mate", because crossing wins too. The default ruleset is no longer labelled experimental. CACHE v170.

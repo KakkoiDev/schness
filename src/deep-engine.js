@@ -78,6 +78,13 @@ export async function deepEngine(source) {
       const [score, completedDepth, nodes] = new Int32Array(x.memory.buffer, x.out(), 3);
       return {action, score, completedDepth, nodes};
     },
+    /** What `lineThrough` in `puzzle.js` answers, many times faster: a line from `action` to mate in time, or null. */
+    lineThrough(position, action, actions) {
+      const b = view();
+      encode(position, b);
+      const n = x.mate_line(action.type === 'drop' ? 16 : action.from, action.to, Math.max(0, PIECES.indexOf(action.piece)), actions);
+      return n ? Array.from({length: n}, (_, i) => decodeMove(b[i * 2] | b[i * 2 + 1] << 8)) : null;
+    },
     /** Every legal action with the bytes of the position it leads to. */
     expand(position) {
       const b = view();
