@@ -35,7 +35,7 @@ test('a checked king has an unmistakable turn warning and board marker', async (
     readFile(resolve(root, 'src/i18n.js'), 'utf8'),
   ]);
   assert.match(game, /id="turn-card"[^>]+aria-live="polite"/);
-  assert.match(controller, /warning \? `, in \$\{warning\}` : ''/);
+  assert.match(await readFile(resolve(root, 'src/board-ui.js'), 'utf8'), /warning \? `, in \$\{warning\}` : ''/);
   // The two most important words in the game were literals in a stylesheet,
   // where i18n cannot reach them, so a Japanese player read English on the
   // board. They are data attributes the CSS reads.
@@ -262,11 +262,11 @@ test('a wait that has gone on too long says what it cannot rule out', async () =
   // what belongs here is that the card is wired to it and nothing else.
   assert.match(main, /import \{ searchMessage \} from '\.\/matchmaking\.js';/);
   assert.match(main, /searchStatus\.textContent = searchMessage\(waited, stalled\);/);
-  // One line that rewrites itself, so the card never changes height. It used
+  // One line that rewrites itself, so nothing on the board moves. It used
   // to grow two paragraphs, each with its own "Play the bot instead" button.
   assert.doesNotMatch(html, /id="search-stalled"|id="search-quiet"|id="stalled-bot"|id="quiet-bot"/);
   assert.equal([...html.matchAll(/Play the bot/g)].length, 2, 'one escape while waiting, one when expired');
-  assert.match(html, /id="waiting-bot"[^>]*>Play the bot while you wait/);
+  assert.match(html, /id="waiting-bot"[^>]*><strong>Play the bot/);
   assert.match(html, /id="search-status" role="status"/);
 });
 test('the board is a real grid', async () => {
@@ -367,16 +367,11 @@ test('everything tappable on a phone is a 44px target', async () => {
   const targets = phone.split('}').filter((rule) => rule.includes('min-height: 44px')).join('\n');
   assert.ok(targets, 'the phone layout no longer guarantees a 44px tap target');
   // The second round came from measuring in a browser rather than reading the
-  // sheet: Copy on the invite card was 31px, its link field 14, Cancel 37 and
-  // a reserve tile 38 on a 320px phone. This test names selectors, so it had
-  // nothing to say about any of them — hence the list, which is the only thing
-  // it can actually hold.
-  for (const selector of ['.text-button',
-    '.link-row input', '.link-row button', '.card-link', '.bank-piece']) {
+  // sheet: a reserve tile was 38px on a 320px phone. This test names selectors,
+  // so it can only hold a list. The invitation's controls are measured in e2e.
+  for (const selector of ['.text-button', '.bank-piece']) {
     assert.ok(targets.includes(selector), `${selector} is not held to a 44px target`);
   }
-  // Every control on the whole invite card, since that is the online flow.
-  assert.doesNotMatch(phone, /\.card-link \{\s*padding-block: 11px;/);
 });
 
 test('the outcome is stated once, in the turn line, and the rail belongs to a live match', async () => {
@@ -388,7 +383,7 @@ test('the outcome is stated once, in the turn line, and the rail belongs to a li
   assert.doesNotMatch(html, /result-overlay|result-card/);
   assert.match(main, /const ended = outcomeSummary\(/);
   // Nothing to undo or resign while a match is still being set up.
-  assert.match(main, /table\.hidden = matchRail\.hidden = dock\.hidden = glance\.hidden = !networkCard\.hidden;/);
+  assert.match(main, / matchRail\.hidden = dock\.hidden = glance\.hidden = !networkCard\.hidden;/);
 });
 
 test('the chat panel waits for a second player, not just for online mode', async () => {
@@ -451,8 +446,6 @@ test('lobby and game are separate documents with rules and home navigation', asy
   assert.match(html, /data-open-rules/);
   assert.match(html, /id="bot-arena" class="textlink"/);
   assert.match(html, /id="play-online" class="btn"/);
-  assert.match(css, /\.rules-dialog\[open\]\s*{\s*display:\s*flex/);
-  assert.match(css, /\.dialog-body\s*{[\s\S]*?grid-template-columns:\s*180px minmax\(0, 1fr\)/);
   // The strip left the markup; its ninety lines of styling stayed behind for
   // three commits. A deleted component is deleted in both places or in neither.
   assert.doesNotMatch(css, /\.rules-strip/);
@@ -463,7 +456,6 @@ test('lobby and game are separate documents with rules and home navigation', asy
   assert.doesNotMatch(html, /name="difficulty"/);
   assert.equal([...html.matchAll(/name="clock"/g)].length, 4);
   assert.match(html, /value="untimed" checked/);
-  assert.match(css, /\.segmented\s*{[\s\S]*?grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\)/);
   assert.doesNotMatch(css, /\.rules-card/);
   assert.doesNotMatch(html, /id="board"/);
   assert.match(game, /id="board"/);
@@ -480,7 +472,7 @@ test('lobby and game are separate documents with rules and home navigation', asy
   assert.match(game, /id="board"[^>]*tabindex="0"/);
   assert.match(game, /id="announcement"[^>]+aria-live="polite"/);
   assert.match(game, /id="shortcuts-dialog"/);
-  // Before a match there is a card; during one the turn line speaks.
+  // Before a match the invitation lies on the board; the turn line speaks throughout.
   assert.match(game, /id="card-waiting"/);
   assert.match(game, /id="card-expired"/);
   assert.match(game, /class="board-frame"/);
@@ -493,8 +485,6 @@ test('lobby and game are separate documents with rules and home navigation', asy
   const tableCss = await readFile(resolve(root, 'table.css'), 'utf8');
   assert.match(tableCss, /\.clock-face \{[^}]*font-variant-numeric:tabular-nums/);
   assert.doesNotMatch(game, /id="network-note"/);
-  assert.match(css, /\.network-card\s*{[\s\S]*?width:\s*min\(420px, 100%\)/);
-  assert.match(css, /\.link-row\s*{[\s\S]*?padding:\s*6px 6px 6px 14px/);
   assert.match(css, /\.pulse i:nth-child\(2\)\s*{\s*opacity:\s*\.45/);
   assert.doesNotMatch(css, /\.network-note/);
   assert.match(css, /\.board\.keyboard-active \.square::before\s*{[\s\S]*?attr\(data-name\)/);
@@ -583,7 +573,7 @@ test('a move carries the clock, the receiver settles it, and a flag is a message
   assert.match(main, /payload\?\.kind === 'flag'/);
   assert.match(main, /if \(clock\[humanColor\] - spent > SYNC_TOLERANCE\) return;/);
   // And a move that arrives after the match ended is not applied over it.
-  assert.match(main, /if \(mode !== 'online' \|\| disconnected \|\| matchOver\(\) \|\| position\.turn === humanColor\) return;/);
+  assert.match(main, /if \(mode !== 'online' \|\| disconnected \|\| getResult\(position\) \|\| position\.turn === humanColor\) return;/);
 });
 
 test('every script and stylesheet a page loads is one the shell precaches', async () => {

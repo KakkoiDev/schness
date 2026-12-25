@@ -20,14 +20,28 @@ test('Double time is one click from home and plays by its own rules', async ({ p
   await inDoubleTime(page);
 });
 
-test('Double time is reachable from the nav, through the variants page', async ({ page }) => {
-  await page.goto('/puzzles.html');
-  await page.locator('.site-nav').getByRole('link', { name: 'Variants' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pick a game');
-  const card = page.getByRole('link', { name: 'Double time: play the bot' });
-  await expect(card).toBeInViewport();
-  await card.click();
-  await inDoubleTime(page);
+test('nothing a player opens names, offers or links to another variant', async ({ page }) => {
+  for (const path of ['/', '/#online', '/watch.html', '/library.html', '/puzzles.html', '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot&variant=double-time']) {
+    await page.goto(path);
+    await expect(page.locator('.square.placement, .library-game, #puzzle-board .piece').first()).toBeAttached({ timeout: 15_000 });
+    for (const tools of await page.locator('details:visible').all()) await tools.evaluate((node) => { node.open = true; });
+    expect(await page.locator('body').innerText(), path).not.toMatch(/variant|double time|classic\b|experimental/i);
+    await expect(page.locator('a[href*="variant"]:visible, select[id$="-variant"]:visible'), path).toHaveCount(0);
+  }
+});
+
+test('a lab link shows the variant controls, and choosing there still works', async ({ page }) => {
+  await page.goto('/watch.html?variant=turncoat');
+  await expect(page.locator('#game-variant')).toBeVisible();
+  await expect(page.locator('#variant-description')).toContainText('Turncoat');
+  await page.goto('/variants.html');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Variant lab');
+  await page.getByRole('link', { name: 'Classic puzzles' }).click();
+  await expect(page.locator('#puzzle-variant')).toHaveValue('canonical');
+  await page.goto('/variants.html');
+  await page.getByRole('link', { name: 'Classic games' }).click();
+  await expect(page.locator('#library-variant')).toBeVisible();
+  await expect(page.locator('#filter-count')).toHaveText('1,099 unique games');
 });
 
 test('the variants page links to every ruleset the arena can play', async ({ page }) => {
@@ -45,8 +59,8 @@ test('the variants page links to every ruleset the arena can play', async ({ pag
   await expect(family.getByRole('link').first()).toBeVisible();
 });
 
-test('the arena menu is grouped, games first with Classic among them, and links to the full list', async ({ page }) => {
-  await page.goto('/watch.html');
+test('the lab arena menu is grouped, games first with Classic among them, and links to the full list', async ({ page }) => {
+  await page.goto('/watch.html?variant=canonical');
   const groups = page.locator('#game-variant optgroup');
   await expect(groups).toHaveCount(4);
   await expect(groups.first().locator('option').first()).toHaveText('Double time');
@@ -86,7 +100,7 @@ test('a turn message that wraps does not move the arena board', async ({ page })
   expect(long.top).toBe(short.top);
 });
 
-test('home shows the game, a friend and the variants beside the board on a wide window', async ({ page }) => {
+test('home shows the game and a friend beside the board on a wide window', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
@@ -96,15 +110,13 @@ test('home shows the game, a friend and the variants beside the board on a wide 
   expect(errors).toEqual([]);
   await page.keyboard.press('Escape');
   if (page.viewportSize().width <= 760) return;
-  for (const door of ['#lobby-turn', '#lobby-white-reserve', '#play-online', '#choose-variant', '.links [data-open-rules]', '#solve-puzzles']) {
+  for (const door of ['#lobby-turn', '#lobby-white-reserve', '#play-online', '.links [data-open-rules]', '#solve-puzzles']) {
     await expect(page.locator(door)).toBeInViewport({ ratio: 1 });
   }
 });
 
-test('home speaks of one game; Classic is a card among the variants', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('#home')).not.toContainText('Classic');
-  await page.locator('#choose-variant').click();
+test('Classic is a card in the lab', async ({ page }) => {
+  await page.goto('/variants.html');
   await expect(page.getByRole('link', { name: 'Classic: play the bot' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'More rules to try' })).toBeVisible();
 });
@@ -131,9 +143,9 @@ test('a friend can be invited to any variant, with its rules and results on show
   await expect(setup.locator('#online-variant-rules')).toContainText('every enemy piece it attacks joins your side');
   await expect(setup.locator('.variant-results')).toContainText(/White wins \d+%/);
   await setup.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/game\.html\?game=[0-9a-f-]+&mode=online&variant=turncoat$/);
-  await expect(page.locator('#card-waiting [data-variant-name]')).toHaveText('Turncoat');
-  await expect(page.locator('#card-waiting [data-variant-text]')).toContainText('Nobody captures');
+  await expect(page).toHaveURL(/game\.html\?game=[0-9a-f-]+&mode=online&variant=turncoat&clock=untimed$/);
+  await expect(page.locator('#waiting-rail [data-variant-name]')).toHaveText('Turncoat');
+  await expect(page.locator('#waiting-rail [data-variant-text]')).toContainText('Nobody captures');
 });
 
 test('the arena exports the game', async ({ page }) => {

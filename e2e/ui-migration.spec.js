@@ -128,7 +128,7 @@ test('the destinations are real links, not JavaScript navigations', async ({ pag
   // Nothing on this site used to be a link: three of the four lobby cards and
   // every nav destination went through window.location.assign, so there was no
   // cmd-click, no copy-link-address, no hover preview and nothing to crawl.
-  for (const [id, href] of [['bot-arena', 'watch.html'], ['choose-variant', 'variants.html'], ['browse-games', 'library.html'],
+  for (const [id, href] of [['bot-arena', 'watch.html'], ['browse-games', 'library.html'],
     ['solve-puzzles', 'puzzles.html']]) {
     const card = page.locator(`#${id}`);
     await expect(card).toHaveJSProperty('tagName', 'A');
@@ -142,8 +142,8 @@ test('the destinations are real links, not JavaScript navigations', async ({ pag
     // Starting a game against a person is the destination people want, and it
     // used to be reachable from the lobby and nowhere else. A bare "Play" next
     // to it earned nothing — the wordmark is already the way home.
-    await expect(nav.locator('a')).toHaveCount(5);
-    for (const href of ['./index.html#online', './watch.html', './variants.html', './puzzles.html', './library.html']) {
+    await expect(nav.locator('a')).toHaveCount(4);
+    for (const href of ['./index.html#online', './watch.html', './puzzles.html', './library.html']) {
       await expect(nav.locator(`a[href="${href}"]`)).toHaveCount(1);
     }
   }
@@ -180,7 +180,7 @@ test('every page heading names the page, not the site', async ({ page }) => {
   const titles = {
     '/': 'Play Schness',
     '/watch.html': 'Bot arena',
-    '/variants.html': 'Pick a game',
+    '/variants.html': 'Variant lab',
     '/library.html': 'Watch a game',
     '/puzzles.html': /^Puzzle \d+$/,
     '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot': 'Your match',

@@ -26,13 +26,13 @@ test('lobby settings, language, theme, rules and online invitation', async ({ pa
   await expect(page.getByRole('dialog', { name: 'Place your king' })).toBeVisible();
   await closeRules(page);
   await page.getByRole('button', { name: /Play a friend/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Set up your match' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Play a friend' })).toBeVisible();
   await page.locator('#online-setup label:has(input[value="3+2"])').click();
   await expect(page.locator('#online-setup input[value="3+2"]')).toBeChecked();
   await page.getByRole('button', { name: 'Create invitation link' }).click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('schness-clock'))).toBe('3+2');
   await expect(page).toHaveURL(/game\.html\?game=[0-9a-f-]{36}&mode=online/);
-  await expect(page.getByRole('heading', { name: 'Send this link' })).toBeVisible();
+  await expect(page.locator('#turn-title', { hasText: 'Send this link' })).toBeVisible();
   await expect(page.getByLabel('Match link')).toHaveValue(/mode=online/);
 });
 
@@ -235,8 +235,8 @@ test('checked king has a visible labeled warning on the real game board', async 
     renderBoard(document.querySelector('#board'), createPosition({
       board, banks: { white: ['rook', 'bishop', 'knight'], black: ['bishop', 'knight'] }, turn: 'white',
     }), { checked: new Set([15]), label: (index, occupant) => occupant
-      ? `${occupant.owner} ${occupant.piece}, square ${index + 1}${index === 15 ? ', in check' : ''}`
-      : `Empty square ${index + 1}` });
+      ? `${occupant.owner} ${occupant.piece} on ${'abcd'[index % 4]}${4 - Math.floor(index / 4)}${index === 15 ? ', in check' : ''}`
+      : `Empty square ${'abcd'[index % 4]}${4 - Math.floor(index / 4)}` });
   });
   await expect(square).toHaveClass(/in-check/);
   await expect(square).toHaveAttribute('aria-label', /white king.*in check/);
@@ -329,7 +329,7 @@ test('game library filters and replays the full shared position with both reserv
   await expect(page.locator('#library-variant')).toHaveValue('double-time');
   await expect(page.locator('#filter-count')).toHaveText('638 unique games');
   await expect(page.locator('#filter-version')).toBeHidden();
-  await page.locator('#library-variant').selectOption('canonical');
+  await page.goto('/library.html?variant=canonical');
   await expect(page.locator('#filter-count')).toHaveText('1,099 unique games');
   await page.locator('#filter-version').selectOption('Sharp v2');
   await expect(page.locator('#filter-count')).toContainText('unique');
@@ -462,32 +462,60 @@ test('the rules never open themselves, even on a first visit', async ({ page }) 
   await expect(page.locator('#rules-dialog')).toBeVisible();
 });
 
-test('the waiting card carries the link, a scannable code and a way out', async ({ page }) => {
-  await page.goto(`/game.html?game=${GAME_ID}&mode=online`);
+test('the invitation lies on the board, whole at every size, and nothing moves as it waits', async ({ page }) => {
+  await page.goto(`/game.html?game=${GAME_ID}&mode=online&variant=double-time`);
   await expect(page.locator('#card-waiting')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('#turn-title')).toHaveText('Send this link');
   await expect(page.getByLabel('Match link')).toHaveValue(/mode=online/);
-  // Copy is the only primary on this card: it is the one thing to do.
-  await expect(page.locator('#card-waiting .card-primary')).toHaveCount(1);
-  await expect(page.locator('#invite-qr svg')).toBeVisible();
+  // Copy is the only primary: it is the one thing to do.
+  await expect(page.locator('main [data-variant="primary"]:visible')).toHaveCount(1);
   // Dark on light, whatever the theme: a themed code is one that does not scan.
-  const ground = await page.locator('#invite-qr').evaluate((element) =>
-    getComputedStyle(element).getPropertyValue('--qr-paper').trim());
-  expect(ground).toBe('#fff');
-  // Present from the first second, so nobody has to fail first to find it.
+  expect(await page.locator('#invite-qr').evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 255, 255)');
   await expect(page.locator('#waiting-bot')).toBeVisible();
-  await expect(page.locator('#search-stalled, #search-quiet')).toHaveCount(0);
-
-  // The status escalates without the card changing height.
-  const card = page.locator('#network-card');
-  const heights = [];
-  for (const [waited, stalled] of [[0, false], [25_000, false], [95_000, false], [30_000, true]]) {
-    await page.evaluate(async ([elapsed, dead]) => {
-      const { searchMessage } = await import('./src/matchmaking.js');
-      document.querySelector('#search-status').textContent = searchMessage(elapsed, dead);
-    }, [waited, stalled]);
-    heights.push(Math.round((await card.boundingBox()).height));
+  await expect(page.locator('#moves-title')).toBeHidden();
+  await expect(page.locator('#dock')).toBeHidden();
+  for (const control of await page.locator('.link-row > *, #waiting-rail button').all()) expect((await control.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  // The board under it cannot be reached.
+  await expect(page.locator('#board')).toHaveJSProperty('inert', true);
+  const wide = page.viewportSize().width > 760;
+  for (const [width, height] of wide ? [[1280, 720], [900, 560], [768, 1024]] : [[390, 780], [360, 560], [412, 664], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    const seen = [];
+    for (const [waited, stalled] of [[0, false], [25_000, false], [95_000, false], [30_000, true]]) {
+      seen.push(await page.evaluate(async ([elapsed, dead]) => {
+        const { searchMessage } = await import('./src/matchmaking.js');
+        document.querySelector('#search-status').textContent = searchMessage(elapsed, dead);
+        const box = (selector) => { const { left, top, right, bottom } = document.querySelector(selector).getBoundingClientRect(); return { left, top, right, bottom }; };
+        const card = box('#network-card'), status = box('#search-status'), code = box('#invite-qr svg'), link = box('.link-row');
+        return { code, link, card, spill: Math.max(...[status, code, link].flatMap((part) => [card.left - part.left, card.top - part.top, part.right - card.right, part.bottom - card.bottom])), bottom: card.bottom - innerHeight };
+      }, [waited, stalled]));
+    }
+    for (const { spill, bottom, code, link } of seen) {
+      expect(spill, `${width}x${height} stays on the board`).toBeLessThanOrEqual(0);
+      expect(bottom, `${width}x${height} in the window`).toBeLessThanOrEqual(0);
+      expect(code.right - code.left, `${width}x${height} code`).toBeGreaterThanOrEqual(110);
+      expect({ code, link }).toEqual({ code: seen[0].code, link: seen[0].link });
+    }
   }
-  expect(new Set(heights).size, `card heights ${heights.join(' / ')}`).toBe(1);
+});
+
+test('every small dialog has the same frame, header and surface, and lights no button when it opens', async ({ page }) => {
+  const frames = [];
+  for (const [path, open, id] of [['/', '#play-online', 'online-setup'], ['/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot', '[data-open-sound]:visible', 'sound-dialog'], ['/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot', null, 'shortcuts-dialog']]) {
+    await page.goto(path);
+    if (open === null) await page.keyboard.press('?');
+    if (open?.includes('sound') && !await page.locator(open).count()) await page.locator('#dock-more').click();
+    if (open) await page.locator(open).first().click();
+    else if (!await page.locator(`#${id}`).isVisible()) { await page.locator('#board').focus(); await page.keyboard.press('?'); }
+    await expect(page.locator(`#${id}`)).toBeVisible();
+    await expect(page.locator(`#${id} h2`)).toBeFocused();
+    frames.push(await page.locator(`#${id}`).evaluate((dialog) => {
+      const box = dialog.getBoundingClientRect(), head = dialog.querySelector('.dialog-head').getBoundingClientRect(), close = dialog.querySelector('.dialog-close').getBoundingClientRect();
+      const style = getComputedStyle(dialog), title = getComputedStyle(dialog.querySelector('h2'));
+      return [box.left, box.width, head.height, box.right - close.right, close.width, style.backgroundColor, style.borderRadius, title.fontSize, getComputedStyle(dialog, '::backdrop').backgroundColor].join(' | ');
+    }));
+  }
+  expect(new Set(frames).size, frames.join('\n')).toBe(1);
 });
 
 test('an online match never opens with a live microphone or camera', async ({ page }) => {
@@ -604,6 +632,8 @@ test('every dialog is centred, or a deliberate sheet — measured, not eyeballed
     // <=760px for one release; small and flush to the bottom edge, it read as
     // displaced rather than deliberate.
     ['/index.html', '#online-setup', 'centred'],
+    [`/game.html?game=${GAME_ID}&mode=bot`, '#sound-dialog', 'centred'],
+    [`/game.html?game=${GAME_ID}&mode=bot`, '#shortcuts-dialog', 'centred'],
     ['/index.html', '#rules-dialog', 'full'],
     ['/library.html', '#replay-dialog', 'full'],
   ];
@@ -644,4 +674,27 @@ test('every step of the rules fits the window', async ({ page }) => {
       if (step < 5) await page.locator('.rules-next').click();
     }
   }
+});
+
+test('the library says so when its games cannot load', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, serviceWorkers: 'block' });
+  const page = await context.newPage();
+  await page.route('**/data/*.json', (route) => route.abort());
+  await page.goto('/library.html');
+  await expect(page.locator('#library-summary')).toHaveText('Games could not load. Reload the page to try again.');
+  await context.close();
+});
+
+test('a refresh keeps the position that was brought to the arena', async ({ page }) => {
+  await page.goto('/library.html');
+  await page.locator('.library-pick').first().click();
+  await page.locator('#replay-dialog [data-step="last"]:visible').first().click();
+  await page.locator('#replay-dialog [data-step="previous"]:visible').first().click();
+  await page.locator('#replay-play-here').click();
+  await expect(page).toHaveURL(/position=library/);
+  await page.locator('#watch-board .piece').first().waitFor();
+  const kings = () => page.locator('#watch-board .piece[class*="king"]').count();
+  expect(await kings()).toBe(2);
+  await page.reload();
+  await expect(page.locator('#watch-board .piece[class*="king"]')).toHaveCount(2);
 });

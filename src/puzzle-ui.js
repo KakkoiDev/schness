@@ -13,6 +13,7 @@ import { moveRows, plainCell, renderPips, setText } from './table-ui.js';
 import { initTheme } from './theme.js';
 import { initI18n } from './i18n.js';
 import { DEFAULT_VARIANT, variantRules } from './variants.js';
+import { labVariant, openLab } from './variant-catalog.js';
 
 initTheme();
 initI18n();
@@ -31,7 +32,7 @@ let state;
 let timer;
 
 for (const input of levelInputs) input.addEventListener('change', changeLevels);
-$('#puzzle-variant').addEventListener('change', () => { savePreferences(); load(); });
+$('#puzzle-variant').addEventListener('change', load);
 $('#puzzle-hide-depth').addEventListener('change', () => { savePreferences(); render(); });
 $('#puzzle-auto-next').addEventListener('change', savePreferences);
 const commands = { hint, answer, skip: nextPuzzle, next: nextPuzzle, again: () => start(puzzle) };
@@ -47,6 +48,9 @@ const carry = createCarry({
   },
 });
 loadPreferences();
+const asked = labVariant(location.search);
+if (asked) openLab();
+$('#puzzle-variant').value = COLLECTIONS[asked] ? asked : DEFAULT_VARIANT;
 render();
 load();
 
@@ -263,7 +267,6 @@ function loadPreferences() {
       const levels = normalizePuzzleLevels(saved.levels);
       for (const input of levelInputs) input.checked = levels.includes(Number(input.value));
     }
-    $('#puzzle-variant').value = COLLECTIONS[saved?.variant] ? saved.variant : DEFAULT_VARIANT;
     $('#puzzle-hide-depth').checked = saved?.hideDepth === true;
     $('#puzzle-auto-next').checked = saved?.autoNext === true;
   } catch { /* Invalid local preferences fall back to the visible defaults. */ }
@@ -272,7 +275,6 @@ function loadPreferences() {
 function savePreferences() {
   try {
     localStorage.setItem('schness-puzzle-settings', JSON.stringify({
-      variant: $('#puzzle-variant').value,
       levels: levelInputs.filter((input) => input.checked).map((input) => Number(input.value)), hideDepth: $('#puzzle-hide-depth').checked, autoNext: $('#puzzle-auto-next').checked,
     }));
   } catch { /* The puzzle remains fully usable when storage is unavailable. */ }

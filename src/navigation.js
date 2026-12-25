@@ -1,3 +1,4 @@
+import { CLOCK_PRESETS } from './clock.js';
 import { variantRules } from './variants.js';
 
 const GAME_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -19,17 +20,33 @@ export function gameRoute(search) {
   if (!GAME_ID.test(gameId ?? '') || !['bot', 'online'].includes(mode)) return null;
   const variant = params.get('variant') ?? 'canonical';
   if (!variantRules(variant)) return null;
-  return { gameId, mode, variant };
+  // The link says the time, so both players read the same one. Older links do not.
+  const clock = CLOCK_PRESETS.find(({ id }) => id === params.get('clock'))?.id;
+  return { gameId, mode, variant, ...(clock ? { clock } : {}) };
 }
 
-export function gameUrl(base, mode, gameId = createGameId(), variant = 'canonical') {
+export function gameUrl(base, mode, gameId = createGameId(), variant = 'canonical', clock = null) {
   const url = new URL('game.html', base);
   url.search = '';
   url.hash = '';
   url.searchParams.set('game', gameId);
   url.searchParams.set('mode', mode);
   if (variant !== 'canonical') url.searchParams.set('variant', variant);
+  if (clock) url.searchParams.set('clock', clock);
   return url.href;
+}
+
+/** The match after this one. Both players work it out alone, so two presses of Rematch meet in one room. */
+export function rematchId(gameId) {
+  const hex = gameId.replaceAll('-', '').toLowerCase();
+  const word = (salt) => {
+    let hash = 0x811c9dc5 ^ salt;
+    for (const letter of hex) hash = Math.imul(hash ^ letter.charCodeAt(0), 0x01000193);
+    hash = Math.imul(hash ^ (hash >>> 15), 0x85ebca6b);
+    return ((hash ^ (hash >>> 13)) >>> 0).toString(16).padStart(8, '0');
+  };
+  const next = [1, 2, 3, 4].map(word).join('');
+  return `${next.slice(0, 8)}-${next.slice(8, 12)}-4${next.slice(13, 16)}-a${next.slice(17, 20)}-${next.slice(20)}`;
 }
 
 /** Both players hold the match id, so both deal the same hidden armies from it. */

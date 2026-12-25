@@ -5,7 +5,8 @@ import { matchesFilters, decodeAction, profilePairs, resultLabel, resultTone, so
 import { createBoard, renderBoard, renderReserve } from './board-ui.js';
 import { initTheme } from './theme.js';
 import { initI18n } from './i18n.js';
-import { VARIANT_LABELS, variantRules } from './variants.js';
+import { DEFAULT_VARIANT, VARIANT_LABELS, variantRules } from './variants.js';
+import { labVariant, openLab } from './variant-catalog.js';
 import { moveCell, moveRows, scrollToCurrent, setText } from './table-ui.js';
 import { attachAnalysis } from './analysis-ui.js';
 import { picture } from './pictures.js';
@@ -36,9 +37,19 @@ const replayAnalysis = attachAnalysis({
   getPosition: () => timeline[ply], enabled: () => Boolean(currentGame && timeline[ply]?.phase === 'play'),
 });
 
+const asked = labVariant(location.search);
+if (asked) openLab();
+$('#library-variant').value = COLLECTIONS[asked] ? asked : DEFAULT_VARIANT;
 buildBoard();
 bindControls();
-loadLibrary();
+openLibrary();
+
+async function openLibrary() {
+  try { await loadLibrary(); } catch (error) {
+    $('#library-summary').textContent = 'Games could not load. Reload the page to try again.';
+    console.error(error);
+  }
+}
 
 async function loadLibrary() {
   const variant = $('#library-variant').value;
@@ -82,7 +93,7 @@ function pick([id, name, words]) {
 
 function bindControls() {
   $('.library-filters').addEventListener('change', applyFilters);
-  $('#library-variant').addEventListener('change', loadLibrary);
+  $('#library-variant').addEventListener('change', openLibrary);
   $('#sort-games').addEventListener('change', applyFilters);
   $('#load-more').addEventListener('click', () => { shown += PAGE_SIZE; renderList(); });
   $('#replay-close').addEventListener('click', () => $('#replay-dialog').close());

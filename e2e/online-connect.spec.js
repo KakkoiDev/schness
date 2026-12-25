@@ -19,8 +19,8 @@ test('two independent browsers join the same online invite and exchange a move',
     await host.goto(url.href);
     await guest.goto(url.href);
     try {
-      await expect(host.locator('#board')).toBeVisible({ timeout: 55_000 });
-      await expect(guest.locator('#board')).toBeVisible({ timeout: 10_000 });
+      await expect(host.locator('#opponent-status')).toHaveText('Connected', { timeout: 55_000 });
+      await expect(guest.locator('#opponent-status')).toHaveText('Connected', { timeout: 10_000 });
     } catch (error) {
       // One status line now carries the whole escalation; #search-stalled and
       // #search-quiet were deleted with the second and third paragraphs, and

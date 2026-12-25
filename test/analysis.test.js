@@ -65,5 +65,5 @@ test('online clock is chosen before creating a link; tutorial can be opened in-p
   assert.match(lobby, /onlineSetup\.showModal\(\)/);
   assert.match(lobby, /setClockMode\(new FormData\(event\.currentTarget\)/);
   assert.match(tutorial, /'rules-open'/);
-  assert.match(main, /createClock\(nextMode === 'online' \? clockMode\(\) : 'untimed'\)/);
+  assert.match(main, /createClock\(nextMode === 'online' \? matchClock : 'untimed'\)/);
 });

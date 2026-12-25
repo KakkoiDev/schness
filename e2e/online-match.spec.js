@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
  * Whole online matches between two tabs of one browser, over BroadcastChannel.
  * Relays are blocked so the only route is the one this file controls.
  */
-async function pair(browser, baseURL, { clock = null, variant = '' } = {}) {
+async function pair(browser, baseURL, { clock = null, variant = '', link = '', clocks = [] } = {}) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   await context.addInitScript(() => { window.WebSocket = class { constructor() { throw new Error('no relays'); } }; });
   if (clock) await context.addInitScript((mode) => localStorage.setItem('schness-clock', mode), clock);
@@ -15,10 +15,17 @@ async function pair(browser, baseURL, { clock = null, variant = '' } = {}) {
     expect(body).toContain('window.peer');
     await route.fulfill({ response, body });
   });
-  const url = new URL(`/game.html?game=${crypto.randomUUID()}&mode=online${variant && `&variant=${variant}`}`, baseURL).href;
+  const url = new URL(`/game.html?game=${crypto.randomUUID()}&mode=online${variant && `&variant=${variant}`}${link}`, baseURL).href;
   const pages = [await context.newPage(), await context.newPage()];
+  // Two people have two devices, each with its own last choice.
+  for (const [index, mode] of clocks.entries()) {
+    await pages[index].addInitScript((own) => {
+      const read = Storage.prototype.getItem;
+      Storage.prototype.getItem = function getItem(key) { return key === 'schness-clock' ? own : read.call(this, key); };
+    }, mode);
+  }
   for (const page of pages) await page.goto(url);
-  for (const page of pages) await expect(page.locator('#board')).toBeVisible({ timeout: 20_000 });
+  for (const page of pages) await expect(page.locator('#opponent-status')).toHaveText('Connected', { timeout: 20_000 });
   const first = await pages[0].locator('#human-status').textContent();
   const [white, black] = first === 'White' ? pages : [pages[1], pages[0]];
   return { context, white, black, url };
@@ -372,5 +379,85 @@ test('Double time says who keeps a captured rook, at the moment it is captured',
   await play(white, black, 'c1', 'd2');
   await expect(black.locator('#turn-detail')).toHaveText('White took a rook and keeps it.');
   await expect(white.locator('#human-bank .bank-piece')).toHaveCount(3);
+  await match.context.close();
+});
+
+test('the time is the one in the link, whoever gets White and whatever they played last', async ({ browser, baseURL }) => {
+  for (const clocks of [['5+0', 'untimed'], ['untimed', '3+2']]) {
+    const match = await pair(browser, baseURL, { link: '&clock=5%2B0', clocks });
+    for (const page of [match.white, match.black]) await expect(page.locator('#opponent-clock')).toHaveText(/^[45]:\d\d$/);
+    await match.context.close();
+  }
+});
+
+test('Rematch on both screens is one new match, with the same time', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL, { link: '&clock=10%2B0' });
+  await placeKings(match);
+  await resign(match.white);
+  await answer(match.white, 'Rematch');
+  await expect(match.black.locator('#turn-detail')).toHaveText('Your opponent wants a rematch.');
+  await expect(match.white.locator('#turn-title')).toHaveText('Waiting for your opponent');
+  await expect(match.white.locator('#invite-url')).not.toHaveValue(/#/);
+  await answer(match.black, 'Rematch');
+  for (const page of [match.white, match.black]) {
+    await expect(page.locator('#opponent-status')).toHaveText('Connected', { timeout: 20_000 });
+    await expect(page.locator('#opponent-clock')).toHaveText(/^(10:00|9:\d\d)$/);
+  }
+  expect(match.white.url()).toBe(match.black.url());
+  await match.context.close();
+});
+
+test('both asking to undo at once undoes one turn, and the match goes on', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL, { variant: 'double-time' });
+  const { white, black } = match;
+  await placeKings(match);
+  await deploy(white);
+  await expect(black.locator('#board .piece-white')).toHaveCount(2);
+  // Both messages are on their way before either arrives.
+  for (const page of [white, black]) {
+    await page.evaluate(() => {
+      const { sendControl } = window.peer;
+      window.peer.sendControl = (payload) => setTimeout(() => sendControl(payload), payload.kind === 'takeback-request' ? 700 : 0);
+    });
+  }
+  await Promise.all([white, black].map((page) => click(page, '#undo')));
+  await answer(black, 'Allow');
+  await expect(white.locator('#turn-detail')).toHaveText('They allowed the undo.');
+  for (const page of [white, black]) {
+    await expect(page.locator('#board .piece-white')).toHaveCount(1);
+    await expect(page.locator('#board .piece-black')).toHaveCount(1);
+    await expect(page.locator('#turn-actions button')).toHaveCount(0);
+  }
+  await deploy(white);
+  await expect(black.locator('#board .piece-white')).toHaveCount(2);
+  await match.context.close();
+});
+
+test('a move that crosses a resignation is on both boards', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL, { variant: 'double-time' });
+  const { white, black } = match;
+  await placeKings(match);
+  await white.evaluate(() => { const { sendGame } = window.peer; window.peer.sendGame = (payload) => setTimeout(() => sendGame(payload), 1200); });
+  await deploy(white);
+  await resign(black);
+  await expect(white.locator('#turn-detail')).toHaveText('Your opponent resigned.');
+  await expect(black.locator('#board .piece-white')).toHaveCount(2);
+  await expect(black.locator('#turn-title')).toHaveText('You resigned');
+  await match.context.close();
+});
+
+test('a match reloaded offline finds its opponent when the network is back', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL);
+  await placeKings(match);
+  await match.white.addInitScript(() => {
+    let online = false;
+    Object.defineProperty(navigator, 'onLine', { get: () => online });
+    window.comeBack = () => { online = true; window.dispatchEvent(new Event('online')); };
+  });
+  await match.white.reload();
+  await expect(match.white.locator('#turn-title')).toHaveText('Rejoining your match');
+  await match.white.evaluate(() => window.comeBack());
+  await expect(match.white.locator('#opponent-status')).toHaveText('Connected', { timeout: 20_000 });
+  await expect(match.white.locator('#board .piece')).toHaveCount(2);
   await match.context.close();
 });

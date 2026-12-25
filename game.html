@@ -77,7 +77,7 @@
     <header class="gh">
       <a class="brand" href="./" aria-label="Schness home"><svg class="brand-glyph" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="var(--ink)" d="M14 0H6A4 4 0 0 0 2 4V6A4 4 0 0 0 6 10H8V6H6V4H14Z"/><path fill="var(--accent)" d="M2 16H10A4 4 0 0 0 14 12V10A4 4 0 0 0 10 6H8V10H10V12H2Z"/></svg><span class="brand-word">Schness</span></a>
       <span id="room-name" class="gh-room"></span>
-      <nav class="site-nav" aria-label="Schness"><a href="./index.html#online" data-online-link>Play online</a><a href="./watch.html">Bot arena</a><a href="./variants.html">Variants</a><a href="./puzzles.html">Puzzles</a><a href="./library.html">Library</a></nav>
+      <nav class="site-nav" aria-label="Schness"><a href="./index.html#online" data-online-link>Play online</a><a href="./watch.html">Bot arena</a><a href="./puzzles.html">Puzzles</a><a href="./library.html">Library</a></nav>
       <div class="header-actions">
         <button class="btn" type="button" data-open-rules data-variant="ghost">Rules</button>
         <button class="btn" type="button" data-theme-toggle aria-label="Switch to dark mode" data-variant="ghost">Dark</button>
@@ -89,47 +89,6 @@
     <section id="match" class="gm">
       <h1 class="visually-hidden">Your match</h1>
       <p id="announcement" class="announcement" role="status" aria-live="polite" aria-atomic="true"></p>
-      <section id="network-card" class="network-card" hidden>
-        <div id="card-waiting" class="card-state" hidden>
-          <p class="eyebrow"><span class="state-dot is-live" aria-hidden="true"></span>Waiting for opponent</p>
-          <h2 id="waiting-headline">Send this link</h2>
-          <p id="waiting-detail" class="card-body">The match starts the moment they open it. You play White.</p>
-          <p class="variant-rules" data-variant-rules hidden><strong data-variant-name></strong><span data-variant-text></span></p>
-          <div class="link-row">
-            <input id="invite-url" type="url" readonly aria-label="Match link" class="input">
-            <button id="copy-invite" type="button" class="card-primary btn" data-variant="primary">Copy</button>
-          </div>
-          <!--
-            Peer-to-peer usually means the other player is in the same room on a
-            phone, and copying a URL from a laptop to a phone is the worst step
-            in this flow.
-          -->
-          <figure id="invite-scan" class="invite-scan">
-            <div id="invite-qr" class="invite-qr" role="img" aria-label="The invitation link as a scannable code"></div>
-            <figcaption>Or scan it</figcaption>
-          </figure>
-          <!--
-            From the first second, in one fixed place. A player who has to wait
-            should never have to fail first to find something to do.
-          -->
-          <button id="waiting-bot" class="card-escape btn" type="button" data-variant="ghost">Play the bot while you wait →</button>
-          <div class="card-foot">
-            <span id="search-pulse" class="pulse" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span id="search-status" role="status">Listening for a second player</span>
-            <button id="cancel-search" class="card-link btn" type="button" data-variant="ghost">Cancel</button>
-          </div>
-        </div>
-        <div id="card-expired" class="card-state" hidden>
-          <p class="eyebrow"><span class="state-dot is-danger" aria-hidden="true"></span>Link expired</p>
-          <h2>This game is no longer open</h2>
-          <p class="card-body">The invitation was already used, or it sat unopened long enough to go stale. Nothing is lost — a new link takes one tap.</p>
-          <div class="card-actions">
-            <button id="new-online" class="card-primary btn" type="button" data-variant="primary">New invite</button>
-            <button id="bot-instead" class="card-secondary btn" type="button" data-variant="secondary">Play the bot</button>
-          </div>
-          <a class="card-escape" href="./">Back to the lobby</a>
-        </div>
-      </section>
       <div id="table" class="gt">
         <section id="turn-card" class="turn" aria-live="polite" aria-label="Turn">
           <div class="turn-words">
@@ -151,6 +110,22 @@
           <div id="training-bar" class="analysis-bar" role="meter" aria-label="Estimated White advantage" aria-valuemin="-100" aria-valuemax="100" hidden><span class="analysis-side analysis-side-black" aria-hidden="true">B</span><div class="analysis-track"><div id="training-fill" class="analysis-fill"></div><span class="analysis-midline" aria-hidden="true"></span></div><span class="analysis-side analysis-side-white" aria-hidden="true">W</span></div>
           <div id="board" class="board" role="grid" aria-label="Schness board" tabindex="0"
                aria-describedby="board-help"></div>
+          <!-- Until there is an opponent, the invitation lies on the board. The match then starts in place. -->
+          <section id="network-card" class="invite" aria-label="Online match" hidden>
+            <div id="card-waiting" class="card-state" hidden>
+              <!-- The other player is often in the same room, on a phone. -->
+              <div id="invite-scan" class="invite-scan"><div id="invite-qr" class="invite-qr" role="img" aria-label="The invitation link as a scannable code"></div></div>
+              <div class="link-row">
+                <input id="invite-url" type="url" readonly aria-label="Match link" class="input">
+                <button id="copy-invite" type="button" class="btn" data-variant="primary">Copy</button>
+              </div>
+              <p class="search"><span id="search-pulse" class="pulse" aria-hidden="true"><i></i><i></i><i></i></span><span id="search-status" role="status">Listening for a second player</span></p>
+            </div>
+            <div id="card-expired" class="card-state" hidden>
+              <button id="new-online" class="btn" type="button" data-variant="primary">New invite</button>
+              <button id="bot-instead" class="btn" type="button" data-variant="secondary">Play the bot</button>
+            </div>
+          </section>
         </div>
         <section class="strip you" aria-label="You">
           <div class="who">
@@ -173,8 +148,17 @@
         <button id="dock-review" class="btn" type="button" data-variant="secondary" hidden>Review</button>
         <button id="dock-more" class="btn" type="button" data-variant="secondary">More</button>
       </div>
+      <aside id="waiting-rail" class="rail" data-flow aria-label="While you wait" hidden>
+        <h2>While you wait</h2>
+        <p class="variant-rules" data-variant-rules data-named hidden><strong data-variant-name></strong><span data-variant-text></span></p>
+        <div class="choices">
+          <button id="waiting-bot" class="btn" type="button" data-variant="ghost"><strong>Play the bot</strong><small>Come back to this page to use your link.</small></button>
+          <button class="btn" type="button" data-open-rules data-variant="ghost"><strong>Learn the rules</strong><small>Five short steps on a board.</small></button>
+          <button id="cancel-search" class="btn" type="button" data-variant="ghost"><strong>Cancel</strong><small>Back to the front page.</small></button>
+        </div>
+      </aside>
       <aside id="match-rail" class="rail" aria-label="Moves and options">
-        <button id="sheet-close" class="btn sheet-close" type="button" data-variant="ghost">Close</button>
+        <button id="sheet-close" class="btn dialog-close sheet-close" type="button" aria-label="Close" data-variant="ghost">✕</button>
         <section class="log">
           <div class="row between">
             <h2 id="moves-title">Moves</h2>
@@ -253,11 +237,9 @@
     </section>
   </main>
 
-  <dialog id="sound-dialog" class="rules-dialog" aria-labelledby="sound-title">
+  <dialog id="sound-dialog" class="panel" aria-labelledby="sound-title">
     <div class="dialog-head">
-      <div>
-        <h2 id="sound-title">Sound</h2>
-      </div>
+      <h2 id="sound-title" tabindex="-1" autofocus>Sound</h2>
       <form method="dialog"><button class="dialog-close btn" type="submit" aria-label="Close sound settings" data-variant="ghost">✕</button></form>
     </div>
     <div class="dialog-body">
@@ -271,12 +253,9 @@
       </div>
     </div>
   </dialog>
-  <dialog id="shortcuts-dialog" class="rules-dialog" aria-labelledby="shortcuts-title">
+  <dialog id="shortcuts-dialog" class="panel" aria-labelledby="shortcuts-title">
     <div class="dialog-head">
-      <div>
-        <p class="eyebrow">Keyboard</p>
-        <h2 id="shortcuts-title">Playing without a mouse</h2>
-      </div>
+      <h2 id="shortcuts-title" tabindex="-1" autofocus>Playing without a mouse</h2>
       <form method="dialog"><button class="dialog-close btn" type="submit" aria-label="Close shortcuts" data-variant="ghost">✕</button></form>
     </div>
     <div class="dialog-body">

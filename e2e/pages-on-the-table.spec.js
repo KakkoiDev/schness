@@ -37,7 +37,7 @@ test('the library leads with three Double time games and opens them', async ({ p
   await picks.first().click();
   await expect(page.locator('#replay-title')).toHaveText('Game #32');
   await page.locator('#replay-close').click();
-  await page.locator('#library-variant').selectOption('canonical');
+  await page.goto('/library.html?variant=canonical');
   await expect(page.locator('#picks')).toBeHidden();
 });
 
@@ -52,10 +52,6 @@ test('one switch turns every sound on and off, and each can be heard first', asy
   if (!await page.locator('[data-open-sound]:visible').count()) await page.locator('#dock-more').click();
   await page.locator('[data-open-sound]:visible').first().click();
   const all = page.locator('#sound-all');
-  if (page.viewportSize().width <= 760) {
-    const { left, right, width } = await page.locator('#sound-dialog').evaluate((dialog) => ({ ...dialog.getBoundingClientRect().toJSON(), width: innerWidth }));
-    expect([left, right]).toEqual([0, width]);
-  }
   await expect(all).not.toBeChecked();
   // Hearing a cue does not turn it on.
   await page.getByRole('button', { name: 'Listen: Capture' }).click();

@@ -1,7 +1,7 @@
 # Schness
 
-Schness is a compact chess variant played on a 4×4 board. The site starts you in **Double time**: two
-actions every turn, and you keep what you capture. The original game below is called Classic. Each player owns a king, rook, bishop,
+Schness is a compact chess variant played on a 4×4 board. The site plays one game, called **Double time** in this
+repository: two actions every turn, and you keep what you capture. The original game below is called Classic. Each player owns a king, rook, bishop,
 and knight. The board starts empty; players place their kings on their home ranks, then alternate
 between moving a deployed piece and dropping a banked piece onto an empty square.
 
@@ -23,7 +23,8 @@ defer the entry to a later cleanup. A public development-log page is planned; th
 
 ## AI games and research
 
-Pick a ruleset on the **[Variants](https://schness.com/variants.html)** page, or open the
+Other rulesets are for testing: the **[variant lab](https://schness.com/variants.html)** lists them, and no page links
+to it. Classic's games and puzzles open with `?variant=canonical`. Open the
 **[Bot arena](https://schness.com/watch.html)** for every local AI mode. Every ruleset can be played against the bot or
 with a friend online. Each White and Black
 seat can be You, level 1 to 10, or Deep. Level N looks N actions ahead. That makes the same board support human–AI, AI–AI, and

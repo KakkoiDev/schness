@@ -40,13 +40,13 @@
   <link rel="modulepreload" href="./src/turn-line.js">
   <link rel="modulepreload" href="./src/watch.js">
   <link rel="modulepreload" href="./src/variant-picker.js">
+  <link rel="modulepreload" href="./src/variant-catalog.js">
   <link rel="modulepreload" href="./src/tutorial.js">
   <link rel="modulepreload" href="./src/board-masks.js">
   <link rel="modulepreload" href="./src/bot.js">
   <link rel="modulepreload" href="./src/notation.js">
   <link rel="modulepreload" href="./src/clock.js">
   <link rel="modulepreload" href="./src/drag.js">
-  <link rel="modulepreload" href="./src/variant-catalog.js">
   <link rel="modulepreload" href="./src/variant-results.js">
   <link rel="modulepreload" href="./src/exchange.js">
   <link rel="modulepreload" href="./src/search.js">
@@ -58,7 +58,7 @@
   <main>
     <header class="gh">
       <a class="brand" href="./" aria-label="Schness home"><svg class="brand-glyph" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="var(--ink)" d="M14 0H6A4 4 0 0 0 2 4V6A4 4 0 0 0 6 10H8V6H6V4H14Z"/><path fill="var(--accent)" d="M2 16H10A4 4 0 0 0 14 12V10A4 4 0 0 0 10 6H8V10H10V12H2Z"/></svg><span class="brand-word">Schness</span></a>
-      <nav class="site-nav" aria-label="Schness"><a href="./index.html#online" data-online-link>Play online</a><a href="./watch.html" aria-current="page">Bot arena</a><a href="./variants.html">Variants</a><a href="./puzzles.html">Puzzles</a><a href="./library.html">Library</a></nav>
+      <nav class="site-nav" aria-label="Schness"><a href="./index.html#online" data-online-link>Play online</a><a href="./watch.html" aria-current="page">Bot arena</a><a href="./puzzles.html">Puzzles</a><a href="./library.html">Library</a></nav>
       <div class="header-actions">
         <button class="text-button rules-button btn" type="button" data-open-rules data-variant="ghost">Rules</button>
         <button class="text-button theme-button btn" type="button" data-theme-toggle aria-label="Switch to dark mode" data-variant="ghost">Dark</button>
@@ -119,7 +119,7 @@
               <option value="watch">Watch two bots</option>
             </select>
           </label>
-          <label class="field">Game
+          <label class="field" data-lab hidden>Game
             <select id="game-variant" class="select" aria-describedby="variant-description"><option value="double-time">Double time</option></select>
           </label>
           <label id="white-strength" class="field" hidden>White bot
@@ -182,9 +182,9 @@
           <p id="watch-training-warning" role="status" aria-live="polite" hidden></p>
         </details>
         <div class="about" data-when="play">
-          <p id="variant-description" class="quiet"></p>
-          <div id="variant-results"></div>
-          <a id="all-variants" class="textlink" href="./variants.html">See every variant</a>
+          <p id="variant-description" class="quiet" data-lab hidden></p>
+          <div id="variant-results" data-lab hidden></div>
+          <a id="all-variants" class="textlink" data-lab hidden href="./variants.html">See every variant</a>
         </div>
         <section class="edit-rail" data-when="edit" hidden>
           <h2>Edit the board</h2>

@@ -32,7 +32,7 @@ Four documents, deliberately separate:
 - **`game.html` + `src/main.js`** — one match. Everything about playing lives here.
 - **`watch.html` + `src/watch-ui.js`** — an AI-vs-AI spectator. It keeps at most ten worker-computed
   moves ahead of the displayed position; advancing consumes one and triggers one replacement.
-- **`variants.html` + `src/variants-ui.js`** — every ruleset with its rules and
+- **`variants.html` + `src/variants-ui.js`** — the lab, linked from nowhere: every ruleset with its rules and
   measured results, each with a link into the arena and a link to an online invitation.
 
 `src/` splits into three layers, and the split is the main thing to preserve:
@@ -485,7 +485,7 @@ The header used to carry brand · theme · Install · Rules — not one destinat
 was added in the design pass carried three: Bot arena, Library, Puzzles. Starting a game against a
 person was reachable from the lobby and nowhere else, which made a primary thing a side door.
 
-Ship: **Play online · Bot arena · Variants · Puzzles · Library**, as links, on all six pages, with
+Ship: **Play online · Bot arena · Puzzles · Library**, as links, on all six pages, with
 `aria-current="page"` on the one you are on.
 
 - **There is no bare "Play".** It shipped for one release and earned nothing: from the lobby it
@@ -496,12 +496,14 @@ Ship: **Play online · Bot arena · Variants · Puzzles · Library**, as links, 
   the link navigates to `./index.html#online` and `lobby.js` opens the dialog from the hash; on the
   lobby it opens in place, with no navigation. Closing it takes the hash back off, so a refresh
   does not reopen a dialog nobody asked for.
-- **Variants is a destination because a menu in the arena was not findable.** Double time shipped as
-  one of forty options in that menu, and its own author could not find it (2026-12-24).
-- Measured at 390, 360 and 320px in both languages: the document never scrolls sideways. All five
-  destinations fit on one row at 390px; at 360px the last is cut by up to 14px and at 320px by up to
-  54px, and the nav itself scrolls, which is what `overflow-x: auto` on it is for. A sixth
-  destination does not fit. Japanese uses the short 変則 and パズル here for that reason.
+- **Variants is not a destination.** Players see one game, Double time, and no page names it. `variants.html` is the
+  lab: nothing links to it, and it asks search engines not to list it. Variant menus, names and results carry
+  `data-lab hidden`; `openLab()` shows them only when the link names another variant (`labVariant()` in
+  `variant-catalog.js`), so every old match link and `?variant=` link still works. Do not add an ungated one:
+  `test/variant-catalog.test.js` and `e2e/find-your-way.spec.js` look for them.
+- Measured at 390, 360 and 320px in both languages: the document never scrolls sideways. Five
+  destinations fitted on one row at 390px and a sixth did not; the nav itself scrolls, which is what
+  `overflow-x: auto` on it is for. Japanese uses the short パズル here for that reason.
 - **The game page is the exception on a phone.** Its nav is clipped to 1px — present for a screen
   reader and the keyboard, invisible on screen — because during a match the board keeps the screen.
   So Online is reachable from all six pages, but on one of them, on a phone, not by tapping. The
@@ -523,8 +525,33 @@ still a plain link to the arena.
 
 Home uses the game table (`table.css`), like the match and the puzzles: turn line, strip, board, strip,
 whole in the window at every width. Beside it, or below it on a phone, stand three pictures of the rules,
-**Play a friend**, **Choose a variant**, and quiet links to the rules, puzzles, recorded games and arena.
+**Play a friend**, and quiet links to the rules, puzzles, recorded games and arena.
 There is no "play the bot" button, because the board is that game.
+
+### What crosses on the wire
+
+Two players act at once, so both screens must settle every crossing alone and alike:
+
+- **The time is in the link** (`&clock=5%2B0`). It used to be White's last choice, and the guest is White half the time.
+- **Two undo requests:** White's stands and Black's is dropped. Allowing both undid twice and stopped the match.
+- **A move sent before a draw or resignation arrived** is still played on the other board. If it is mate, it is mate on both.
+- **A draw accepted before a resignation arrived** is a draw on both.
+- **Rematch** works out the next match id from this one (`rematchId`), so two presses meet in one room.
+
+`e2e/online-match.spec.js` holds these. Random pairs of players found them; run such pairs after changing the protocol.
+
+### Waiting for a friend happens on the table
+
+An invitation used to be a card on an empty page. It now lies on the board (`.invite` in `table.css`), between both
+strips: the code, the link and what the search is doing. The turn line says what to do, and the rail offers the bot and
+the rules. When the friend comes, the board under it starts, and nothing moves. An expired link uses the same place.
+`e2e/happy-paths.spec.js` holds the code, link and longest status inside the board at seven sizes.
+
+### Small dialogs are one component
+
+Play a friend, Sound and the keyboard list are `<dialog class="panel">` with a `.dialog-head`: name, cross, 28rem wide,
+centred at every width. The name has `autofocus`, so no button is lit on opening. The replay has the same header; the
+rules lesson keeps its own shape on the same surface. Style them in "Dialogs" in `table.css`, never by id.
 
 ### A picture of a game is played, not drawn
 
@@ -971,7 +998,8 @@ Honest list of what is not done and what cannot be checked from a sandbox:
   as are the room-full and expired cards.
 - **A lost connection can still split a result.** If it drops exactly on the mating move, the mated player
   never sees the mate and can claim the win a minute later. Each reload also restarts that minute.
-- **A resignation and a draw acceptance that cross on the wire end differently on each screen.**
+- **Two resignations that cross on the wire each show a loss.** Everything else that crosses is settled; see "What
+  crosses on the wire".
 - **Chat and voice are untested** for the same reason.
 - **No real device has run this.** Every layout judgement is Chromium at a phone viewport.
 - **Install behaviour is structural only** — whether iOS launches standalone and whether Android
@@ -1482,3 +1510,7 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: Double time keeps quiet drops. Letting a drop give check is even from random openings (White 50 to 53% over 4,600 games) but gives Black about two games in three once kings are placed well (`scripts/measure-king-starts.js`), halves the game to about 20 actions, ends six games in ten with a dropped piece, and swings between 30% and 51% for White when bots choose their openings. `scripts/measure-drop-checks.js` repeats it.
 - 2026-12-24: Home's board and pieces show with the HTML itself. Putting them in the page (v156) still left them waiting for 300 KB of style sheets. Rejected: inlining every sheet, which would triple the page, and `unsafe-inline`. CACHE v157.
 - 2026-12-24: The turn line's words never overflow in a wide font: a detail with no room wraps out of sight. CI's font found this; the sandbox's did not. The test now measures each size in a wide font too. CACHE v158.
+- 2026-12-24: Variants are hidden from players and kept for testing, at the owner's request. This replaces the Variants destination and home card of the same day. Rejected: deleting them, which would break shared links and the experiments, and a hidden switch, which is one more state to test. CACHE v159.
+- 2026-12-24: The invitation lies on the board, and the small dialogs share one frame. Setup no longer repeats the rules in a paragraph: it asks one thing, the time. Rejected: a bottom sheet on phones, tried before and removed (see the invite dialog entry). CACHE v160.
+- 2026-12-24: Bug audit. Online crossings, the clock in the link, Rematch, offline reload, a silent library failure, a refresh that lost an arena position, and square names for screen readers in both languages. Rejected for Rematch: asking and accepting, as draws do; two presses already say yes. CACHE v161.
+- 2026-12-24: `scripts/measure-balance.js` compares rules and ways of placing kings over all 16 starts. No rule changed; see DEVLOG.

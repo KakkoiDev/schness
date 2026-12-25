@@ -58,7 +58,7 @@ test('an online match flies it on both screens', async ({ browser, baseURL }) =>
   for (const page of pages) await watchFlights(page);
   const url = new URL(`/game.html?game=${crypto.randomUUID()}&mode=online&variant=double-time`, baseURL).href;
   for (const page of pages) await page.goto(url);
-  for (const page of pages) await expect(page.locator('#board')).toBeVisible({ timeout: 20_000 });
+  for (const page of pages) await expect(page.locator('#opponent-status')).toHaveText('Connected', { timeout: 20_000 });
   const [white, black] = await pages[0].locator('#human-status').textContent() === 'White' ? pages : [pages[1], pages[0]];
   const press = async (page, ...targets) => {
     await expect(page.locator('#board .square').first()).toBeEnabled({ timeout: 10_000 });
