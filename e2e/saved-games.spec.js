@@ -14,7 +14,7 @@ async function openGame(page, board, reserve) {
 for (const [name, path, board, reserve] of [
   ['the home board', '/', '#lobby-board', '#lobby-white-reserve'],
   ['the arena', '/watch.html', '#watch-board', '#white-reserve'],
-  ['a bot match', '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot&variant=double-time', '#board', '#human-bank'],
+  ['a bot match', '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot&variant=mix-dkcx', '#board', '#human-bank'],
 ]) {
   test(`a game on ${name} is in the library without pressing anything`, async ({ page }) => {
     await page.goto(path);
@@ -35,7 +35,7 @@ test('an unfinished game goes on in the arena as the same game', async ({ page }
   const pieces = await page.locator('#replay-board .piece').count();
   await page.locator('#replay-play-here').click();
   await expect(page).toHaveURL(/watch\.html/);
-  expect(await page.locator('#watch-board .piece').count()).toBeGreaterThanOrEqual(pieces);
+  await expect.poll(() => page.locator('#watch-board .piece').count()).toBeGreaterThanOrEqual(pieces);
   await expect(page.locator('#white-reserve button:enabled').first()).toBeVisible({ timeout: 20_000 });
   await page.locator('#white-reserve button:enabled').first().click();
   await page.locator('#watch-board .square.target').first().click();

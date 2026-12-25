@@ -38,7 +38,7 @@ test('the board and pieces arrive with the page, exactly as the style sheets and
 
 const ROOMS = [
   ['home', '/', '#lobby-board', '#lobby-level', '#lobby-title'],
-  ['a match', '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot&variant=double-time', '#board', '#opponent-status', '#turn-title'],
+  ['a match', '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot&variant=mix-dkcx', '#board', '#opponent-status', '#turn-title'],
   ['the arena', '/watch.html', '#watch-board', '#black-sub', '#watch-status'],
 ];
 for (const [name, path, board, level, title] of ROOMS) {

@@ -1,19 +1,17 @@
-//! Proves forced mates in Double time, for the puzzles.
-//!   mates <deepest> <threads> < positions
+//! Proves forced mates where a turn is two actions, for the puzzles.
+//!   mates <deepest> <threads> <capture> <flags> <tempo> <limits> <capacity> < positions   (the codes are in the README)
 //! A position is 23 numbers: the squares as in `wasm.rs`, the reserves R B N of White then Black, and who
 //! is to move with both actions left. For each one, in order, it prints `0` for no mate within `deepest`
 //! actions, or the depth and one line of play for every first action that mates in time: `m4-7` moves,
 //! `d1-7` drops a rook, bishop (2) or knight (3). Repetition cannot occur: along these lines the mate comes
-//! closer with every action of the attacker, so no position returns.
+//! closer with every action of the attacker, so no position returns. A mate also prints `0` if the attacker could
+//! win as fast without mating: the puzzle would refuse a move that wins.
 use schness_deep::position::*;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
 use std::io::Read;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
-
-/// Double time: codes 1, 8 and 2, as in the README.
-fn rules() -> Rules { Rules::from_codes(1, 8, 2, 0, 6) }
 
 /// Position keys are already well mixed.
 #[derive(Default)]
@@ -27,6 +25,8 @@ impl Hasher for Same {
 struct Proof {
     rules: Rules,
     attacker: usize,
+    /// Whether any win counts, or only mate.
+    any: bool,
     /// For each position: the fewest actions proved enough, and the most proved too few.
     known: HashMap<u64, (i8, i8), BuildHasherDefault<Same>>,
 }
@@ -34,6 +34,7 @@ struct Proof {
 impl Proof {
     /// Whether the attacker mates within `actions` more of their own actions, whatever the defence does.
     fn forces(&mut self, p: &Position, actions: i8) -> bool {
+        if let Some((winner, _)) = p.arrived(&self.rules) { return self.any && winner == self.attacker; }
         if actions == 0 { return p.turn != self.attacker && p.in_check(p.turn) && p.legal(&self.rules).n == 0; }
         let place = Position::key(p);
         let (enough, short) = *self.known.get(&place).unwrap_or(&(i8::MAX, -1));
@@ -48,16 +49,24 @@ impl Proof {
         answer
     }
 
+    /// Every action that wins in `actions`.
+    fn winning(&mut self, p: &Position, actions: i8) -> Vec<Move> {
+        let rules = self.rules;
+        p.legal(&rules).all().iter().copied().filter(|&m| self.forces(&p.play(m, &rules), actions - 1)).collect()
+    }
+
     /// The attacker plays an action that still mates in time, the defence one that cannot be mated sooner.
-    fn line(&mut self, root: &Position, first: Move, mate: i8) -> String {
+    fn line(&mut self, root: &Position, first: Move, mate: i8, any: &mut Proof) -> Option<String> {
         let rules = self.rules;
         let (mut p, mut left, mut text) = (root.play(first, &rules), mate - 1, name(first));
         loop {
             let moves = p.legal(&rules);
-            if moves.n == 0 { return text; }
+            if moves.n == 0 { return Some(text); }
             let chosen = if p.turn == self.attacker {
+                let mating = self.winning(&p, left);
+                if any.winning(&p, left).len() > mating.len() { return None; }
                 left -= 1;
-                moves.all().iter().copied().find(|&m| self.forces(&p.play(m, &rules), left)).expect("the proof has a next action")
+                mating[0]
             } else {
                 moves.all().iter().copied().find(|&m| !self.forces(&p.play(m, &rules), left - 1)).unwrap_or(moves.list[0])
             };
@@ -71,12 +80,15 @@ fn name(m: Move) -> String {
     if m.from() == 16 { format!("d{}-{}", m.piece(), m.to()) } else { format!("m{}-{}", m.from(), m.to()) }
 }
 
-fn solve(p: &Position, deepest: i8) -> String {
-    let mut proof = Proof { rules: rules(), attacker: p.turn, known: HashMap::default() };
-    let rules = proof.rules;
+fn solve(p: &Position, deepest: i8, rules: Rules) -> String {
+    let proof = |any| Proof { rules, attacker: p.turn, any, known: HashMap::default() };
+    let (mut proof, mut any) = (proof(false), proof(true));
     for mate in 1..=deepest {
-        let first: Vec<Move> = p.legal(&rules).all().iter().copied().filter(|&m| proof.forces(&p.play(m, &rules), mate - 1)).collect();
-        if !first.is_empty() { return first.iter().fold(mate.to_string(), |text, &m| text + " " + &proof.line(p, m, mate)); }
+        let first = proof.winning(p, mate);
+        if any.winning(p, mate).len() > first.len() { break; }
+        if first.is_empty() { continue; }
+        let lines: Option<Vec<String>> = first.iter().map(|&m| proof.line(p, m, mate, &mut any)).collect();
+        return lines.map_or("0".into(), |lines| format!("{mate} {}", lines.join(" ")));
     }
     "0".into()
 }
@@ -97,13 +109,15 @@ fn main() {
     let mut input = String::new();
     std::io::stdin().read_to_string(&mut input).unwrap();
     init();
+    let codes: Vec<u32> = args[2..].iter().map(|&x| x as u32).collect();
+    let rules = Rules::from_codes(codes[0], codes[1], codes[2], codes[3], codes[4]);
     let positions: Vec<Position> = input.lines().map(read).collect();
     let (next, answers) = (AtomicUsize::new(0), Mutex::new(vec![String::new(); positions.len()]));
     std::thread::scope(|scope| for _ in 0..args[1] {
         scope.spawn(|| loop {
             let index = next.fetch_add(1, Ordering::Relaxed);
             let Some(p) = positions.get(index) else { break };
-            let answer = solve(p, args[0] as i8);
+            let answer = solve(p, args[0] as i8, rules);
             answers.lock().unwrap()[index] = answer;
         });
     });

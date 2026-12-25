@@ -62,13 +62,18 @@ export function isLegalAction(position, action) {
 // they refuse exactly what Classic refuses, so the Classic comparison and copy are correct for them.
 const QUIET_DROP_EXPERIMENTS = new Set(['permanent-loss', 'capture-bank', 'setup', 'turncoat', 'four-in-line', 'shove', 'double-time', 'mix']);
 
-/** Quiet-drop rules only: compare legal drops with checking enabled, preserving king safety. */
+/** The chosen piece has acted this turn, and another one can still act. */
+export function isResting(position, selection) {
+  return selection?.type === 'board' && position.research?.acted === selection.square && !actionsForSelection(position, selection).length;
+}
+
+/** Squares a drop is refused for the check it would give, or for the mate where only that is not allowed. King safety still counts. */
 export function refusedDrops(position, selection) {
-  const experiment = position.rules?.experiment;
-  if (position.phase !== 'play' || selection?.type !== 'bank' || position.rules?.allowCheckingDrops
+  const { experiment, allowCheckingDrops, dropLimit } = position.rules ?? {};
+  if (position.phase !== 'play' || selection?.type !== 'bank' || (allowCheckingDrops && dropLimit !== 'no-drop-mate')
       || (experiment && !QUIET_DROP_EXPERIMENTS.has(experiment))) return new Set();
   const allowed = destinations(position, selection);
-  const relaxed = { ...position, rules: { ...position.rules, allowCheckingDrops: true } };
+  const relaxed = { ...position, rules: { ...position.rules, allowCheckingDrops: true, dropLimit: undefined } };
   return new Set(actionsForSelection(relaxed, selection)
     .filter(action => !allowed.has(action.to)).map(action => action.to));
 }

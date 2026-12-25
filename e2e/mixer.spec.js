@@ -5,8 +5,9 @@ const rule = (page, name) => page.locator(`#mix input[name="${name}"]`);
 test('rules switch on and off, and the game they make can be played', async ({ page }) => {
   await page.goto('/variants.html');
   await expect(rule(page, 'two')).toBeChecked();
-  await expect(page.locator('#mix-name')).toHaveText('Double time');
-  await page.getByText('King crossing', { exact: true }).click();
+  await expect(page.locator('#mix-name')).toHaveText('Standard');
+  await expect(rule(page, 'crossing')).toBeChecked();
+  await rule(page, 'different').uncheck();
   await rule(page, 'mates').check();
   await expect(rule(page, 'checks')).toBeChecked();
   await expect(page.locator('#mix-name')).toHaveText('Two actions · Keep captures · Drops may mate · King crossing');

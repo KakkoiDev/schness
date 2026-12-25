@@ -537,6 +537,17 @@
     "threefold-repetition": 68
    },
    "median": 31
+  },
+  "mix-dkcx": {
+   "white": 222,
+   "black": 177,
+   "draw": 1,
+   "reasons": {
+    "checkmate": 272,
+    "crossing": 127,
+    "stalemate": 1
+   },
+   "median": 25
   }
  }
 }

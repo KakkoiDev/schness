@@ -1,6 +1,9 @@
 /** Four quarter turns, mirrored or not, in either colour: the same puzzle, seen sixteen ways. */
 export const VIEWS = Object.freeze([false, true].flatMap((swap) => [false, true].flatMap((mirror) => [0, 1, 2, 3].map((turns) => Object.freeze({ turns, mirror, swap })))));
 
+/** Where a king wins by crossing, forward has to stay forward: left and right may change, and the colours only with top and bottom. */
+export const viewsFor = (rules) => (rules.crossing ? VIEWS.filter(({ turns, swap }) => turns === (swap ? 2 : 0)) : VIEWS);
+
 export function viewPuzzle(puzzle, { turns, mirror, swap }) {
   const seen = (square) => {
     let row = square >> 2, column = square & 3;

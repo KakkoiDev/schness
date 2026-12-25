@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { TAGLINES, VARIANT_FAMILIES, labVariant, variantHref } from '../src/variant-catalog.js';
-import { HOUSE_VARIANTS, VARIANT_IDS, VARIANT_LABELS, description, variantRules } from '../src/variants.js';
+import { DEFAULT_VARIANT, HOUSE_VARIANTS, VARIANT_IDS, VARIANT_LABELS, description, variantRules } from '../src/variants.js';
 import { translateText } from '../src/i18n.js';
 
 const PAGES = ['index.html', 'game.html', 'watch.html', 'variants.html', 'library.html', 'puzzles.html'];
@@ -10,8 +10,8 @@ const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('every variant is in exactly one family, and the games come first', () => {
   assert.deepEqual(VARIANT_FAMILIES.flatMap(({ ids }) => ids).sort(), [...VARIANT_IDS].sort());
-  assert.deepEqual([...VARIANT_FAMILIES[0].ids].sort(), [...Object.keys(HOUSE_VARIANTS), 'canonical'].sort());
-  assert.equal(VARIANT_FAMILIES[0].ids[0], 'double-time');
+  assert.deepEqual([...VARIANT_FAMILIES[0].ids].sort(), [DEFAULT_VARIANT, ...Object.keys(HOUSE_VARIANTS), 'canonical'].sort());
+  assert.equal(VARIANT_FAMILIES[0].ids[0], DEFAULT_VARIANT);
   assert.deepEqual(Object.keys(TAGLINES).sort(), [...VARIANT_FAMILIES[0].ids].sort());
   assert.equal(variantHref('double-time'), './watch.html?variant=double-time');
 });
@@ -34,8 +34,8 @@ test('a rule description is written for a player', () => {
 });
 
 test('only a link that names another variant opens the lab', () => {
-  for (const search of ['', '?variant=double-time', '?variant=nonsense', '?variant=double-time&seed=4', '?position=library']) assert.equal(labVariant(search), null, search);
-  for (const id of ['canonical', 'turncoat', 'random']) assert.equal(labVariant(`?variant=${id}`), id);
+  for (const search of ['', '?variant=mix-dkcx', '?variant=nonsense', '?variant=mix-dkcx&seed=4', '?position=library']) assert.equal(labVariant(search), null, search);
+  for (const id of ['canonical', 'double-time', 'turncoat', 'random']) assert.equal(labVariant(`?variant=${id}`), id);
 });
 
 test('no page but the lab links to the lab, or shows a variant menu before a script opens it', async () => {

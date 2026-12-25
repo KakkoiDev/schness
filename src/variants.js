@@ -213,6 +213,7 @@ export function description(rules) {
 }
 
 export const VARIANT_LABELS = Object.freeze({
+  'mix-dkcx': 'Standard',
   canonical: 'Classic',
   'double-time': 'Double time', turncoat: 'Turncoat', 'four-in-line': 'Four in line', 'over-the-edge': 'Over the edge',
   'double-fair': 'Double time · no drop mate, pick a side', 'double-no-mate': 'Double time · no drop mate',
@@ -248,7 +249,7 @@ export function resolveVariant(choice, random = Math.random) {
   return choice;
 }
 /** What a player gets without choosing. A match link with no variant is still Classic; see `gameRoute`. */
-export const DEFAULT_VARIANT = 'double-time';
+export const DEFAULT_VARIANT = 'mix-dkcx';
 
 export function variantSettings(search) {
   const params = new URLSearchParams(search);

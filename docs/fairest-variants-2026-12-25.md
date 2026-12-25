@@ -1,5 +1,7 @@
 # The two fairest variants, and how we found them
 
+**Update, the same day:** the owner chose Two different pieces as the game everyone plays. The site calls it Standard.
+
 25 December 2026. All games are bot against bot. Nobody has yet tested whether people enjoy them.
 
 | | **Shove and cross** | **Two different pieces** |

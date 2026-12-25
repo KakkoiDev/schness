@@ -4,10 +4,10 @@ import { readFile } from 'node:fs/promises';
 import { actionKey, applyAction, getResult, legalActions, opponent } from '../src/rules.js';
 import { decodeAction, encodeAction } from '../src/library.js';
 import { decodePuzzlePosition } from '../src/puzzle.js';
-import { VIEWS, slidePosition, viewKey, viewPuzzle } from '../src/puzzle-view.js';
+import { VIEWS, slidePosition, viewKey, viewPuzzle, viewsFor } from '../src/puzzle-view.js';
 import { variantRules } from '../src/variants.js';
 
-const SETS = [['double-time-puzzles', 'double-time'], ['puzzles', 'canonical']];
+const SETS = [['standard-puzzles', 'mix-dkcx'], ['double-time-puzzles', 'double-time'], ['puzzles', 'canonical']];
 const load = async (name) => JSON.parse(await readFile(new URL(`../data/${name}.json`, import.meta.url), 'utf8')).puzzles;
 const sample = (puzzles) => puzzles.filter((_, index) => index % 40 === 0);
 
@@ -23,7 +23,7 @@ for (const [name, variant] of SETS) {
     const rules = variantRules(variant);
     for (const puzzle of sample(await load(name))) {
       const legal = legalActions(decodePuzzlePosition(puzzle.position, rules)).map(encodeAction);
-      for (const view of VIEWS) {
+      for (const view of viewsFor(rules)) {
         const seen = viewPuzzle({ ...puzzle, solutions: [legal] }, view);
         const position = decodePuzzlePosition(seen.position, rules);
         assert.deepEqual(legalActions(position).map(actionKey).sort(), seen.solutions[0].map(decodeAction).map(actionKey).sort());
@@ -34,7 +34,7 @@ for (const [name, variant] of SETS) {
   test(`every solution of a ${variant} puzzle still mates in every view`, async () => {
     const rules = variantRules(variant);
     for (const puzzle of sample(await load(name))) {
-      for (const view of VIEWS) {
+      for (const view of viewsFor(rules)) {
         const { position, solutions } = viewPuzzle(puzzle, view), start = decodePuzzlePosition(position, rules);
         for (const line of solutions) {
           const result = getResult(line.map(decodeAction).reduce(applyAction, start));
@@ -47,6 +47,14 @@ for (const [name, variant] of SETS) {
     }
   });
 }
+
+test('a game won by crossing is seen from four sides, each with forward still forward', () => {
+  assert.equal(viewsFor(variantRules('double-time')).length, 16);
+  const views = viewsFor(variantRules('mix-dkcx'));
+  assert.equal(views.length, 4);
+  const position = { b: [...Array(12).fill(0), 1, 0, 0, 0], t: 'w' };
+  for (const view of views) assert.equal(viewPuzzle({ position, solutions: [] }, view).position.b.findIndex(Boolean) >> 2, view.swap ? 0 : 3);
+});
 
 test('a slide moves every piece by the same step, or is refused at the edge', () => {
   const position = { b: [0, 5, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0], t: 'w', r: [3] };

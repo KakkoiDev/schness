@@ -7,7 +7,7 @@ import { createBoard, renderBoard, renderReserve } from './board-ui.js';
 import { initTheme } from './theme.js';
 import { initI18n } from './i18n.js';
 import { DEFAULT_VARIANT, variantName, variantRules } from './variants.js';
-import { labVariant, openLab } from './variant-catalog.js';
+import { collectionFile, labVariant, openLab } from './variant-catalog.js';
 import { moveCell, moveRows, scrollToCurrent, setText } from './table-ui.js';
 import { attachAnalysis } from './analysis-ui.js';
 import { picture } from './pictures.js';
@@ -17,12 +17,18 @@ initI18n();
 
 const $ = (selector) => document.querySelector(selector);
 const PAGE_SIZE = 60;
-const COLLECTIONS = { 'double-time': './data/double-time-games.json', canonical: './data/games.json' };
-const PICKS = [
-  [1402, 'The shortest', 'Checkmate after 9 actions.'],
-  [232, 'The best comeback', 'Down four pieces, then mate.'],
-  [620, 'The longest', '167 actions.'],
-];
+const PICKS = {
+  'mix-dkcx': [
+    [81, 'The shortest', 'Checkmate after 6 actions.'],
+    [2494, 'The best comeback', 'Only the king was left. It crossed the board.'],
+    [1074, 'The longest', '93 actions.'],
+  ],
+  'double-time': [
+    [1402, 'The shortest', 'Checkmate after 9 actions.'],
+    [232, 'The best comeback', 'Down four pieces, then mate.'],
+    [620, 'The longest', '167 actions.'],
+  ],
+};
 let library;
 let filtered = [];
 let shown = PAGE_SIZE;
@@ -43,7 +49,7 @@ const replayAnalysis = attachAnalysis({
 
 const asked = labVariant(location.search);
 if (asked) { openLab(); $('#more-filters').open = true; }
-$('#library-variant').value = COLLECTIONS[asked] ? asked : DEFAULT_VARIANT;
+$('#library-variant').value = collectionFile(asked, 'games') ? asked : DEFAULT_VARIANT;
 buildBoard();
 bindControls();
 renderYours();
@@ -58,7 +64,7 @@ async function openLibrary() {
 
 async function loadLibrary() {
   const variant = $('#library-variant').value;
-  const response = await fetch(COLLECTIONS[variant]);
+  const response = await fetch(collectionFile(variant, 'games'));
   if (!response.ok) throw new Error(`Could not load games (${response.status})`);
   const loaded = await response.json();
   if (variant !== $('#library-variant').value) return;
@@ -76,10 +82,10 @@ async function loadLibrary() {
   $('#stat-records').textContent = library.records.toLocaleString();
   $('#stat-decisions').textContent = `${Math.round(decisive / library.uniqueGames * 100)}%`;
   $('#stat-length').textContent = average.toFixed(1);
-  $('#library-summary').textContent = variant === 'double-time' ? 'Bots of levels 3 to 6 play each other. The first four actions of each game are random.'
+  $('#library-summary').textContent = variant !== 'canonical' ? 'Bots of levels 3 to 6 play each other. The first four actions of each game are random.'
     : `${library.duplicatesRemoved.toLocaleString()} repeated records collapsed by exact move sequence.`;
-  $('#picks').hidden = $('#picks-title').hidden = variant !== 'double-time';
-  if (variant === 'double-time') $('#picks').replaceChildren(...PICKS.map(pick));
+  $('#picks').hidden = $('#picks-title').hidden = !PICKS[variant];
+  if (PICKS[variant]) $('#picks').replaceChildren(...PICKS[variant].map(pick));
   applyFilters();
 }
 
@@ -202,7 +208,7 @@ function gameCard(game) {
     tone: resultTone(game.result), result: resultLabel(game.result), tag: `#${game.id}`,
     // Wrapped, not clipped: "Sharp v2 vs Learni…" is not a matchup.
     names: pairs.length <= 2 ? pairs.join(' · ') : `${pairs[0]} · +${pairs.length - 1} more`,
-    detail: [`${library.variant === 'double-time' ? `${game.plies} actions` : `${game.plies} plies · ${Math.ceil(game.plies / 2)} moves`}${game.sources.length > 1 ? ` · seen ${game.sources.length}×` : ''}`],
+    detail: [`${library.variant !== 'canonical' ? `${game.plies} actions` : `${game.plies} plies · ${Math.ceil(game.plies / 2)} moves`}${game.sources.length > 1 ? ` · seen ${game.sources.length}×` : ''}`],
     position: finalPosition(game), open: () => openReplay(game),
   });
 }
@@ -275,7 +281,7 @@ function openReplay(game) {
   const names = (index) => [...new Set(pairs.map((pair) => pair[index]))].join(' / ');
   const played = game.actions.map(decodeAction).reduce((so, action) => playOn(so, action, 0), startGame(variantRules(library.variant)));
   show({
-    title: `Game #${game.id}`, result: resultLabel(game.result), length: `${game.plies} ${library.variant === 'double-time' ? 'actions' : 'plies'}`,
+    title: `Game #${game.id}`, result: resultLabel(game.result), length: `${game.plies} ${library.variant !== 'canonical' ? 'actions' : 'plies'}`,
     white: names(0), black: names(1), start: { variant: library.variant },
     sources: game.sources.map(([run, index, white, black]) => `Run ${run}, game ${index + 1}: ${white} vs ${black}`),
   }, played, 0);

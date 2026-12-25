@@ -112,7 +112,7 @@ export function renderBoard(element, position, {
     cell.classList.toggle('selected', selected === square);
     cell.classList.toggle('target', targets.has(square));
     cell.classList.toggle('refused', refused.has(square));
-    if (refused.has(square)) cell.setAttribute('title', 'A dropped piece may not give check.');
+    if (refused.has(square)) cell.setAttribute('title', position.rules?.allowCheckingDrops ? 'A dropped piece may not give checkmate.' : 'A dropped piece may not give check.');
     else cell.removeAttribute('title');
     cell.classList.toggle('placement', placements.has(square));
     cell.classList.toggle('capture', targets.has(square) && Boolean(occupant));

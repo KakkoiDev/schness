@@ -461,7 +461,7 @@ body .panel { box-sizing:border-box; width:min(100vw - 2rem, 28rem); max-height:
 .library-pick:hover strong { text-decoration:underline; text-underline-offset:4px; }
 @media (max-width:699px) { .library-picks { gap:12px; } .library-pick strong { font-size:var(--text-md); } }
 
-/* ---- The rules: five steps on a real board -------------------------------- */
+/* ---- The rules: six steps on a real board -------------------------------- */
 .rules-dialog[open] { display:block; }
 body .rules-dialog { box-sizing:border-box; width:min(100vw - 2rem, 54rem); max-height:calc(100svh - 2rem); overflow:auto; }
 .lesson-close { position:absolute; z-index:1; top:8px; right:8px; margin:0; }

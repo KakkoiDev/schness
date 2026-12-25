@@ -8,6 +8,23 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-25 — A new default: two different pieces, and a king that crosses
+
+**Question.** Which of the fair mixes should everyone play? The owner chose `mix-dkcx`: balanced, simpler than Shove and
+cross, and fast.
+
+**Evidence.** Level 8: White wins 52% of 400 games and 48% with kings placed well, 26 actions a game against Double time's
+50. Level 5 from random openings: White 55.5%, Black 44.25%, 25 actions, so weaker play leans to White a little. In the new library
+(levels 3 to 6, 2,520 games) White wins 55%, and 28% of games end with a king crossing.
+
+**What changed with it.** New games and puzzles, because only 1,734 of Double time's 4,684 solutions still mate under the new rules. A sixth rules lesson, for crossing.
+Words for the two things a player would otherwise bump into: a piece that has acted, and a drop that would mate.
+
+**Rejected.** Black's king first, which gives White 56% with kings placed well. Calling a crossing a solved puzzle: the task
+says mate, so such positions are left out.
+
+**Next.** Watch whether real players feel White's edge at lower levels, and whether crossing ends games too suddenly.
+
 ## 2026-12-25 — Shoving could not be seen
 
 **Question.** The owner did not understand shoving and never saw it in an online game. Is it broken?

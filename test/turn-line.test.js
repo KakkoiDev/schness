@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyAction, legalActions } from '../src/rules.js';
+import { applyAction, createPosition, legalActions } from '../src/rules.js';
 import { actionNotation, keptCapture } from '../src/history.js';
-import { bankSelection } from '../src/interaction.js';
+import { bankSelection, destinations, refusedDrops } from '../src/interaction.js';
 import { playOn, startGame } from '../src/match.js';
 import { pipLabel, pipMarks, turnWords, puzzleWords } from '../src/turn-line.js';
 import { variantRules } from '../src/variants.js';
@@ -105,4 +105,27 @@ test('a shove says where the piece went, in both languages', async () => {
     const text = `You shoved ${shoveWords({ piece: 'rook', owner: 'white', to })}`;
     assert.ok(!/[a-z]{3}/i.test(translateText(text, 'ja')), translateText(text, 'ja'));
   }
+});
+
+test('with two different pieces a turn, the one that acted is refused by name', () => {
+  // White has dropped a rook; Black drops one and has an action left.
+  const game = played('mix-dkcx', '@Kb1', '@Kb4', '@Rd2', '@Rd4');
+  assert.equal(turnWords(game, { me: 'black' }).more, 'Use a different piece.');
+  assert.deepEqual(turnWords(game, { me: 'black', selection: { type: 'board', square: 3 } }),
+    { tone: 'calm', title: 'That piece has acted', more: 'Use a different piece this turn.' });
+  assert.equal(turnWords(game, { me: 'black', selection: { type: 'board', square: 1 } }).title, 'King in hand');
+  assert.equal(turnWords(played('mix-dkcx', '@Kb1', '@Kb4', '@Rd2'), { me: 'black' }).more, 'Two actions, with two different pieces.');
+});
+
+test('a drop that would mate is marked as refused, and one that only checks is not', () => {
+  const board = Array(16).fill(null);
+  board[0] = { owner: 'black', piece: 'king' }; board[9] = { owner: 'white', piece: 'king' }; board[7] = { owner: 'white', piece: 'rook' };
+  const rules = variantRules('mix-dkcx');
+  const position = createPosition({ board, banks: { white: ['rook'], black: [] }, turn: 'white', phase: 'play', rules, research: { ...startGame(rules).position.research, more: 1 } });
+  const refused = refusedDrops(position, bankSelection('rook')), offered = destinations(position, bankSelection('rook'));
+  assert.ok(refused.has(3) && !offered.has(3), 'a rook on d4 mates on the top row');
+  assert.ok(offered.has(1) && !refused.has(1), 'the king can take a rook on b4');
+  const game = { position, history: [], timeline: [position] };
+  assert.equal(turnWords(game, { me: 'white', selection: bankSelection('rook') }).more, 'Striped squares would give checkmate. A drop may not.');
+  assert.equal(turnWords(game, { me: 'white', selection: bankSelection('rook'), refused: true }).title, 'Not there: a drop may not give checkmate');
 });

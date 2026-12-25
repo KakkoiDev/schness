@@ -1,8 +1,8 @@
 import { actionKey, getResult, opponent } from './rules.js';
-import { actionAt, actionsForSelection, bankSelection, boardSelection } from './interaction.js';
+import { actionAt, actionsForSelection, bankSelection, boardSelection, isResting } from './interaction.js';
 import { decodeAction, encodeAction } from './library.js';
 import { decodePuzzlePosition } from './puzzle.js';
-import { VIEWS, viewPuzzle } from './puzzle-view.js';
+import { viewPuzzle, viewsFor } from './puzzle-view.js';
 import { normalizePuzzleLevels, puzzlePool } from './puzzle-settings.js';
 import { colorName } from './notation.js';
 import { playOn } from './match.js';
@@ -14,12 +14,11 @@ import { moveRows, plainCell, renderPips, setText } from './table-ui.js';
 import { initTheme } from './theme.js';
 import { initI18n } from './i18n.js';
 import { DEFAULT_VARIANT, variantRules } from './variants.js';
-import { labVariant, openLab } from './variant-catalog.js';
+import { collectionFile, labVariant, openLab } from './variant-catalog.js';
 
 initTheme();
 initI18n();
 const $ = (selector) => document.querySelector(selector);
-const COLLECTIONS = { 'double-time': './data/double-time-puzzles.json', canonical: './data/puzzles.json' };
 const board = $('#puzzle-board');
 const levelInputs = [...document.querySelectorAll('[name="puzzle-level"]')];
 let corpus;
@@ -52,7 +51,7 @@ const carry = createCarry({
 loadPreferences();
 const asked = labVariant(location.search);
 if (asked) openLab();
-$('#puzzle-variant').value = COLLECTIONS[asked] ? asked : DEFAULT_VARIANT;
+$('#puzzle-variant').value = collectionFile(asked, 'puzzles') ? asked : DEFAULT_VARIANT;
 render();
 load();
 
@@ -62,7 +61,7 @@ function canAct() { return Boolean(game) && !isOver() && state !== 'checking' &&
 async function load() {
   try {
     const variant = $('#puzzle-variant').value;
-    const response = await fetch(COLLECTIONS[variant]);
+    const response = await fetch(collectionFile(variant, 'puzzles'));
     if (!response.ok) throw new Error(`Puzzle collection unavailable (${response.status})`);
     const loaded = await response.json();
     if (variant !== $('#puzzle-variant').value) return;
@@ -83,7 +82,8 @@ function pool() { return puzzlePool(corpus.puzzles, selectedLevels()); }
 function nextPuzzle() {
   if (!queue.length) queue = shuffle(pool());
   // Seen from another side each time, a puzzle has to be solved again, not remembered.
-  start(viewPuzzle(queue.pop(), VIEWS[randomBelow(VIEWS.length)]));
+  const views = viewsFor(variantRules(corpus.variant));
+  start(viewPuzzle(queue.pop(), views[randomBelow(views.length)]));
 }
 
 function start(next) {
@@ -214,7 +214,7 @@ function render() {
   const { tone, title, more } = puzzleWords(state, { attacker, counted: $('#puzzle-hide-depth').checked && !isOver() ? null : mateText() });
   $('#puzzle-turn').dataset.tone = tone;
   setText($('#puzzle-title'), title);
-  setText($('#puzzle-detail'), more);
+  setText($('#puzzle-detail'), isResting(position, selection) ? 'That piece has acted. Use a different one.' : more);
   setText($('#puzzle-name'), `Puzzle ${puzzle.id}`);
   setText($('#puzzle-count'), `${pool().length} in this set`);
   const moves = $('#puzzle-moves');
@@ -248,16 +248,16 @@ function renderActions() {
   if (focused?.dataset?.do && focused.hidden) focused.parentElement.querySelector('[data-do]:not([hidden])').focus();
 }
 
-/** Classic counts the solver's moves. Double time counts their actions, two to a turn. */
+/** Classic counts the solver's moves. Where a turn is two actions, those are counted. */
 function counted(number) {
-  const unit = corpus.variant === 'double-time' ? 'action' : 'move';
+  const unit = corpus.variant !== 'canonical' ? 'action' : 'move';
   return `${number} ${unit}${number === 1 ? '' : 's'}`;
 }
 
 function mateText() { return `Mate in ${counted(puzzle.mate)}`; }
 
 function renderLevels() {
-  $('#puzzle-levels-title').textContent = corpus.variant === 'double-time' ? 'Actions to mate' : 'Moves to mate';
+  $('#puzzle-levels-title').textContent = corpus.variant !== 'canonical' ? 'Actions to mate' : 'Moves to mate';
   for (const input of levelInputs) {
     input.closest('label').hidden = !corpus.counts[input.value];
     input.nextElementSibling.textContent = counted(Number(input.value));

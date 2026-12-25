@@ -1,6 +1,6 @@
 import { WHITE, BLACK, getResult, isInCheck, opponent } from './rules.js';
 import { captureNotice, keptCapture, lastShove, shoveWords } from './history.js';
-import { refusedDrops } from './interaction.js';
+import { boardSelection, isResting, refusedDrops } from './interaction.js';
 import { pieceName } from './notation.js';
 
 /** Rulesets where a turn is two actions carry `more`, the actions left after this one. */
@@ -47,20 +47,23 @@ export function turnWords(game, { me, selection = null, refused = false, bot = f
       ? say('Place your king', 'Pick a square on your bottom row.')
       : say('Place your opponent’s king', 'Pick a square on their row. Then they pick a side.');
   }
-  if (refused) return say('Not there: a drop may not give check', 'Your piece is still in your hand.', 'alert');
+  const forbidden = position.rules?.allowCheckingDrops ? 'checkmate' : 'check';
+  if (refused) return say(`Not there: a drop may not give ${forbidden}`, 'Your piece is still in your hand.', 'alert');
   if (selection) {
+    if (isResting(position, selection)) return say('That piece has acted', 'Use a different piece this turn.');
     const piece = selection.type === 'bank' ? selection.piece : position.board[selection.square].piece;
     return say(`${pieceName(piece)} in hand`, refusedDrops(position, selection).size
-      ? 'Striped squares would give check. A drop may not.' : 'Tap a marked square.');
+      ? `Striped squares would give ${forbidden}. A drop may not.` : 'Tap a marked square.');
   }
   if (position.phase === 'setup') return say('Place your army', 'Pick a piece, then a square.');
-  const twice = twoActions(position), any = twice ? 'Two actions: move, drop, or both.' : 'Move or drop a piece.';
+  const twice = twoActions(position), distinct = position.rules?.turn === 'two-different';
+  const any = distinct ? 'Two actions, with two different pieces.' : twice ? 'Two actions: move, drop, or both.' : 'Move or drop a piece.';
   if (isInCheck(position, me)) return say('You are in check', turnCutShort(game) ? 'Their turn ended when they gave check.' : any, 'alert');
   if (twice && !position.research.more) {
     if (isFirstTurn(game)) return say('Your turn', 'Your first turn has one action.');
     const kept = keptCapture(history, timeline), shove = lastShove(history, timeline);
     if (shove) return say(`You shoved ${shoveWords(shove)}`, 'One action left');
-    return kept ? say(`You took a ${kept.piece}. It is yours to drop`, 'One action left') : say('One action left', 'Move, drop, or both.');
+    return kept ? say(`You took a ${kept.piece}. It is yours to drop`, 'One action left') : say('One action left', distinct && isResting(position, boardSelection(position.research.acted)) ? 'Use a different piece.' : 'Move, drop, or both.');
   }
   return say('Your turn', captureNotice(history, timeline) || any);
 }

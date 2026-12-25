@@ -10,7 +10,7 @@ async function playDeep(page, variant) {
   await page.locator('#black-level').selectOption('deep');
 }
 
-for (const variant of ['canonical', 'double-time']) {
+for (const variant of ['canonical', 'double-time', 'mix-dkcx']) {
   test(`Deep answers with its own engine: ${variant}`, async ({ page }) => {
     // With the other searches broken, only the deep engine can produce a reply.
     await page.route('**/src/wasm-bot.js', (route) => route.fulfill({ contentType: 'text/javascript', body: 'export const loadWasmBot = async () => { throw new Error(); };' }));
