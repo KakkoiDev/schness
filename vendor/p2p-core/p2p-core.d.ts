@@ -35,8 +35,8 @@ export interface JoinOptions {
   mode?: Mode;
   /** Who may join. All true by default. */
   allow?: Allow;
-  /** Local server: 'auto' (the server this page came from), a URL, or false. */
-  server?: string | false;
+  /** WebSocket relay: 'auto', a URL, or an options object for URL-routed relays. */
+  server?: string | false | { url: string; roomInUrl?: boolean };
   /** Nostr relays. Default RELAYS. Only players with an overlapping list meet. */
   relays?: readonly string[];
   /** TURN servers for networks that block direct links. */
@@ -68,6 +68,7 @@ export interface JoinOptions {
   /** Advanced: fixed id (tests). Not allowed with the real relays. */
   selfId?: string;
   /** Log what happens to the console. */
+  /** Collect an in-memory, shareable connection timeline. Defaults to false. */
   debug?: boolean;
 }
 
@@ -122,6 +123,34 @@ export interface Invite {
 
 type Off = () => void;
 
+export interface RoomDebugReport {
+  schemaVersion: 1;
+  app: string;
+  mode: Mode;
+  version: string;
+  protocol?: number;
+  roomFingerprint: string;
+  startedAt: string;
+  elapsedMs: number;
+  browser: {
+    userAgent?: string;
+    online?: boolean;
+    secureContext?: boolean;
+    webSocket: boolean;
+    webRTC: boolean;
+    webRTCProbe: {
+      peerConnectionType: string;
+      webkitPeerConnectionType: string;
+      localDataChannel: 'api-unavailable' | 'constructor-failed' | 'data-channel-failed' | 'passed';
+      errorName?: string;
+    };
+  };
+  omittedEvents: number;
+  events: Array<{ ms: number; event: string; [key: string]: unknown }>;
+  left: boolean;
+  stats: Room['stats'];
+}
+
 export interface Room {
   readonly selfId: string;
   readonly app: string;
@@ -166,6 +195,7 @@ export interface Room {
   setProfile(profile: unknown): void;
 
   status(): RoomStatus;
+  debugReport(): RoomDebugReport | null;
   route(id: string): Promise<Route | null>;
   ping(id: string, timeoutMs?: number): Promise<number>;
 
@@ -201,3 +231,56 @@ export function createTestNetwork(options?: { latency?: number }): TestNetwork;
 export function detectServer(base?: string): Promise<string | null>;
 export function planTransports(options: object): Record<string, unknown>;
 export function classifyCandidates(local: object, remote: object): { path: Route['path']; local: boolean | null };
+
+// extras/call.js
+export interface CallState { audio?: boolean; video?: boolean; screen?: boolean; hand?: boolean }
+export interface CallPeer { id: string; stream: MediaStream | null; state: CallState; connection: RTCPeerConnectionState }
+export type CallQuality = 'audio' | 'saver' | 'auto' | 'high' | 'max' | { videoBitrate: number; screenBitrate: number; fps: number; audioBitrate: number; stereo: boolean; degradation: RTCDegradationPreference };
+export interface Call {
+  setStream(stream: MediaStream | null, options?: { screen?: boolean }): Promise<void>;
+  quality(): Exclude<CallQuality, string> | null;
+  qualityName(): string;
+  setQuality(name: 'audio' | 'saver' | 'auto' | 'high' | 'max'): Promise<void>;
+  setState(state: CallState): void;
+  state(): CallState;
+  peers(): CallPeer[];
+  onStream(fn: (id: string, stream: MediaStream) => void): () => void;
+  onLeave(fn: (id: string) => void): () => void;
+  onState(fn: (id: string, state: CallState) => void): () => void;
+  onConnection(fn: (id: string, state: RTCPeerConnectionState) => void): () => void;
+  hangUp(): void;
+}
+
+// extras/node-media.js (Node only)
+export interface NodeVideoCaptureOptions {
+  video?: 'camera' | 'test' | `lavfi:${string}`;
+  camera?: string;
+  width: number;
+  height: number;
+  fps: number;
+  command?: string;
+  onError?: (error: Error) => void;
+}
+export interface NodeAudioCaptureOptions {
+  audio?: 'mic' | 'test';
+  mic?: string;
+  rate?: number;
+  chunkMs?: number;
+  command?: string;
+  onError?: (error: Error) => void;
+}
+export interface PackedVideoFrame { width: number; height: number; data: Uint8Array }
+export function videoInputArgs(options: Required<Pick<NodeVideoCaptureOptions, 'video' | 'camera' | 'width' | 'height' | 'fps'>>): string[];
+export function audioInputArgs(options: Required<Pick<NodeAudioCaptureOptions, 'audio' | 'mic' | 'rate'>>): string[];
+export function audioOutputArgs(options: { rate: number }): string[];
+export function splitBytes(size: number, onChunk: (chunk: Uint8Array) => void): (chunk: Uint8Array) => void;
+export function packVideoFrame(frame: PackedVideoFrame): Uint8Array;
+export function unpackVideoFrame(message: unknown): PackedVideoFrame | null;
+export function packAudioChunk(pcm: Uint8Array): Uint8Array;
+export function unpackAudioChunk(message: unknown): Uint8Array | null;
+/** Returns ffmpeg's ChildProcess without requiring Node types in this declaration file. */
+export function captureVideo(options: NodeVideoCaptureOptions, onFrame: (message: Uint8Array) => void): unknown;
+/** Returns ffmpeg's ChildProcess without requiring Node types in this declaration file. */
+export function captureAudio(options: NodeAudioCaptureOptions, onChunk: (message: Uint8Array) => void): unknown;
+export interface NodeAudioPlayer { write(message: unknown): boolean; stop(): void }
+export function createAudioPlayer(options?: { rate?: number; command?: string; onError?: (error: Error) => void }): NodeAudioPlayer;

@@ -81,12 +81,14 @@ export function verdict(counts) {
 
 /**
  * The mixes level 8 finds fair: White scores 45 to 55 of 100 with draws as halves, at most one game in five is
- * drawn, and the figures come from a second, larger run. The most even first.
+ * drawn, the figures come from a second, larger run, and White still scores 45 to 55 when both players place
+ * their kings well. The most even first, by the worse of the two.
  */
-export function fairMixes(results) {
+export function fairMixes(results, kings) {
   const lean = ([white, draw, black]) => Math.abs((white + draw / 2) / (white + draw + black) - .5);
+  const worse = (id) => Math.max(lean(results[id]), Math.abs(kings[id][0] / 100 - .5));
   return Object.keys(results).filter((id) => {
     const [white, draw, black, , level] = results[id], games = white + draw + black;
-    return level === 8 && games >= 400 && draw * 5 <= games && lean(results[id]) <= .05;
-  }).sort((a, b) => lean(results[a]) - lean(results[b]));
+    return level === 8 && kings[id]?.[1] === 8 && games >= 400 && draw * 5 <= games && worse(id) <= .0501;
+  }).sort((a, b) => worse(a) - worse(b));
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RELAYS, relayReach } from '../src/net.js';
+import { FALLBACK_RELAY, RELAYS, relayReach, relayServer } from '../src/net.js';
 
 const OPEN = 1, CONNECTING = 0, CLOSED = 3;
 
@@ -35,13 +35,13 @@ test('no relay is ever dropped from the rendezvous list', () => {
   // A player on a cached older build still dials these. Removing one strands
   // them on a relay the newer build no longer joins, and the service worker
   // keeps old builds alive for a visit or two after a deploy. Add, never cut.
+  // The one way out is a relay that refuses our notes, as offchain.pub does: nobody ever met there.
   const published = [
     'wss://relay.snort.social',
     'wss://nostr.sathoarder.com',
     'wss://nostr.vulpem.com',
     'wss://relay.primal.net',
     'wss://nostr.mom',
-    'wss://offchain.pub',
   ];
   for (const url of published) {
     assert.ok(RELAYS.includes(url), `${url} was removed; older builds still dial it`);
@@ -165,4 +165,29 @@ test('the connection report reads the candidate pair in use', async () => {
   assert.equal((await report(stats(direct, pair('p', 'direct', { ...inUse, currentRoundTripTime: undefined })))).latency, null);
   assert.equal(await report(stats(direct, { ...pair('p', 'direct'), state: 'waiting' })), null);
   assert.equal(await report(async () => { throw new Error('closed'); }), null);
+});
+
+test('the live site has a relay for networks that block direct links, and other hosts do not dial it', () => {
+  for (const host of ['schness.com', 'www.schness.com']) assert.deepEqual(relayServer(host), { url: FALLBACK_RELAY, roomInUrl: true });
+  for (const host of ['localhost', '192.168.1.20', 'deploy-preview-1--schness.netlify.app', 'notschness.com', 'schness.com.evil.example', undefined]) {
+    assert.equal(relayServer(host), 'auto', String(host));
+  }
+});
+
+test('a match with no direct link says it is relayed, and offers no voice', async () => {
+  const { joinMatchmaking } = await import('../src/net.js');
+  const handlers = new Map();
+  const room = {
+    onPeerJoin() {}, onPeerLeave() {}, onPeerStream() {}, leave() {}, getPeers: () => ({}),
+    route: async () => ({ transport: 'server' }), ping: async () => 42,
+    makeAction: (name) => [() => {}, (handler) => handlers.set(name, handler)],
+  };
+  const network = joinMatchmaking('00000000-0000-4000-8000-000000000001', { joinRoom: () => room, localId: 'a', helloIntervalMs: 1e6 });
+  try {
+    assert.equal(network.direct, false);
+    handlers.get('hello')({ v: 1, waiting: true }, 'b');
+    handlers.get('accept')({ v: 1 }, 'b');
+    assert.equal(network.direct, false);
+    assert.deepEqual(await network.connectionReport(), { relayed: true, latency: 42 });
+  } finally { network.leave(); }
 });

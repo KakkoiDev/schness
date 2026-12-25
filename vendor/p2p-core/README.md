@@ -177,6 +177,46 @@ Anyone can read credentials in a web page; prefer short-lived ones from your pro
 
 ---
 
+## Your own server
+
+Any server can stand in for `p2p-core serve` by speaking its small protocol on a WebSocket
+(`/__p2p-core/ws`, or any URL passed as `server`). JSON text frames; binary data travels as base64
+inside `d`:
+
+| client → server | server → client |
+|---|---|
+| `{ t: 'join', room, id }` (first frame) | `{ t: 'peers', ids }` (who is already there) |
+| `{ t: 'm', to: null \| [ids], k, d }` | `{ t: 'join', id }`, `{ t: 'leave', id }` |
+| `{ t: 'bye' }` | `{ t: 'm', from, k, d }`, `{ t: 'error', message }` |
+
+`room` is `app:room` (or `app:<hash>` with a password), so a server can map it to its own access
+rules: check the visitor's session in the WebSocket handshake, then accept or refuse the `join`.
+DropBox does this for its calls.
+
+## Hosted WebSocket fallback
+
+A p2p-core app can use the [Cloudflare relay in this repo](./cloudflare/) to
+connect browsers that lack WebRTC or cannot establish a peer connection.
+Run one relay for multiple projects by allowing each site's origin and
+giving each project its own `app` name.
+
+```js
+const room = joinRoom({
+  app: 'my-project',
+  room: 'shared-room',
+  password: invitePassword,
+  mode: 'online',
+  server: { url: 'wss://your-relay.workers.dev', roomInUrl: true },
+});
+```
+
+Enable the same relay on every participant. p2p-core prefers WebRTC when
+both routes reach the same peer. The relay can read forwarded messages, so
+use a relay operator you trust. See the [relay documentation](./cloudflare/) and the
+[deployment example](https://github.com/KakkoiDev/p2p-core-cloudflare).
+
+---
+
 ## Security options
 
 All optional.
@@ -206,14 +246,14 @@ written by a computer you do not control: check every field before it becomes ga
 | `room` | `'lobby'` | room within the app |
 | `mode` | `'auto'` | see Modes |
 | `allow` | all true | see Modes |
-| `server` | `'auto'` in auto/offline | local server URL, or `false` |
+| `server` | `'auto'` in auto/offline | Server URL, `false`, or `{ url, roomInUrl: true }` for [Cloudflare](./cloudflare/) |
 | `relays` | `RELAYS` | nostr relays (shared list; see below) |
 | `turn` | `[]` | TURN servers |
 | `rtcConfig` | – | extra `RTCPeerConnection` config |
 | `profile` | – | anything JSON: sent to every peer, read as `peer.profile` |
 | `kinds` | `[]` | message kinds to register at once |
 | `network` | – | a `createTestNetwork()`: run in memory |
-| `debug` | `false` | log to the console |
+| `debug` | `false` | collect a connection timeline available through `room.debugReport()` |
 | security | – | see above |
 
 `appId` and `roomId` are accepted too, for trystero habits.
@@ -276,6 +316,8 @@ Optional modules in `extras/`, each usable on its own:
 | `pairing-ui.js` — `openPairing(room)` | the pairing dialog. Styled by `ui.css`; restyle with `--p2p-*` variables. |
 | `status-ui.js` — `connectionBadge(room)`, `describeStatus`, `diagnose` | one line saying who is here and how, and what is likely wrong when nobody is. |
 | `qr.js` — `qrSvg`, `scanQr`, `readQrFromImage` | draw and read QR codes. |
+| `call.js` — `call(room, { stream, quality })` | audio and video calls (Meet-style mesh) over **any** transport: the WebRTC handshake goes through room messages, media goes peer to peer. `quality: 'audio' \| 'saver' \| 'auto' \| 'high' \| 'max'`: 'max'/'high' raise bitrate/frame-rate ceilings and ask for stereo high-bitrate Opus with FEC (LAN/Tailscale); 'saver' (~250 kbps video, 15 fps, half resolution, 24 kbps audio) and 'audio' (no video) save mobile data in **both** directions, because each link uses the lower of the two people's presets. `setQuality(name)` switches mid-call without renegotiating. Mute/camera state, screen sharing by swapping tracks (`setStream(s, { screen: true })`), hang up. |
+| `node-media.js` — `captureVideo`, `captureAudio`, `createAudioPlayer` | Node-only raw media through ffmpeg/ffplay: AVFoundation camera/microphone or realtime test sources, rgb24 video and mono s16le audio packed for binary room messages, and low-latency PCM playback. |
 
 ```js
 import { matchmake } from './vendor/p2p-core/extras/matchmaking.js';
@@ -285,8 +327,27 @@ match.on('move', apply);
 match.send('move', move);
 ```
 
-`examples/index.html` (a playground with dots, chat and pairing) and `examples/match.html` (rock
-paper scissors) use all of it. `npm run serve`, then open `/examples/`.
+Node apps without browser media APIs can send raw ffmpeg capture as data messages. Camera capture
+uses AVFoundation with `uyvy422` input (needed by cameras that reject ffmpeg's default), then emits
+packed rgb24 frames. Audio emits 40 ms mono s16le chunks by default. Keep dimensions within the
+room's `maxMessageBytes`, validate incoming messages, and expect raw media to suit LANs rather than
+lossy links.
+
+```js
+import { captureVideo, createAudioPlayer, unpackVideoFrame } from 'p2p-core/extras/node-media.js';
+
+const camera = captureVideo({ width: 80, height: 48, fps: 10 }, (message) => room.send('vid', message));
+room.onMessage('vid', (message) => {
+  const frame = unpackVideoFrame(message);
+  if (frame) draw(frame.width, frame.height, frame.data);
+});
+const speaker = createAudioPlayer();
+room.onMessage('aud', (message) => speaker.write(message));
+// camera.kill() when done
+```
+
+`examples/index.html` (a playground with dots, chat and pairing), `examples/match.html` (rock
+paper scissors) and `examples/call.html` (a video call) use all of it. `npm run serve`, then open `/examples/`.
 
 ---
 
@@ -322,11 +383,57 @@ your service worker's list and bump its cache version.
 
 ---
 
+### Reading connection status
+
+An open relay socket confirms that the browser reached a signaling endpoint.
+It does not confirm that the relay accepts the app's announcements, that both
+peers share a relay, or that a WebRTC connection opened. Use `room.status()`
+to distinguish these cases and check the invite and host before changing the
+network setup. The vendored Nostr socket retries failed connections and
+restores active subscriptions when it reconnects.
+
+### Connection diagnostics
+
+Set `debug: true` when joining, on both devices if possible. Copy a snapshot
+from the browser console while the connection is stalled, after it succeeds,
+or after calling `room.leave()`.
+
+```js
+const room = joinRoom({ app: 'my-game', room: 'demo', debug: true });
+console.log(room.debugReport());
+```
+
+The report includes browser capabilities, transport status, relay socket
+transitions and reconnects, Nostr subscription and publication replies,
+offer/answer milestones, ICE and data-channel states, candidate type counts,
+selected-pair statistics when available, and room-level peer admission.
+Compare the room fingerprints and relay hostnames across devices. Relay
+socket states use the WebSocket values 0 (connecting), 1 (open), 2 (closing),
+and 3 (closed).
+
+The `browser.webRTCProbe` field records the types of the standard and
+WebKit-prefixed peer connection APIs. When the standard API is present,
+the probe opens and closes a local peer connection to check whether it can
+create a data channel. It uses no ICE servers and sends no signaling.
+
+To compare Safari across sites, run `typeof globalThis.RTCPeerConnection`
+in the page's console on the app and on another HTTPS site. Repeat in a
+private window to compare with the regular window. The report can only test
+its own page and cannot read Safari's feature flags or browser policies.
+
+The report keeps the most recent 600 events in memory and counts older
+events it omits. It includes browser version and relay hostnames. Invite
+credentials, raw peer IDs, message contents, SDP, ICE addresses and TURN
+credentials are excluded. With diagnostics disabled, `debugReport()`
+returns `null`.
+
 ## The relay list
 
 `RELAYS` is shared by every p2p-core app, and only ever grows. Two players meet only on a relay
 they both dial, and a player on a cached older build still dials the old list: removing an entry
-strands them. `test/relays.test.js` enforces it. Passing your own `relays` is allowed, but then
+strands them. `test/relays.test.js` enforces it. The one exception is a relay that refuses our
+notes: it was never a meeting place, so it moves to `REFUSING_RELAYS` (in `src/relays.js`) with the
+evidence, and stops filling every player's console with warnings. Passing your own `relays` is allowed, but then
 only players with an overlapping list find you.
 
 trystero opens its relays once per page, with the first room's list. A second room in the same
@@ -338,7 +445,12 @@ page with a different list still uses the first.
 
 - The relays need **https or localhost** (nostr signs with `crypto.subtle`). On a plain-http page
   they switch off and say so in `room.status()`.
-- **Media streams** go over the relays' WebRTC links only, not tabs, the local server or pairing.
+- **`room.addStream`** sends media over the relays' WebRTC links only. For calls on any transport
+  (local server, tabs, pairing, relays) use `extras/call.js`, which negotiates its own WebRTC links
+  through room messages. A call is a full mesh: fine for a handful of people.
+- Over a local or self-hosted server, peers find each other without the internet, but WebRTC media
+  still needs a network path between the devices (same LAN, a VPN like Tailscale, or TURN). Pass
+  `rtcConfig: { iceServers: [] }` to `call()` to avoid contacting public STUN servers.
 - **`maxPeers` is decided by each side.** With many people arriving at once, two players can
   briefly disagree on who got in. For exactly-two games use `matchmake`.
 - WebRTC full mesh is fine for a handful of players and gets heavy beyond about ten, because every

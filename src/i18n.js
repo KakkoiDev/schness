@@ -227,6 +227,7 @@ const JA = new Map(Object.entries({
   'Edit this position': '局面を編集',
   'On air · mic': '配信中・マイク', 'On air · camera': '配信中・カメラ', 'On air · mic and camera': '配信中・マイクとカメラ',
   'Peer-to-peer · direct': 'P2P・直接接続',
+  'Voice and video need a direct connection. This match has none, so use the chat.': '音声とビデオには直接接続が必要です。この対局は直接つながっていないため、チャットをお使いください。',
   'Hear audio': '相手の音声を聞く',
   'Good luck': 'よろしくお願いします', 'Nice move': 'いい手ですね', 'Oops': 'しまった', 'Good game': 'ありがとうございました', 'Offer draw': '引き分けを提案', 'Send': '送信',
   'Move': '移動', 'A soft wooden knock.': '木の駒を置く柔らかな音。', 'Capture': '駒を取る', 'Sharper click, as the piece lands in a reserve.': '取った駒が手元へ戻る、はっきりした音。',
@@ -469,7 +470,7 @@ const JA = new Map(Object.entries({
   'Draws count for Black': '引き分けは黒の勝ち',
   'Only with one action a turn.': '1手番1回のときだけ。',
   'The fairest mixes': '最も公平な組み合わせ',
-  'The bot played every combination against itself. These came out closest to even at level 8. Tap one to load it.': 'ボット同士ですべての組み合わせを対局させました。レベル8で最も互角だったものです。タップすると読み込みます。',
+  'The bot played every combination against itself. At level 8 these stay even, also when both players choose their king squares well. Tap one to load it.': 'ボット同士ですべての組み合わせを対局させました。レベル8で、両者がキングをうまく置いても互角だったものです。タップすると読み込みます。',
   'Not measured yet': '未測定',
   'A placed army is already four in a line.': '全部置くと、最初から一列にそろってしまいます。',
   'Two actions a turn hardly ever end in a draw.': '1手番2回では、ほとんど引き分けになりません。',
@@ -527,7 +528,9 @@ const DOUBLE_JA = {
   'Each player’s first turn has one action.': '各自の最初のターンは1回だけ行動します。', 'White’s first turn has two actions too.': '白の最初のターンも2回行動します。',
 };
 const PATTERNS = [
-  [/^(\d+) games at level (\d)\.$/, 'レベル$2で$1局。'], [/^About (\d+) actions a game\.$/, '1局は約$1回の行動。'],
+  [/^(\d+) games at level (\d)\.$/, 'レベル$2で$1局。'], [/^Relayed, not direct(?: · ~(\d+) ms)?$/, (_, ms) => `中継サーバー経由${ms ? ` · 約${ms}ミリ秒` : ''}`],
+  [/^About (\d+) actions a game\.$/, '1局は約$1回の行動。'],
+  [/^With kings placed well, White scores (\d+)% at level (\d)\.$/, 'キングをうまく置くと、白の得点率は$1%（レベル$2）。'],
   [/^White (\d+)% · (\d+) actions$/, '白$1%・$2回'],
   [/^Double time, with a change\. (.*)$/, (_, rest) => `二手指しに変更を加えたルールです。${rest.match(/[^.;]+[.;]/g).map((part) => DOUBLE_JA[part.trim()] ?? part).join('')}`],
   [/^Reserve of (\d)(?: (?:to|or) (\d))?$/, (_, low, high) => `持ち駒は${low}${high ? `〜${high}` : ''}駒まで`],
