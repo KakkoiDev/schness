@@ -28,7 +28,7 @@ mix by its rules.
 
 1. **Black places a king first, then White.** White sees where Black's king is and answers it.
 2. **A capture pushes the piece on instead of taking it.** It slides one square further in the direction you came from.
-   A knight pushes by its own jump again.
+   A knight pushes by its own jump again. Two jumps never fit on four rows, so a knight always shoves a piece off the board.
    - Empty square behind: the piece stays in play there.
    - Edge of the board: it is out of the game for good.
    - Another piece behind: the pushed piece goes back to its owner's reserve.

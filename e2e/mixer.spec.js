@@ -58,3 +58,11 @@ test('the bot answers in a mix', async ({ page }) => {
   await expect(page.locator('#watch-board .piece-black')).not.toHaveCount(0);
   await expect(page.locator('#watch-status')).not.toHaveText('The bot stopped');
 });
+
+test('shoving is shown in pictures while it is on', async ({ page }) => {
+  await page.goto('/variants.html?variant=mix-2scxb');
+  await expect(page.locator('#mix-pictures figure')).toHaveCount(4);
+  await expect(page.locator('#mix-pictures')).toBeVisible();
+  await page.locator('label', { hasText: 'Joins your reserve' }).first().click();
+  await expect(page.locator('#mix-pictures')).toBeHidden();
+});

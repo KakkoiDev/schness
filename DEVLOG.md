@@ -8,6 +8,21 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-25 — Shoving could not be seen
+
+**Question.** The owner did not understand shoving and never saw it in an online game. Is it broken?
+
+**Evidence.** The rule worked; the board hid it. The pushed piece jumped with no movement, a piece pushed off the edge
+simply vanished, and the line above the board never mentioned either. In 40 level 5 bot games of `mix-2scxb`, about one
+capture every five actions: 51% went off the board, 31% slid one square, 19% went home. So half looked like an
+ordinary capture.
+
+**Decision.** The piece is seen being pushed, and fades past the edge. The turn line says where it went. The Variants page
+shows the outcomes as pictures while shoving is on. The owner then asked how a knight shoves. It repeats its jump, and two
+jumps never fit on four rows, so a knight always destroys what it takes. The texts now say that instead of "one more jump". Rejected: a longer rules text, which the owner had already read.
+
+**Next.** Ask whether shoving is now clear in play. If not, try a mark on the board for where a piece would go.
+
 ## 2026-12-25 — The fairest of 630 combinations
 
 **Question.** The owner asked for every combination of the rules, 100 games each, and level 8 for the fair ones. Which

@@ -94,3 +94,15 @@ test('a puzzle says what to find, how it is going and how it ended', () => {
   assert.deepEqual(say('solved'), { tone: 'end', title: 'Solved', more: 'Mate in 2 actions.' });
   assert.equal(say('shown').title, 'That was the answer');
 });
+
+test('a shove says where the piece went, in both languages', async () => {
+  const { captureNotice, shoveWords } = await import('../src/history.js');
+  const { translateText } = await import('../src/i18n.js');
+  const game = played('mix-2sc', '@Kb1', '@Kb4', '@Rd2', '@Rd3', 'Rxd2');
+  assert.equal(captureNotice(game.history, game.timeline), 'Black shoved the rook to d1.');
+  assert.equal(turnWords(game, { me: 'white' }).more, 'Black shoved the rook to d1.');
+  for (const to of [5, 'home', 'gone']) {
+    const text = `You shoved ${shoveWords({ piece: 'rook', owner: 'white', to })}`;
+    assert.ok(!/[a-z]{3}/i.test(translateText(text, 'ja')), translateText(text, 'ja'));
+  }
+});

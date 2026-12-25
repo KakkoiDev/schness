@@ -265,7 +265,7 @@ the arena, so each of its actions can be followed. Thinking time counts towards 
 turn it off beside the bot level; the browser remembers. Every bot request on a board a person
 watches goes through it, and nothing else may add a delay of its own.
 
-`motion.js` shows an action on every playable board. A captured piece flies, solid, for 0.7 seconds to
+`motion.js` shows an action on every playable board. Where captures shove, the piece is pushed one step on, or fades past the edge, and the turn line says where it went. A captured piece flies, solid, for 0.7 seconds to
 the reserve that takes it in, and its slot stays empty until it lands. The first version took 0.3
 seconds, faded as it went and existed only on the match page, so the flight ran and nobody saw it.
 `e2e/motion.spec.js` measures opacity and path on every frame. A piece the player carried by hand
@@ -1562,3 +1562,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-25: Players put a game together from rule switches in the lab, and each bot weighs a position by the switches that are on. Rejected: weights tuned for each ruleset, which would leave 600 mixes with none, and one long menu of mixes. Picking a side is no longer a candidate. CACHE v164.
 - 2026-12-25: Ten of 630 mixes are listed as fair. Rejected: calling 119 fair on random kings alone. The default ruleset is unchanged; see DEVLOG. CACHE v165.
 - 2026-12-25: p2p-core 0.2.0. With 0.1.0 a page whose signalling dropped, or failed on the first try, was never found again. Added the Cloudflare relay for networks that block direct links. Rejected: TURN, which costs money and needs credentials in the page. `offchain.pub` left the list because it refuses our notes. CACHE v165.
+- 2026-12-25: A shove is animated, named in the turn line and drawn on the Variants page. It used to look like an ordinary capture. `shoved` in `history.js` is the one place that works out where the piece went. CACHE v166.
