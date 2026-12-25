@@ -17,6 +17,7 @@ const RULES = {
   'first-action-quiet': { rules: checking, limits: 1 << 7 }, 'after-enemy-drop': { rules: checking, limits: 1 << 9 },
   'after-two-drops-each': { rules: checking, limits: 1 << 11 }, 'one-check-each': { rules: checking, limits: 1 << 12 },
   'no-drop-mate': { rules: checking, limits: 1 << 14 },
+  'no-drop-mate-once': { rules: checking, limits: 1 << 14 | 1 << 12 }, 'no-drop-mate-after-two': { rules: checking, limits: 1 << 14 | 1 << 11 },
 };
 
 function play(engine, id, seed, level, kings) {

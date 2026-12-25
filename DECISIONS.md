@@ -33,13 +33,14 @@ Four documents, deliberately separate:
 - **`watch.html` + `src/watch-ui.js`** — an AI-vs-AI spectator. It keeps at most ten worker-computed
   moves ahead of the displayed position; advancing consumes one and triggers one replacement.
 - **`variants.html` + `src/variants-ui.js`** — the lab, linked from nowhere: every ruleset with its rules and
-  measured results, each with a link into the arena and a link to an online invitation.
+  measured results, each with a link into the arena and a link to an online invitation. `variant-archive` lists
+  rules the app cannot play, results only; `scripts/write-variant-archive.js` writes it.
 
 `src/` splits into three layers, and the split is the main thing to preserve:
 
 | layer | modules | property |
 |---|---|---|
-| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `turn-line` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
+| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `turn-line` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `variant-archive` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
 | **DOM glue** | `update` `main` `lobby` `lobby-board` `tutorial` `table-ui` `pace` `board-ui` `pictures` `carry` `motion` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
@@ -923,6 +924,13 @@ more actions the player to move has after this one; it is part of the repetition
 who just acted must not assume it was the other side. `banksCaptures(rules)` is the one test for "a
 captured piece joins the capturer"; do not compare `experiment` with `capture-bank` for that.
 
+`DOUBLE_VARIANTS` are Double time with switches: `dropLimit`, `kings` and `opening` (`DOUBLE_TIME_OPTIONS`). **The phase
+names the king being placed, not `position.turn`**: under `one-for-both` White places Black's king too. Then comes the phase
+`choose-side`, one action by Black, whose `to` is the king of the side they want. Colours never change hands: taking White's side
+makes the kings trade files and Black start. So seats, clocks, orientation and the online protocol need no change. Ask
+`settingKings(position)`, not `phase.startsWith('place-')`, whether a tap on a square is a whole action. A build older than
+this treats these links as no game.
+
 ### The shipped bot has a WebAssembly twin
 
 `engine-wasm/` compiles to `assets/bot.wasm` (32 KB), loaded by `bot-worker.js` through
@@ -1514,3 +1522,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: The invitation lies on the board, and the small dialogs share one frame. Setup no longer repeats the rules in a paragraph: it asks one thing, the time. Rejected: a bottom sheet on phones, tried before and removed (see the invite dialog entry). CACHE v160.
 - 2026-12-24: Bug audit. Online crossings, the clock in the link, Rematch, offline reload, a silent library failure, a refresh that lost an arena position, and square names for screen readers in both languages. Rejected for Rematch: asking and accepting, as draws do; two presses already say yes. CACHE v161.
 - 2026-12-24: `scripts/measure-balance.js` compares rules and ways of placing kings over all 16 starts. No rule changed; see DEVLOG.
+- 2026-12-25: The lab shows every rule tried: twelve Double time rulesets, playable, and 79 October rules as results only. Rejected: porting the October cooldown, charge and army rules, which five earlier research forks implement, before anyone has asked to play one. Picking a side is fair on paper and not yet in bot play; see DEVLOG. CACHE v162.

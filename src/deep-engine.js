@@ -5,7 +5,7 @@
  */
 const PIECES = ['king', 'rook', 'bishop', 'knight'];
 const CAPTURES = {'capture-bank': 1, 'permanent-loss': 2, turncoat: 3, shove: 4, 'double-time': 1};
-const PHASES = ['place-white-king', 'place-black-king', 'setup', 'play'];
+const PHASES = ['place-white-king', 'place-black-king', 'setup', 'play', null, 'choose-side'];
 const SIZE = 27;
 /** `limit` in `engine-deep/src/position.rs`: when a drop may give check. */
 const LIMITS = {
@@ -20,12 +20,13 @@ const LIMITS = {
 export function engineRules(rules) {
   const name = rules?.experiment;
   if (name && !['four-in-line', 'setup'].includes(name) && !CAPTURES[name] && !LIMITS[name]) return null;
-  const flags = [rules?.allowCheckingDrops, name === 'four-in-line', false, name === 'double-time', rules?.setup, rules?.hiddenSetup];
+  const flags = [rules?.allowCheckingDrops, name === 'four-in-line', false, name === 'double-time', rules?.setup, rules?.hiddenSetup,
+    rules?.opening === 'both-one', rules?.opening === 'both-two', rules?.kings === 'black-first', rules?.kings === 'one-for-both'];
   return {
     capture: CAPTURES[name] ?? 0,
     flags: flags.reduce((sum, on, bit) => sum | (on ? 1 << bit : 0), 0),
     tempo: name === 'double-time' ? 2 : rules?.firstPlayer === 'black' ? 3 : 0,
-    limits: LIMITS[name] ?? 0,
+    limits: LIMITS[rules?.dropLimit ?? name] ?? 0,
     capacity: rules?.bankCapacity ?? 6,
   };
 }
@@ -53,7 +54,7 @@ function encode(position, bytes, at = 0) {
 
 export function decodeMove(code) {
   const from = code & 31, to = code >> 5 & 15, piece = PIECES[code >> 9 & 3];
-  return from === 17 ? {type: 'place-king', to} : from === 16 ? {type: 'drop', piece, to} : {type: 'move', from, to};
+  return from === 18 ? {type: 'choose-side', to} : from === 17 ? {type: 'place-king', to} : from === 16 ? {type: 'drop', piece, to} : {type: 'move', from, to};
 }
 
 /** One deep engine. `positions` handed to `think` are every position of the game so far, the current one last. */

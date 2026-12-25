@@ -2,6 +2,7 @@
  * How often each ruleset is won by White, won by Black or drawn when one bot level plays itself.
  * Fixed depth, so the result does not depend on how busy the machine is.
  *   node scripts/measure-variant-results.js [--level 5] [--games 400] [--workers 4] [--only id,id] [--out file]
+ *     [--opening 4] random first actions, [--noise 0] the share of later actions that are random
  */
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +12,7 @@ import { VARIANT_IDS, variantRules } from '../src/variants.js';
 import { deepEngine, engineRules } from '../src/deep-engine.js';
 import { hiddenSetupPlacements } from '../src/tournament.js';
 
-const OPENING = 4, CAP = 200;
+const CAP = 200;
 
 export function randomFrom(seed) {
   let state = seed;
@@ -23,7 +24,7 @@ export function randomFrom(seed) {
   };
 }
 
-function playGame(engine, rules, seed, level) {
+function playGame(engine, rules, seed, level, opening, noise) {
   const random = randomFrom(seed);
   const line = [R.createInitialPosition(rules)];
   const push = (action) => line.push(R.applyAction(line.at(-1), action));
@@ -36,7 +37,7 @@ function playGame(engine, rules, seed, level) {
       for (let slot = 0; slot < 3; slot += 1) for (const side of ['white', 'black']) push(armies[side][slot]);
       continue;
     }
-    if (line.length <= OPENING) {
+    if (line.length <= opening || (noise && random() < noise)) {
       const legal = R.legalActions(position);
       push(legal[Math.floor(random() * legal.length)]);
       continue;
@@ -51,8 +52,9 @@ const isProgram = process.argv[1] === fileURLToPath(import.meta.url);
 if (isProgram && isMainThread) {
   const args = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map((x) => x.trim().split(' ')));
   const level = Number(args.level ?? 5), games = Number(args.games ?? 400), workers = Number(args.workers ?? 4);
+  const opening = Number(args.opening ?? 4), noise = Number(args.noise ?? 0);
   const ids = args.only ? args.only.split(',') : [...VARIANT_IDS];
-  const queue = ids.flatMap((id) => Array.from({ length: Math.ceil(games / 20) }, (_, i) => ({ id, from: i * 20, to: Math.min(games, i * 20 + 20), level })));
+  const queue = ids.flatMap((id) => Array.from({ length: Math.ceil(games / 20) }, (_, i) => ({ id, from: i * 20, to: Math.min(games, i * 20 + 20), level, opening, noise })));
   const rows = Object.fromEntries(ids.map((id) => [id, { white: 0, black: 0, draw: 0, reasons: {}, lengths: [] }]));
   await Promise.all(Array.from({ length: workers }, () => new Promise((done, fail) => {
     const worker = new Worker(new URL(import.meta.url));
@@ -72,14 +74,14 @@ if (isProgram && isMainThread) {
     const { lengths, ...row } = rows[id];
     return [id, { ...row, median: lengths.sort((a, b) => a - b)[lengths.length >> 1] }];
   }));
-  const report = { level, games, opening: OPENING, cap: CAP, results };
+  const report = { level, games, opening, ...(noise ? { noise } : {}), cap: CAP, results };
   if (args.out) await writeFile(args.out, `${JSON.stringify(report, null, 1)}\n`);
   console.table(Object.fromEntries(Object.entries(results).map(([id, { white, black, draw, median }]) => [id, { white, black, draw, median }])));
 } else if (isProgram) {
   const engine = await deepEngine();
-  parentPort.on('message', ({ id, from, to, level }) => {
+  parentPort.on('message', ({ id, from, to, level, opening, noise }) => {
     const played = [];
-    for (let seed = from; seed < to; seed += 1) played.push(playGame(engine, variantRules(id), seed + 1, level));
+    for (let seed = from; seed < to; seed += 1) played.push(playGame(engine, variantRules(id), seed + 1, level, opening, noise));
     parentPort.postMessage({ id, played });
   });
 }

@@ -78,6 +78,15 @@ pub enum Capture { Return = 0, Bank = 1, Gone = 2, Turncoat = 3, Shove = 4 }
 #[repr(u8)]
 pub enum Tempo { Single = 0, BlackOpensTwice = 1, AlwaysTwice = 2, BlackStarts = 3 }
 
+/// Who places the kings. `OneForBoth`: White places both, then Black picks a side.
+#[derive(Clone, Copy, PartialEq, Debug)]
+#[repr(u8)]
+pub enum Kings { WhiteFirst = 0, BlackFirst = 1, OneForBoth = 2 }
+/// Under `Tempo::AlwaysTwice`, who has fewer or more actions on a first turn. Normally the starter has one.
+#[derive(Clone, Copy, PartialEq, Debug)]
+#[repr(u8)]
+pub enum Opening { StarterOne = 0, BothOne = 1, BothTwo = 2 }
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Rules {
     pub capture: Capture,
@@ -93,6 +102,8 @@ pub struct Rules {
     pub limits: u32,
     /// The most a reserve holds under `Capture::Bank`; the rest returns to its owner.
     pub capacity: u8,
+    pub kings: Kings,
+    pub opening: Opening,
     /// The parts of `Position::memory` these limits read. The rest stays zero, so it cannot tell positions apart.
     track: u16,
 }
@@ -124,17 +135,20 @@ const LAST: u16 = 0x3000;
 impl Rules {
     pub const fn new(capture: Capture) -> Rules {
         Rules { capture, checking_drops: false, line: false, stalemate_loses: false, repeat_loses: false, tempo: Tempo::Single,
-            setup: false, hidden: false, limits: 0, capacity: 6, track: 0 }
+            setup: false, hidden: false, limits: 0, capacity: 6, kings: Kings::WhiteFirst, opening: Opening::StarterOne, track: 0 }
     }
     /// `flags`: 1 checking drops, 2 four in line wins, 4 stalemate loses, 8 a third repetition loses,
-    /// 16 setup phase, 32 setup on the home rows only.
+    /// 16 setup phase, 32 setup on the home rows only, 64 both first turns have one action, 128 both have two,
+    /// 256 Black places a king first, 512 White places both kings and Black picks a side.
     pub fn from_codes(capture: u32, flags: u32, tempo: u32, limits: u32, capacity: u32) -> Rules {
         Rules {
             capture: [Capture::Return, Capture::Bank, Capture::Gone, Capture::Turncoat, Capture::Shove][capture as usize],
             checking_drops: flags & 1 != 0, line: flags & 2 != 0, stalemate_loses: flags & 4 != 0, repeat_loses: flags & 8 != 0,
             tempo: [Tempo::Single, Tempo::BlackOpensTwice, Tempo::AlwaysTwice, Tempo::BlackStarts][tempo as usize],
             setup: flags & 16 != 0, hidden: flags & 32 != 0, limits, capacity: capacity as u8,
-            track: if limits & (limit::NOT_FIRST_TURN | limit::AFTER_THREE_TURNS) != 0 { TURNS } else { 0 }
+            kings: if flags & 256 != 0 { Kings::BlackFirst } else if flags & 512 != 0 { Kings::OneForBoth } else { Kings::WhiteFirst },
+            opening: if flags & 64 != 0 { Opening::BothOne } else if flags & 128 != 0 { Opening::BothTwo } else { Opening::StarterOne },
+            track: if limits & (limit::NOT_FIRST_TURN | limit::AFTER_THREE_TURNS) != 0 || flags & 64 != 0 { TURNS } else { 0 }
                 | if limits & (limit::ENEMY_HAS_DROPPED | limit::BOTH_DROPPED_ONE | limit::BOTH_DROPPED_TWO | limit::FIRST_USE) != 0 { DROPPED } else { 0 }
                 | if limits & limit::ONCE != 0 { EVER } else { 0 } | if limits & limit::NOT_TWICE_RUNNING != 0 { LAST } else { 0 },
         }
@@ -142,7 +156,7 @@ impl Rules {
     fn reshapes(&self) -> bool { matches!(self.capture, Capture::Turncoat | Capture::Shove) }
 }
 
-/// from 0..16 is a move, 16 a drop, 17 a king placement.
+/// from 0..16 is a move, 16 a drop, 17 a king placement, 18 the king of the side Black picks.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Move(pub u16);
 impl Move {
@@ -173,7 +187,8 @@ pub struct Position {
     pub all: [u16; 2],
     pub bank: [[u8; 4]; 2],
     pub turn: usize,
-    /// 0 and 1 place the kings, 2 is setup, 3 is play, 4 is play after White's first turn (only under BlackOpensTwice).
+    /// 0 and 1 place the kings, 2 is setup, 3 is play, 4 is play after White's first turn (only under BlackOpensTwice),
+    /// 5 is Black picking a side.
     pub phase: u8,
     /// Actions the side to move still has after this one.
     pub more: u8,
@@ -182,13 +197,22 @@ pub struct Position {
 }
 pub const SETUP: u8 = 2;
 pub const PLAY: u8 = 3;
+pub const CHOOSE: u8 = 5;
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Outcome { Win(usize, &'static str), Draw(&'static str) }
 
 impl Position {
+    /// Before any king is down. `Kings::BlackFirst` starts from the second phase instead; see `first`.
     pub fn start() -> Position {
         Position { pieces: [[0; 4]; 2], all: [0; 2], bank: [[0, 1, 1, 1]; 2], turn: 0, phase: 0, more: 0, memory: 0 }
     }
+    pub fn first(rules: &Rules) -> Position {
+        let mut p = Position::start();
+        if rules.kings == Kings::BlackFirst { p.phase = 1; p.turn = 1; }
+        p
+    }
+    #[inline(always)]
+    pub fn playing(&self) -> bool { self.phase == PLAY || self.phase == PLAY + 1 }
     #[inline(always)]
     pub fn occupied(&self) -> u16 { self.all[0] | self.all[1] }
     #[inline(always)]
@@ -233,6 +257,7 @@ impl Position {
             out.add(17, 0, if self.phase == 0 { 0xf000 } else { 0x000f } & !occupied);
             return;
         }
+        if self.phase == CHOOSE { out.add(18, 0, self.pieces[0][0] | self.pieces[1][0]); return; }
         let (side, enemy) = (self.turn, 1 - self.turn);
         let king = self.king(side);
         let enemy_king = self.pieces[enemy][0];
@@ -351,10 +376,29 @@ impl Position {
         let mut n = *self;
         let (side, enemy, bit) = (self.turn, 1 - self.turn, 1u16 << m.to());
         if m.from() == 17 {
-            n.pieces[side][0] |= bit;
-            n.all[side] |= bit;
-            n.phase = if self.phase == 0 { 1 } else if rules.setup { SETUP } else { PLAY };
-            n.turn = if n.phase == PLAY && rules.tempo == Tempo::BlackStarts { 1 } else { enemy };
+            // The phase names the king. The side placing it can be the other one.
+            let owner = self.phase as usize;
+            n.pieces[owner][0] |= bit;
+            n.all[owner] |= bit;
+            if n.pieces[1 - owner][0] == 0 {
+                n.phase = 1 - self.phase;
+                if rules.kings != Kings::OneForBoth { n.turn = enemy; }
+            } else if rules.kings == Kings::OneForBoth {
+                n.phase = CHOOSE;
+                n.turn = 1;
+            } else { n.begin(rules, (rules.tempo == Tempo::BlackStarts && !rules.setup) as usize); }
+            return n;
+        }
+        if m.from() == 18 {
+            let swap = self.pieces[0][0] & bit != 0;
+            if swap {
+                // Black takes the side that starts: the kings trade files, colours stay with the players.
+                n.pieces = [[0; 4]; 2];
+                n.pieces[0][0] = self.pieces[1][0] << 12;
+                n.pieces[1][0] = self.pieces[0][0] >> 12;
+                n.all = [n.pieces[0][0], n.pieces[1][0]];
+            }
+            n.begin(rules, swap as usize);
             return n;
         }
         let piece = m.piece();
@@ -413,9 +457,15 @@ impl Position {
             Tempo::Single | Tempo::BlackStarts => n.turn = enemy,
             _ if self.more > 0 && !n.in_check(enemy) => n.more -= 1,
             Tempo::BlackOpensTwice => { n.turn = enemy; n.more = (self.phase == PLAY) as u8; n.phase = PLAY + 1; }
-            Tempo::AlwaysTwice => { n.turn = enemy; n.more = 1; }
+            Tempo::AlwaysTwice => { n.turn = enemy; n.more = (rules.opening != Opening::BothOne || n.memory >> (enemy * 2) & 3 != 0) as u8; }
         }
         n
+    }
+    /// Both kings are down.
+    fn begin(&mut self, rules: &Rules, first: usize) {
+        self.phase = if rules.setup { SETUP } else { PLAY };
+        self.turn = first;
+        self.more = (rules.opening == Opening::BothTwo) as u8;
     }
     /// Who acted last: with one action left it is still that player's turn.
     #[inline(always)]

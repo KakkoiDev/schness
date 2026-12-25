@@ -1,9 +1,21 @@
-export const RESULTS_NOTE = 'Measured over 400 games of the level 5 bot against itself, each after four random actions. A game still going after 200 actions counts as a draw. People’s results will differ.';
+export const RESULTS_NOTE = 'Measured over 400 games of the level 5 bot against itself, each after four random actions. A game still going after 200 actions counts as a draw. A random start can favour whoever plays the fifth action. People’s results will differ.';
 
 /** Games won by White, drawn, and won by Black, from `scripts/measure-variant-results.js`. */
 export const VARIANT_RESULTS = Object.freeze({
   canonical: [47, 318, 35],
   'double-time': [207, 0, 193],
+  'double-fair': [209, 0, 191],
+  'double-no-mate': [204, 0, 196],
+  'double-checks': [210, 0, 190],
+  'double-checks-pick': [214, 0, 186],
+  'double-checks-black-first': [205, 0, 195],
+  'double-checks-one-each': [373, 0, 27],
+  'double-checks-two-each': [46, 0, 354],
+  'double-checks-quiet-start': [193, 0, 207],
+  'double-checks-after-drop': [241, 0, 159],
+  'double-checks-after-two': [190, 0, 210],
+  'double-checks-once': [203, 0, 197],
+  'double-pick': [223, 2, 175],
   turncoat: [246, 87, 67],
   'four-in-line': [156, 147, 97],
   'over-the-edge': [167, 181, 52],
@@ -45,15 +57,15 @@ export const VARIANT_RESULTS = Object.freeze({
 });
 
 /** White, draw and Black as whole percentages that add up to 100. */
-export function resultShares(id) {
-  const counts = VARIANT_RESULTS[id], total = counts.reduce((sum, count) => sum + count);
+export function resultShares(counts) {
+  const total = counts.reduce((sum, count) => sum + count);
   const shares = counts.map((count) => Math.floor(count * 100 / total));
   const byRemainder = [0, 1, 2].sort((a, b) => counts[b] * 100 % total - counts[a] * 100 % total);
   for (let left = 100 - shares.reduce((sum, share) => sum + share), i = 0; left > 0; left -= 1, i += 1) shares[byRemainder[i]] += 1;
   return shares;
 }
 
-export function resultText(id) {
-  const [white, draw, black] = resultShares(id);
+export function resultText(counts) {
+  const [white, draw, black] = resultShares(counts);
   return `Bot vs bot: White wins ${white}% · Draw ${draw}% · Black wins ${black}%`;
 }

@@ -17,8 +17,8 @@ test('every variant shows the results that were measured for it', async () => {
 });
 
 test('shares are whole percentages that add up to 100', () => {
-  for (const id of VARIANT_IDS) assert.equal(resultShares(id).reduce((a, b) => a + b), 100, id);
-  assert.match(resultText('canonical'), /^Bot vs bot: White wins \d+% · Draw \d+% · Black wins \d+%$/);
-  assert.notEqual(translateText(resultText('canonical'), 'ja'), resultText('canonical'));
+  for (const id of VARIANT_IDS) assert.equal(resultShares(VARIANT_RESULTS[id]).reduce((a, b) => a + b), 100, id);
+  assert.match(resultText(VARIANT_RESULTS.canonical), /^Bot vs bot: White wins \d+% · Draw \d+% · Black wins \d+%$/);
+  assert.notEqual(translateText(resultText(VARIANT_RESULTS.canonical), 'ja'), resultText(VARIANT_RESULTS.canonical));
   assert.notEqual(translateText(RESULTS_NOTE, 'ja'), RESULTS_NOTE);
 });

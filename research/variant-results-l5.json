@@ -430,6 +430,115 @@
     "checkmate": 294
    },
    "median": 31
+  },
+  "double-fair": {
+   "white": 209,
+   "black": 191,
+   "draw": 0,
+   "reasons": {
+    "checkmate": 400
+   },
+   "median": 24
+  },
+  "double-no-mate": {
+   "white": 204,
+   "black": 196,
+   "draw": 0,
+   "reasons": {
+    "checkmate": 400
+   },
+   "median": 27
+  },
+  "double-checks": {
+   "white": 210,
+   "black": 190,
+   "draw": 0,
+   "reasons": {
+    "checkmate": 400
+   },
+   "median": 21
+  },
+  "double-checks-pick": {
+   "white": 214,
+   "black": 186,
+   "draw": 0,
+   "reasons": {
+    "checkmate": 400
+   },
+   "median": 10
+  },
+  "double-checks-black-first": {
+   "white": 205,
+   "black": 195,
+   "draw": 0,
+   "reasons": {
+    "checkmate": 400
+   },
+   "median": 19
+  },
+  "double-checks-one-each": {
+   "white": 373,
+   "black": 27,
+   "draw": 0,
+   "reasons": {
+    "checkmate": 400
+   },
+   "median": 6
+  },
+  "double-checks-two-each": {
+   "white": 46,
+   "black": 354,
+   "draw": 0,
+   "reasons": {
+    "checkmate": 400
+   },
+   "median": 14
+  },
+  "double-checks-quiet-start": {
+   "white": 193,
+   "black": 207,
+   "draw": 0,
+   "reasons": {
+    "checkmate": 400
+   },
+   "median": 21
+  },
+  "double-checks-after-drop": {
+   "white": 241,
+   "black": 159,
+   "draw": 0,
+   "reasons": {
+    "checkmate": 400
+   },
+   "median": 19
+  },
+  "double-checks-after-two": {
+   "white": 190,
+   "black": 210,
+   "draw": 0,
+   "reasons": {
+    "checkmate": 400
+   },
+   "median": 25
+  },
+  "double-checks-once": {
+   "white": 203,
+   "black": 197,
+   "draw": 0,
+   "reasons": {
+    "checkmate": 400
+   },
+   "median": 24
+  },
+  "double-pick": {
+   "white": 223,
+   "black": 175,
+   "draw": 2,
+   "reasons": {
+    "checkmate": 398,
+    "cap": 2
+   },
+   "median": 38
   }
  }
 }

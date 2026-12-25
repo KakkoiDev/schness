@@ -43,10 +43,12 @@ const PIECE_CODE = { [KING]: 'K', [ROOK]: 'R', [BISHOP]: 'B', [KNIGHT]: 'N' };
 const MOVE_ACTIONS=Array.from({length:16},(_,from)=>Array.from({length:16},(_,to)=>Object.freeze({type:'move',from,to})));
 const DROP_ACTIONS=Object.fromEntries(BANK_PIECES.map(piece=>[piece,Array.from({length:16},(_,to)=>Object.freeze({type:'drop',piece,to}))]));
 const KING_ACTIONS=Array.from({length:16},(_,to)=>Object.freeze({type:'place-king',to}));
+const SIDE_ACTIONS=Array.from({length:16},(_,to)=>Object.freeze({type:'choose-side',to}));
 const ACTION_KEYS=new WeakMap();
 for(const row of MOVE_ACTIONS)for(const a of row)ACTION_KEYS.set(a,`move:${a.from}:${a.to}`);
 for(const row of Object.values(DROP_ACTIONS))for(const a of row)ACTION_KEYS.set(a,`drop:${a.piece}:${a.to}`);
 for(const a of KING_ACTIONS)ACTION_KEYS.set(a,`place-king:${a.to}`);
+for(const a of SIDE_ACTIONS)ACTION_KEYS.set(a,`choose-side:${a.to}`);
 const STEP_TARGETS=Object.fromEntries([[KING,KING_STEPS],[KNIGHT,KNIGHT_STEPS]].map(([piece,steps])=>[piece,Array.from({length:16},(_,from)=>steps.map(([dy,dx])=>squareAt((from>>2)+dy,(from&3)+dx)).filter(to=>to!==null))]));
 const RAY_TARGETS=Object.fromEntries([[ROOK,ORTHOGONAL],[BISHOP,DIAGONAL]].map(([piece,directions])=>[piece,Array.from({length:16},(_,from)=>directions.map(([dy,dx])=>{
  const ray=[];for(let distance=1;distance<4;distance++){const to=squareAt((from>>2)+dy*distance,(from&3)+dx*distance);if(to===null)break;ray.push(to);}return ray;
@@ -80,8 +82,8 @@ export function createInitialPosition(rules = DEFAULT_RULES) {
       [WHITE]: [...BANK_PIECES],
       [BLACK]: [...BANK_PIECES],
     },
-    turn: WHITE,
-    phase: 'place-white-king',
+    turn: rules.kings === 'black-first' ? BLACK : WHITE,
+    phase: rules.kings === 'black-first' ? 'place-black-king' : 'place-white-king',
     repetitions: {},
     research: { turns: { white: 0, black: 0 }, deployed: { white: [], black: [] }, checkingDrops: { white: 0, black: 0 }, lastCheckingDrop: { white: false, black: false }, ...(rules.experiment === 'double-time' ? { more: 0 } : {}) },
     rules: normalizeRules(rules),
@@ -140,6 +142,10 @@ function generateLegalActions(position, suppliedMasks, countOnly=false) {
     for(const to of homeRank(position.phase==='place-white-king'?WHITE:BLACK))if(!position.board[to]){count++;if(actions)actions.push(KING_ACTIONS[to]);}
     return countOnly?count:actions;
   }
+  if(position.phase==='choose-side'){
+    position.board.forEach((occupant,to)=>{if(occupant){count++;if(actions)actions.push(SIDE_ACTIONS[to]);}});
+    return countOnly?count:actions;
+  }
   if(RESHAPING.has(position.rules?.experiment)){const tried=trialActions(position);return countOnly?tried.length:tried;}
   const player=position.turn,enemy=opponent(player),board=position.board;
   const masks=suppliedMasks ?? boardMasks(board),scratch=new Uint16Array(9),rules=rulesOf(position);
@@ -173,7 +179,7 @@ function generateLegalActions(position, suppliedMasks, countOnly=false) {
     if(action.type==='drop' && (simpleDrop?masksCheckAfterDrop(masks,player,action.piece,action.to):masksInCheck(next,enemy))){
       if(!checkingDropAllowed(position,action))return;
       // Checking-drop replies consume reserves, so recursive mate legality terminates.
-      if(rules.experiment==='no-drop-mate' && !generateLegalActions(applyUnchecked(position,action,false),undefined,true))return;
+      if(dropPolicy(rules)==='no-drop-mate' && !generateLegalActions(applyUnchecked(position,action,false),undefined,true))return;
     }
     count++;if(actions)actions.push(action);
   }
@@ -199,6 +205,8 @@ function generateLegalActions(position, suppliedMasks, countOnly=false) {
  * Rules under which an action changes more than its own two squares. The pin
  * and evasion shortcuts above assume it does not, so these try every action.
  */
+/** Which limit applies to a checking drop: named beside Double time, or the experiment itself. */
+function dropPolicy(rules) { return rules.dropLimit ?? rules.experiment; }
 const RESHAPING = new Set(['turncoat', 'shove']);
 /** Captures join the capturer's reserve while it has room, instead of going back to their owner. */
 export function banksCaptures(rules) { return rules?.experiment === 'capture-bank' || rules?.experiment === 'double-time'; }
@@ -344,12 +352,21 @@ export function positionKey(position) {
   const rights = researchRules.experiment === 'protected-opening' ? PLAYERS_ARRAY.map(player => position.research.deployed[player].length > 0)
     : ['grace', 'first-turn-quiet', 'protected-first-turn'].includes(researchRules.experiment) ? position.research.turns
       : ['mutual-one', 'mutual-two'].includes(researchRules.experiment) ? position.research.deployed
-        : researchRules.experiment === 'double-time' ? position.research.more
+        : researchRules.experiment === 'double-time' ? doubleTimeRights(position, researchRules)
         : researchRules.experiment === 'limited-check' ? position.research.checkingDrops
           : researchRules.experiment === 'cooldown' ? position.research.lastCheckingDrop
       : researchRules.experiment === 'quiet-return' ? { turns: position.research.turns, deployed: position.research.deployed } : null;
   const extra = researchRules.experiment ? `|${serializedRules(researchRules)}|${JSON.stringify(rights)}` : '';
   return `${rules}${extra}|${position.phase}|${position.turn}|${board}|${whiteBank}|${blackBank}`;
+}
+
+/** What a Double time position remembers besides its pieces. */
+function doubleTimeRights({ research }, { dropLimit, opening }) {
+  if (!dropLimit && !opening) return research.more;
+  return [research.more,
+    dropLimit === 'first-turn-quiet' || opening === 'both-one' ? research.turns : 0,
+    dropLimit === 'protected-opening' || dropLimit === 'mutual-two' ? research.deployed : 0,
+    dropLimit === 'limited-check' ? research.checkingDrops : 0];
 }
 
 export function getResult(position) {
@@ -390,6 +407,7 @@ export function actionKey(action) {
   if (!action || typeof action !== 'object') return 'invalid';
   const cached=ACTION_KEYS.get(action);if(cached!==undefined)return cached;
   if (action.type === 'place-king') return `place-king:${action.to}`;
+  if (action.type === 'choose-side') return `choose-side:${action.to}`;
   if (action.type === 'move') return `move:${action.from}:${action.to}`;
   if (action.type === 'drop') return `drop:${action.piece}:${action.to}`;
   return 'invalid';
@@ -409,7 +427,7 @@ export function makeSearchAction(position, action, nextMasks) {
   const player=position.turn;
   const undo={action,turn:player,phase:position.phase,to:position.board[action.to],
     from:action.type==='move'?position.board[action.from]:null};
-  if(rulesOf(position).experiment && action.type!=='place-king'){
+  if(rulesOf(position).experiment){
     undo.research={turns:position.research.turns[player],checkingDrops:position.research.checkingDrops[player],
       lastCheckingDrop:position.research.lastCheckingDrop[player],deployed:position.research.deployed[player].slice(),more:position.research.more};
   }
@@ -435,14 +453,27 @@ function advancePosition(next, action, countRepetition, undo, suppliedNextMasks)
   const rules = rulesOf(next);
 
   if (action.type === 'place-king') {
-    next.board[action.to] = occupantOf(player, KING);
-    if (phase === 'place-white-king') {
-      next.phase = 'place-black-king';
+    // The phase names the king; under `one-for-both` White places the two of them.
+    const owner = phase === 'place-white-king' ? WHITE : BLACK;
+    next.board[action.to] = occupantOf(owner, KING);
+    if (!next.board.some((occupant) => occupant?.owner === opponent(owner))) {
+      next.phase = owner === WHITE ? 'place-black-king' : 'place-white-king';
+      if (rules.kings !== 'one-for-both') next.turn = opponent(owner);
+    } else if (rules.kings === 'one-for-both') {
+      next.phase = 'choose-side';
       next.turn = BLACK;
-    } else {
-      next.phase = rules.setup ? 'setup' : 'play';
-      next.turn = WHITE;
+    } else begin(next, rules, WHITE);
+  } else if (action.type === 'choose-side') {
+    const swap = next.board[action.to].owner === WHITE;
+    if (swap) {
+      // Black takes the side that starts. Colours stay with the players, so the kings trade files instead.
+      const white = kingSquare(next, WHITE), black = kingSquare(next, BLACK);
+      if (undo) undo.changed = [[white, next.board[white]], [black, next.board[black]], [black + 12, next.board[black + 12]], [white - 12, next.board[white - 12]]];
+      next.board[white] = next.board[black] = null;
+      next.board[black + 12] = occupantOf(WHITE, KING);
+      next.board[white - 12] = occupantOf(BLACK, KING);
     }
+    begin(next, rules, swap ? BLACK : WHITE);
   } else if (action.type === 'move') {
     const moving = next.board[action.from];
     const captured = next.board[action.to];
@@ -467,7 +498,7 @@ function advancePosition(next, action, countRepetition, undo, suppliedNextMasks)
     next.turn = opponent(player);
   }
 
-  if (rules.experiment && action.type !== 'place-king') {
+  if (rules.experiment && (action.type === 'move' || action.type === 'drop')) {
     const wasCheckingDrop = action.type === 'drop' && (suppliedNextMasks ? masksInCheck(suppliedNextMasks,opponent(player)) : boardInCheck(next.board, opponent(player)));
     next.research.checkingDrops[player] = Math.min(1, next.research.checkingDrops[player] + Number(wasCheckingDrop));
     next.research.lastCheckingDrop[player] = wasCheckingDrop;
@@ -480,7 +511,7 @@ function advancePosition(next, action, countRepetition, undo, suppliedNextMasks)
       // Check ends the turn, so nobody ever faces two actions without a chance to answer.
       const again = next.research.more > 0 && !(suppliedNextMasks ? masksInCheck(suppliedNextMasks, opponent(player)) : boardInCheck(next.board, opponent(player)));
       if (again) next.turn = player;
-      next.research.more = again ? 0 : 1;
+      next.research.more = again || (rules.opening === 'both-one' && !next.research.turns[next.turn]) ? 0 : 1;
     }
     if (phase === 'setup' && !next.banks.white.length && !next.banks.black.length) {
       next.phase = 'play';
@@ -494,6 +525,13 @@ function advancePosition(next, action, countRepetition, undo, suppliedNextMasks)
     next.repetitions[key] = (next.repetitions[key] ?? 0) + 1;
   }
   return next;
+}
+
+/** Both kings are down. */
+function begin(next, rules, first) {
+  next.phase = rules.setup ? 'setup' : 'play';
+  next.turn = first;
+  if (rules.opening === 'both-two') next.research.more = 1;
 }
 
 function attackSquares(board,from,piece){
@@ -560,7 +598,7 @@ function validatePosition(position) {
     throw new Error('A Schness board must contain exactly 16 squares');
   }
   if (!PLAYERS.has(position.turn)) throw new Error('Invalid player turn');
-  if (!['place-white-king', 'place-black-king', 'setup', 'play'].includes(position.phase)) {
+  if (!['place-white-king', 'place-black-king', 'choose-side', 'setup', 'play'].includes(position.phase)) {
     throw new Error('Invalid game phase');
   }
   if (position.rules && typeof position.rules.allowCheckingDrops !== 'boolean') {
@@ -581,6 +619,13 @@ function validatePosition(position) {
   }
 }
 
+/** Switches tried on top of Double time. Each is off when absent. */
+export const DOUBLE_TIME_OPTIONS = Object.freeze({
+  dropLimit: ['first-turn-quiet', 'protected-opening', 'mutual-two', 'limited-check', 'no-drop-mate'],
+  kings: ['black-first', 'one-for-both'],
+  opening: ['both-one', 'both-two'],
+});
+
 function normalizeRules(rules) {
   if (!rules || typeof rules.allowCheckingDrops !== 'boolean') {
     throw new Error('Invalid ruleset');
@@ -588,6 +633,9 @@ function normalizeRules(rules) {
   if (rules.experiment) {
     if (!['protected-recurring', 'protected-opening', 'grace', 'quiet-return', 'setup', 'first-turn-quiet', 'protected-first-turn', 'mutual-one', 'mutual-two', 'limited-check', 'cooldown', 'no-drop-mate', 'home-half-check', 'distant-check', 'supported-check', 'countercheck-only', 'knight-check', 'bishop-check', 'rook-check', 'capture-bank', 'permanent-loss', 'turncoat', 'shove', 'four-in-line', 'double-time'].includes(rules.experiment)) throw new Error('Unknown experiment');
     if (banksCaptures(rules) && (!Number.isInteger(rules.bankCapacity) || rules.bankCapacity < 3 || rules.bankCapacity > 6)) throw new Error('Invalid bank capacity');
+    for (const [option, values] of Object.entries(DOUBLE_TIME_OPTIONS)) {
+      if (rules[option] !== undefined && (rules.experiment !== 'double-time' || !values.includes(rules[option]))) throw new Error('Unknown Double time option');
+    }
     if (rules.experiment === 'setup' && (!rules.setup || !PLAYERS.has(rules.firstPlayer))) throw new Error('Invalid setup rules');
     return Object.freeze(rules);
   }
@@ -609,31 +657,31 @@ function assertSquare(square) {
 function checkingDropAllowed(position, action) {
   const rules = rulesOf(position);
   if (!rules.allowCheckingDrops || position.phase === 'setup') return false;
-  const enemy = opponent(position.turn);
+  const enemy = opponent(position.turn), policy = dropPolicy(rules);
   // These policies restrict checking drops only; quiet drops remain ordinary legal actions.
   if (action.type !== 'drop') return true;
-  if (rules.experiment === 'home-half-check') return position.turn === WHITE ? action.to >= 8 : action.to < 8;
-  if (rules.experiment === 'distant-check') {
+  if (policy === 'home-half-check') return position.turn === WHITE ? action.to >= 8 : action.to < 8;
+  if (policy === 'distant-check') {
     const king = kingSquare(position, enemy);
     return Math.max(Math.abs(Math.floor(action.to / 4) - Math.floor(king / 4)), Math.abs(action.to % 4 - king % 4)) >= 2;
   }
-  if (rules.experiment === 'supported-check') return boardAttacks(boardAfter(position, action), action.to, position.turn);
-  if (rules.experiment === 'countercheck-only') return boardInCheck(position.board, position.turn);
-  if (['knight-check', 'bishop-check', 'rook-check'].includes(rules.experiment)) return action.piece === rules.experiment.split('-')[0];
-  if (['first-turn-quiet', 'protected-first-turn'].includes(rules.experiment) && position.research.turns[position.turn] === 0) return false;
-  if (['mutual-one', 'mutual-two'].includes(rules.experiment)) {
-    const required = rules.experiment === 'mutual-one' ? 1 : 2;
+  if (policy === 'supported-check') return boardAttacks(boardAfter(position, action), action.to, position.turn);
+  if (policy === 'countercheck-only') return boardInCheck(position.board, position.turn);
+  if (['knight-check', 'bishop-check', 'rook-check'].includes(policy)) return action.piece === policy.split('-')[0];
+  if (['first-turn-quiet', 'protected-first-turn'].includes(policy) && position.research.turns[position.turn] === 0) return false;
+  if (['mutual-one', 'mutual-two'].includes(policy)) {
+    const required = policy === 'mutual-one' ? 1 : 2;
     if (Math.min(position.research.deployed.white.length, position.research.deployed.black.length) < required) return false;
   }
-  if (rules.experiment === 'limited-check' && position.research.checkingDrops[position.turn] >= 1) return false;
-  if (rules.experiment === 'cooldown' && position.research.lastCheckingDrop[position.turn]) return false;
-  if (['protected-recurring', 'protected-first-turn'].includes(rules.experiment)) {
+  if (policy === 'limited-check' && position.research.checkingDrops[position.turn] >= 1) return false;
+  if (policy === 'cooldown' && position.research.lastCheckingDrop[position.turn]) return false;
+  if (['protected-recurring', 'protected-first-turn'].includes(policy)) {
     return position.board.some(piece => piece?.owner === enemy && piece.piece !== KING);
   }
-  if (rules.experiment === 'protected-opening') return position.research.deployed[enemy].length > 0;
-  if (rules.experiment === 'grace' || rules.experiment === 'quiet-return') {
+  if (policy === 'protected-opening') return position.research.deployed[enemy].length > 0;
+  if (policy === 'grace' || policy === 'quiet-return') {
     if (Math.min(position.research.turns.white, position.research.turns.black) < 3) return false;
-    if (rules.experiment === 'quiet-return' && position.research.deployed[position.turn].includes(action.piece)) return false;
+    if (policy === 'quiet-return' && position.research.deployed[position.turn].includes(action.piece)) return false;
   }
   return true;
 }

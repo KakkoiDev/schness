@@ -22,13 +22,13 @@ struct Played { winner: Option<usize>, why: &'static str, plies: usize, nodes: [
 
 /// With `fresh`, a side forgets its earlier searches before each action, as the app's levels do.
 fn game(sides: &mut [Search; 2], fresh: bool, limits: impl Fn(usize) -> Limits, opening: usize, noise: usize, random: &mut Random) -> Played {
-    let mut p = Position::start();
+    let mut p = Position::first(&sides[0].rules);
     let mut seen: HashMap<u64, u32> = HashMap::new();
     let mut nodes = [Vec::new(), Vec::new()];
     for s in sides.iter_mut() { s.clear(); }
     for plies in 0..300 {
         let here = p.key();
-        let repeats = if p.phase >= PLAY { let n = seen.entry(here).or_insert(0); *n += 1; *n } else { 0 };
+        let repeats = if p.playing() { let n = seen.entry(here).or_insert(0); *n += 1; *n } else { 0 };
         match sides[0].outcome(&p, repeats) {
             Some(Outcome::Win(w, why)) => return Played { winner: Some(w), why, plies, nodes },
             Some(Outcome::Draw(why)) => return Played { winner: None, why, plies, nodes },

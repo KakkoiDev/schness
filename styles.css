@@ -724,3 +724,5 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .variant-count::after { content:" +" }
 .variant-family[open] .variant-count::after { content:" −" }
 .variant-family .variant-grid { padding:0 var(--space-4) var(--space-4) }
+.archive-row { display:grid;align-content:space-between;gap:var(--space-2);padding:var(--space-3) 0;border-top:1px solid var(--line) }
+.archive-row p { margin:0 }

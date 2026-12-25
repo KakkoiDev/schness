@@ -8,6 +8,47 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-25 — Every tried rule in the lab, and does picking a side work when it is played?
+
+**Question.** The balance numbers for "pick a side" assumed that both players choose well. Do they hold when the bots
+really place the kings and pick?
+
+**Method.** The Double time rules tried so far became real rulesets (`DOUBLE_VARIANTS`). Bots at levels 4, 5 and 6 place
+both kings, pick a side and play, with one action in ten random (`measure-variant-results.js --opening 0 --noise 0.1`).
+
+| White's share (White places, Black picks) | Level 4 | Level 5 | Level 6 | Actions |
+|---|---|---|---|---|
+| Checks, no mate, pick a side | 37 | 55 | 63 | 24 to 31 |
+| Checks and mate, pick a side | 28 | 40 | 37 | 10 to 22 |
+| Quiet drops, pick a side | 57 | 51 | 58 | 34 to 37 |
+
+600 games each at levels 4 and 5, 200 at level 6.
+
+**Finding.** Not fair in play yet. The rule offers a fair choice only to someone who can tell which side is better, and these
+bots see a few actions ahead. This weakens "best candidate" in the entry below: it is fair on paper.
+
+**Also tried at level 5.** No drop mate plus one checking drop each: 44, 61, 55. No drop mate plus checks after two drops each:
+43, 62, 59 (White first, Black first, chooser). Neither beats no drop mate alone (49, 52, 51), at the same 26 to 27 actions.
+
+**Alternatives.** Choosing who starts, with the kings left where they are, needs no swap. Rejected: on the saved tables the
+placer keeps up to 77% with free checking drops, because the starter's king and the other king are not worth the same.
+
+**Decision.** Show all twelve in the lab, playable, and the 79 October rules as results only. The game is unchanged.
+
+**Next.** People play "no drop mate, pick a side"; bots that pick from measured tables, not from a shallow search.
+
+## 2026-12-25 — Why is the new Rust engine so much faster than the old one?
+
+**Question.** Both are Rust. One does 128 positions per ms, the other 4,100.
+
+**Evidence.** `research/engine-operations` times one step at a time: listing moves 28 times faster, naming a position 85,
+making a move 43, and no memory requests. Held to the old engine's 12,800 positions, the new one also reaches
+depth 6, so the extra depth is speed, not better pruning.
+
+**Decision.** Report in `docs/engine-old-vs-new-2026-12-25.md`. `engine-rust/` stays as the conformance reference.
+
+**Next.** Measure on a phone; tune the evaluation for Double time.
+
 ## 2026-12-24 — Can the faster game be made fair?
 
 **Question.** Drops that check make a fast game, but Black wins about two in three once kings are placed well. What do
