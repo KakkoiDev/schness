@@ -1,4 +1,4 @@
-import { MIX_RESULTS } from './mix-results.js';
+import { MIX_KINGS, MIX_RESULTS } from './mix-results.js';
 import { DEFAULT_VARIANT, description, mixChoices, mixClash, mixId, variantName, variantRules } from './variants.js';
 import { inviteHref, variantHref } from './variant-catalog.js';
 import { resultRow } from './variant-picker.js';
@@ -50,7 +50,7 @@ function show(note = '') {
   $('#mix-rules').textContent = description(variantRules(id));
   $('#mix-note').textContent = note;
   $('#mix-verdict').textContent = measured ? verdict(measured.slice(0, 3)) : 'Not measured yet';
-  $('#mix-results').replaceChildren(...(measured ? [resultRow(measured.slice(0, 3)), facts(measured)] : []));
+  $('#mix-results').replaceChildren(...(measured ? [resultRow(measured.slice(0, 3)), facts(measured, MIX_KINGS[id])] : []));
   $('#mix-bot').href = variantHref(id);
   $('#mix-friend').href = inviteHref(id);
   for (const chip of document.querySelectorAll('#fair-mixes button')) chip.setAttribute('aria-pressed', String(chip.value === id));
@@ -62,9 +62,10 @@ function choose(note) {
   history.replaceState(null, '', `?variant=${show(note)}`);
 }
 
-function facts([white, draw, black, actions, level]) {
+function facts([white, draw, black, actions, level], kings) {
   const line = document.createElement('small');
-  for (const text of [`${white + draw + black} games at level ${level}.`, `About ${actions} actions a game.`]) {
+  for (const text of [`${white + draw + black} games at level ${level}.`, `About ${actions} actions a game.`,
+    ...(kings ? [`With kings placed well, White scores ${kings[0]}% at level ${kings[1]}.`] : [])]) {
     const part = document.createElement('span');
     part.textContent = text;
     line.append(part, ' ');
@@ -72,7 +73,7 @@ function facts([white, draw, black, actions, level]) {
   return line;
 }
 
-const fair = fairMixes(MIX_RESULTS);
+const fair = fairMixes(MIX_RESULTS, MIX_KINGS);
 $('#fair-mixes').hidden = $('#fair-title').hidden = $('#fair-note').hidden = !fair.length;
 $('#fair-mixes').append(...fair.map((id) => {
   const chip = document.createElement('button');

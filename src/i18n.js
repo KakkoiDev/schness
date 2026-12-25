@@ -469,7 +469,7 @@ const JA = new Map(Object.entries({
   'Draws count for Black': '引き分けは黒の勝ち',
   'Only with one action a turn.': '1手番1回のときだけ。',
   'The fairest mixes': '最も公平な組み合わせ',
-  'The bot played every combination against itself. These came out closest to even at level 8. Tap one to load it.': 'ボット同士ですべての組み合わせを対局させました。レベル8で最も互角だったものです。タップすると読み込みます。',
+  'The bot played every combination against itself. At level 8 these stay even, also when both players choose their king squares well. Tap one to load it.': 'ボット同士ですべての組み合わせを対局させました。レベル8で、両者がキングをうまく置いても互角だったものです。タップすると読み込みます。',
   'Not measured yet': '未測定',
   'A placed army is already four in a line.': '全部置くと、最初から一列にそろってしまいます。',
   'Two actions a turn hardly ever end in a draw.': '1手番2回では、ほとんど引き分けになりません。',
@@ -528,6 +528,7 @@ const DOUBLE_JA = {
 };
 const PATTERNS = [
   [/^(\d+) games at level (\d)\.$/, 'レベル$2で$1局。'], [/^About (\d+) actions a game\.$/, '1局は約$1回の行動。'],
+  [/^With kings placed well, White scores (\d+)% at level (\d)\.$/, 'キングをうまく置くと、白の得点率は$1%（レベル$2）。'],
   [/^White (\d+)% · (\d+) actions$/, '白$1%・$2回'],
   [/^Double time, with a change\. (.*)$/, (_, rest) => `二手指しに変更を加えたルールです。${rest.match(/[^.;]+[.;]/g).map((part) => DOUBLE_JA[part.trim()] ?? part).join('')}`],
   [/^Reserve of (\d)(?: (?:to|or) (\d))?$/, (_, low, high) => `持ち駒は${low}${high ? `〜${high}` : ''}駒まで`],
