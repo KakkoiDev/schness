@@ -102,66 +102,111 @@ test('training warns the defender of forced mate before they move', async ({ pag
   expect(Math.abs(before.width - after.width)).toBeLessThan(1);
 });
 
-test('the rules are six steps, each played on the board', async ({ page }) => {
+test('the rules are exercises against the bot, each adding one rule', async ({ page }) => {
   await page.goto('/');
   // Nothing opens the rules for you.
   await expect(page.locator('#rules-dialog')).toBeHidden();
   await page.locator('header [data-open-rules]').click();
-  const title = page.locator('#demo-title'), line = page.locator('#demo-instruction'), next = page.locator('.rules-next');
-  const tap = (square) => page.locator(`#demo-board [data-square="${square}"]`).click(), reserve = page.locator('#demo-white-reserve');
+  const title = page.locator('#demo-title'), line = page.locator('#demo-instruction'), next = page.locator('.rules-next'), again = page.locator('#demo-restart');
+  const reserve = page.locator('#demo-white-reserve'), square = (at) => page.locator(`#demo-board [data-square="${at}"]`);
+  const ready = () => expect(square(0)).toBeEnabled({ timeout: 15_000 });
+  const move = async (from, to) => { await ready(); await square(from).click(); await square(to).click(); };
+  const drop = async (piece, to) => { await ready(); await reserve.locator(`[data-piece="${piece}"]`).click(); await square(to).click(); };
+  const learned = async (words) => { await expect(line).toHaveText(`Good. ${words}`, { timeout: 15_000 }); await expect(next).toHaveAttribute('data-variant', 'primary'); };
+
   await expect(title).toHaveText('Place your king');
   await expect(page.locator('.rules-back')).toBeHidden();
+  await expect(next).toHaveText('Skip');
   await expect(page.locator('#demo-board .square.placement')).toHaveCount(4);
-  await tap(14);
-  await expect(line).toHaveText('Good.');
-  await next.click();
-
-  await expect(title).toHaveText('Drop a piece');
-  // Only the rook is taught here: another piece marks no square.
-  await reserve.locator('[data-piece="knight"]').click();
-  await expect(page.locator('#demo-board .square.target')).toHaveCount(0);
-  await reserve.locator('[data-piece="rook"]').click();
-  await page.locator('#demo-board .square.target').first().click();
-  await expect(line).toHaveText('Good.');
-  await next.click();
-
-  await tap(8);
-  await tap(4);
-  await expect(line).toHaveText('Good.');
-  await next.click();
-
-  await tap(8);
-  await tap(0);
-  await expect(line).toHaveText('Check. Giving check ends your turn.');
-  await page.locator('#demo-restart').click();
-  await tap(8);
-  await tap(4);
-  await expect(page.locator('#demo-pips')).toHaveAttribute('aria-label', 'One action left');
-  // The rook has acted, so it marks no square.
-  await tap(4);
-  await expect(page.locator('#demo-board .square.target')).toHaveCount(0);
-  await tap(14);
-  await tap(15);
-  await expect(line).toHaveText('Good.');
-  await next.click();
-
-  await tap(8);
-  await tap(11);
-  await expect(reserve.locator('[data-piece="bishop"] .bank-count')).toHaveText('2');
+  await square(13).click();
+  await learned('The bot placed its king too. Now White starts.');
+  await expect(page.locator('#demo-board .piece-black')).toHaveCount(1);
   await next.click();
 
   await expect(title).toHaveText('Cross the board');
-  await tap(5);
-  await tap(1);
-  await expect(line).toHaveText('Good.');
+  await move(12, 8);
+  await move(8, 4);
+  await move(4, 0);
+  await learned('A king that reaches the far row wins the game.');
+  await next.click();
+
+  await expect(title).toHaveText('Drop a piece');
+  await drop('rook', 9);
+  await drop('knight', 11);
+  await learned('Every action is a drop or a move.');
+  await next.click();
+
+  await move(8, 11);
+  await expect(line).toHaveText('The bishop is yours. Tap it below the board and drop it.', { timeout: 15_000 });
+  await drop('bishop', 9);
+  await learned('What you capture is yours to drop. The bot keeps its captures too.');
+  await next.click();
+
+  await expect(title).toHaveText('Take two actions');
+  await move(8, 10);
+  await expect(page.locator('#demo-pips')).toHaveAttribute('aria-label', 'One action left');
+  // The rook has acted, so it marks no square.
+  await square(10).click();
+  await expect(line).toHaveText('That piece has acted. Use a different piece this turn.');
+  await expect(page.locator('#demo-board .square.target')).toHaveCount(0);
+  await drop('knight', 11);
+  await learned('The bot took two as well. Only White’s very first turn has one.');
+  await next.click();
+
+  await expect(title).toHaveText('Give check');
+  await move(8, 10);
+  await learned('Check ends your turn at once, even with an action left.');
+  await next.click();
+
+  // A check that lets the king out is not the answer, and starting over is the one thing offered.
+  await expect(title).toHaveText('Checkmate');
+  await move(7, 3);
+  await expect(line).toHaveText('The king got away. Keep the upper rook still: it guards the way out.', { timeout: 15_000 });
+  await expect(again).toHaveAttribute('data-variant', 'primary');
+  await again.click();
+  await move(14, 2);
+  await learned('Checkmate wins. A drop may give check, but never checkmate.');
+  await next.click();
+
+  await expect(title).toHaveText('Win a game');
   await expect(next).toHaveText('Start playing');
   await next.click();
   await expect(page.locator('#rules-dialog')).toBeHidden();
+  // It reopens at the one exercise that is not finished, even after a reload.
+  await page.reload();
+  await page.locator('header [data-open-rules]').click();
+  await expect(title).toHaveText('Win a game');
+  await expect(page.locator('#rules-dialog .steps [data-done]')).toHaveCount(7);
+});
+
+test('an exercise left while the bot thinks does not get its answer', async ({ page }) => {
+  await page.goto('/');
+  await openLesson(page, 2);
+  await expect(page.locator('#demo-bot-state')).toHaveText('Level 1', { timeout: 15_000 });
+  await page.locator('#demo-board [data-square="12"]').click();
+  await page.locator('#demo-board [data-square="8"]').click();
+  await page.locator('.rules-next').click();
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#demo-title')).toHaveText('Drop a piece');
+  await expect(page.locator('#demo-board .piece')).toHaveCount(2);
+  await expect(page.locator('#demo-board [data-square="1"] .piece-black')).toHaveCount(1);
+});
+
+test('without its worker the bot stops, and trying again asks a new one', async ({ page }) => {
+  let blocked = true;
+  await page.route('**/src/bot-worker.js*', (route) => (blocked ? route.abort() : route.continue()));
+  await page.goto('/');
+  await page.locator('header [data-open-rules]').click();
+  await expect(page.locator('#demo-instruction')).toHaveText('The bot stopped. Try it again.');
+  blocked = false;
+  await page.locator('#demo-restart').click();
+  await page.locator('#demo-board [data-square="13"]').click();
+  await expect(page.locator('#demo-board .piece-black')).toHaveCount(1, { timeout: 15_000 });
 });
 
 test('drag pickup hides its source and an illegal drop restores it', async ({ page }) => {
   await page.goto('/');
-  await openLesson(page, 3);
+  await openLesson(page, 4);
   const source = page.locator('#demo-board .square').filter({ has: page.locator('.piece-white') }).first();
   const box = await source.boundingBox();
   const x = box.x + box.width / 2;
@@ -678,11 +723,11 @@ test('every step of the rules fits the window', async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto('/index.html');
     await page.locator('header [data-open-rules]').click();
-    for (let step = 1; step <= 5; step += 1) {
-      await expect(page.locator('#rules-dialog .steps [data-done]')).toHaveCount(step);
+    for (let step = 1; step <= 8; step += 1) {
+      await expect(page.locator('#rules-dialog .steps')).toHaveAttribute('aria-label', `Step ${step} of 8`);
       const spare = await page.locator('#rules-dialog').evaluate((dialog) => dialog.clientHeight - dialog.scrollHeight);
       expect(spare, `step ${step} at ${width}x${height}`).toBeGreaterThanOrEqual(0);
-      if (step < 5) await page.locator('.rules-next').click();
+      if (step < 8) await page.locator('.rules-next').click();
     }
   }
 });

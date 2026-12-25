@@ -41,7 +41,7 @@ Four documents, deliberately separate:
 
 | layer | modules | property |
 |---|---|---|
-| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `turn-line` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `puzzle-view` `saved-games` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `variant-archive` `mix-results` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
+| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `turn-line` `lessons` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `puzzle-view` `saved-games` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `variant-archive` `mix-results` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
 | **DOM glue** | `update` `main` `lobby` `lobby-board` `tutorial` `table-ui` `pace` `board-ui` `pictures` `carry` `motion` `sound` `bot-worker` `analysis-worker` `puzzle-worker` `analysis-ui` `watch-ui` `variants-ui` `mix-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
@@ -465,20 +465,26 @@ early, both misstate it. A player who comes back to a saved match sees their own
 **Disabled is drawn, not dimmed.** `opacity: .45` on a coloured button produces a different colour on
 every background it happens to sit on.
 
-### The rules are six steps on one board
+### The rules are eight exercises against the bot
 
-`LESSONS` in `src/tutorial.js` holds six positions of the default game, each asking for one thing: place
-the king, deploy, move, act with two different pieces, capture and keep, cross the board. The dialog is the same markup on all six
-pages, so a change to one is a change to six; a test compares them.
+`LESSONS` in `src/lessons.js` holds eight small games of the default ruleset, each adding one rule: place the king, cross the
+board, drop, capture and keep, two actions, check, checkmate, win a game. `tutorial.js` shows them. The dialog is the
+same markup on all six pages, so a change to one is a change to six; a test compares them.
 
-- **The engine decides.** `lessonState` reads the game the player made, so a step is done when the
-  rules say so, and a move that spoils the step says why and offers **Try again**. There is no bot in
-  a lesson.
-- **Board, reserve, instruction and buttons fit the window together** at 1280x720, 390x844, 360x640
-  and 844x390. `e2e/happy-paths.spec.js` checks every step.
+- **The engine decides, and the bot plays Black.** `goal` reads the game played so far; the exercise ends after the bot has
+  answered, so its reply is seen. The bot is the real worker at Level 1, created when the rules first open.
+- **Exercises 2 to 4 use `mix-kcx`, the same game with one action a turn**, so the second action can be taught on its own.
+  Every action the rules allow is allowed: nothing is refused because the exercise wanted something else.
+- **A changed position, rule or engine can break an exercise.** `test/lessons.test.js` plays each one against the real engine:
+  the plain way through must finish it, and a learner who looks two actions ahead must usually pass.
+- **An exercise that can no longer teach its point ends** (`turns`), says what to try, and offers Try again. A turn cut
+  short by check in "Take two actions" is explained, because check is only taught in the next one.
+- Finished exercises are kept in `schness-lessons` by id, and the rules reopen at the first unfinished one. Skipping does not finish.
+- **Board, both reserves, instruction and buttons fit the window together** at 1280x720, 390x844, 360x640
+  and 844x390. `e2e/happy-paths.spec.js` checks every exercise.
 - "Every rule" folds under the instruction, for whoever wants the list and not the lesson.
-- Focus moves to the step's heading, and the instruction is a live region.
-- Laying out the first step must not call `showModal()`: see "Nothing opens the rules for you".
+- Focus moves to the exercise's heading, and the instruction is a live region.
+- Laying out the first exercise must not call `showModal()`: see "Nothing opens the rules for you".
 
 ### Japanese parity is checked by sweeping the page, not by naming strings
 
@@ -1576,3 +1582,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-25: p2p-core 0.2.0. With 0.1.0 a page whose signalling dropped, or failed on the first try, was never found again. Added the Cloudflare relay for networks that block direct links. Rejected: TURN, which costs money and needs credentials in the page. `offchain.pub` left the list because it refuses our notes. CACHE v165.
 - 2026-12-25: A shove is animated, named in the turn line and drawn on the Variants page. It used to look like an ordinary capture. `shoved` in `history.js` is the one place that works out where the piece went. CACHE v166.
 - 2026-12-25: `mix-dkcx`, labelled Standard, is what a player gets without choosing: two different pieces a turn, captures kept, drops may check but not mate, crossing wins. The owner chose it as even, simple and fast. It has its own games and puzzles (`collectionFile` in `variant-catalog.js`); Double time's stay for old links but are no longer kept for offline use. The id did not change, so links and saved games keep their rules. A `game.html` link with no variant is still Classic. CACHE v167.
+- 2026-12-25: The rules became eight exercises against the bot, one rule each, with progress kept. Crossing comes second because it needs only kings. CACHE v168.

@@ -69,7 +69,8 @@ test('every desktop modal is viewport centered', async ({ page }) => {
 });
 
 test('Rules is available everywhere with an interactive board inside the modal', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('schness-tutorial-seen', '1'));
+  // Finished exercises are kept, and the rules reopen at the next one.
+  await page.addInitScript(() => { localStorage.setItem('schness-tutorial-seen', '1'); localStorage.removeItem('schness-lessons'); });
   for (const path of ['/', '/watch.html', '/variants.html', '/library.html', '/puzzles.html', '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot']) {
     await page.goto(path);
     await page.locator('header [data-open-rules]').click();
@@ -78,7 +79,8 @@ test('Rules is available everywhere with an interactive board inside the modal',
     await expect(page.locator('#rules-dialog .coordinate-option')).toHaveCount(0);
     await expect(page.locator('#demo-board .square.placement')).toHaveCount(4);
     await page.locator('#demo-board .square.placement').first().click();
-    await expect(page.locator('#demo-instruction')).toHaveText('Good.');
+    await expect(page.locator('#demo-board .piece-black')).toHaveCount(1, { timeout: 15_000 });
+    await expect(page.locator('#demo-instruction')).toContainText('Good.');
     await closeRules(page);
     await expect(page.locator('#rules-dialog')).not.toBeVisible();
   }

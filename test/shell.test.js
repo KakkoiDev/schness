@@ -431,8 +431,8 @@ test('lobby and game are separate documents with rules and home navigation', asy
   const game = await readFile(resolve(root, 'game.html'), 'utf8');
   const css = await readFile(resolve(root, 'styles.css'), 'utf8');
   assert.match(html, /<dialog[^>]+id="rules-dialog"/);
-  // Six steps on a real board, and every rule in words for whoever wants them.
-  assert.equal([...html.matchAll(/<div class="steps"[^>]*>(<i><\/i>){6}<\/div>/g)].length, 1);
+  // Eight exercises on a real board, and every rule in words for whoever wants them.
+  assert.equal([...html.matchAll(/<div class="steps"[^>]*>(<i><\/i>){8}<\/div>/g)].length, 1);
   assert.match(html, /A drop may give check, but not checkmate/);
   assert.match(html, /repeats a position a third time loses/);
   // Nothing opens the rules for you, so there is no "don't show this" to offer.

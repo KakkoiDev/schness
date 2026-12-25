@@ -151,6 +151,7 @@ body .btn[data-variant="ghost"]{border-color: transparent;background: none}
   <link rel="modulepreload" href="./src/pictures.js">
   <link rel="modulepreload" href="./src/saved-games.js">
   <link rel="modulepreload" href="./src/variant-results.js">
+  <link rel="modulepreload" href="./src/lessons.js">
   <link rel="modulepreload" href="./src/board-masks.js">
   <link rel="modulepreload" href="./src/watch.js">
   <link rel="modulepreload" href="./src/history.js">
@@ -251,6 +252,10 @@ body .btn[data-variant="ghost"]{border-color: transparent;background: none}
     <form method="dialog" class="lesson-close"><button class="dialog-close btn" type="submit" aria-label="Close rules" data-variant="ghost">✕</button></form>
     <div class="lesson">
       <div class="gt">
+        <section class="strip opp" aria-label="Bot">
+          <div class="who"><strong>Bot</strong><span id="demo-bot-pips" class="pips" hidden></span><small id="demo-bot-state">Level 1</small></div>
+          <div id="demo-black-reserve" class="bank" role="group" aria-label="Bot’s reserve"></div>
+        </section>
         <div class="board-frame"><div id="demo-board" class="board" role="grid" aria-label="Practice board"></div></div>
         <section class="strip you" aria-label="You">
           <div class="who"><strong>You</strong><span id="demo-pips" class="pips" hidden></span><small>White</small></div>
@@ -258,7 +263,7 @@ body .btn[data-variant="ghost"]{border-color: transparent;background: none}
         </section>
       </div>
       <div class="lesson-words">
-        <div class="steps" role="img" aria-label="Step 1 of 6"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="steps" role="img" aria-label="Step 1 of 8"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <h2 id="demo-title" tabindex="-1">Place your king</h2>
         <p id="demo-instruction" role="status"></p>
         <details class="tools">
@@ -278,7 +283,7 @@ body .btn[data-variant="ghost"]{border-color: transparent;background: none}
       <div class="lesson-foot">
         <button class="rules-back btn" type="button" data-variant="ghost" hidden>Back</button>
         <button id="demo-restart" class="btn" type="button" data-variant="secondary" hidden>Try again</button>
-        <button class="rules-next btn" type="button" data-variant="primary">Next</button>
+        <button class="rules-next btn" type="button" data-variant="ghost">Skip</button>
       </div>
     </div>
   </dialog>

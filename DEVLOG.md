@@ -8,6 +8,24 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-25 — Rules taught by playing, one at a time
+
+**Question.** The owner asked for exercises that add rules one by one, with a bot as the opponent. The six lessons were single
+moves on a board where Black never answered.
+
+**Decision.** Eight small games, in the order a beginner can use them: kings first, then crossing with kings alone, drops,
+captures, the second action, check, checkmate, and a short game a rook ahead.
+
+**Evidence.** Bots played candidate positions. A learner looking two actions ahead, with a random move now and then, had to pass
+most of the time. Kings facing off in the middle of the board lost about half their races, so White now starts in a corner
+where walking straight wins. With a knight in reserve the bot answered the taught capture with a check that no drop could stop, so
+it has none there.
+
+**Rejected.** Level 2: it punished learners who were still finding out what a drop is. Refusing legal actions
+that miss the point: the board would then teach rules that do not exist. Ending on the learner's own action, without the bot's reply.
+
+**Next.** Watch someone new. Do they reach the last exercise, and where do they press Skip?
+
 ## 2026-12-25 — A new default: two different pieces, and a king that crosses
 
 **Question.** Which of the fair mixes should everyone play? The owner chose `mix-dkcx`: balanced, simpler than Shove and

@@ -13,8 +13,8 @@ const BOARDS = [
   { name: 'home', path: '/', board: '#lobby-board', reserve: '#lobby-white-reserve' },
   { name: 'arena', path: '/watch.html', board: '#watch-board', reserve: '#white-reserve' },
   { name: 'match', path: GAME, board: '#board', reserve: '#human-bank' },
-  // Its first step places the king; its fourth lets any piece go anywhere it may.
-  { name: 'rules', path: '/', board: '#demo-board', reserve: '#demo-white-reserve', open: (page) => openLesson(page, 1), placed: (page) => openLesson(page, 4) },
+  // Its first step places the king; its third drops any piece anywhere.
+  { name: 'rules', path: '/', board: '#demo-board', reserve: '#demo-white-reserve', open: (page) => openLesson(page, 1), placed: (page) => openLesson(page, 3) },
 ];
 
 // One step in the page: a render between two calls replaces the reserve buttons.
