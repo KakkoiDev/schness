@@ -1,4 +1,4 @@
-import { actionKey, applyAction, getResult, kingSquare, legalActions, opponent, positionKey } from './rules.js';
+import { actionKey, actsTwice, applyAction, getResult, kingSquare, legalActions, opponent, positionKey } from './rules.js';
 import { colorName, squareName } from './notation.js';
 import { deploymentCount, moveCount } from './history.js';
 
@@ -49,7 +49,8 @@ export function outcomeSummary({ position, timeline = [], history = [], humanCol
   return { title, detail: mine ? winDetail(position, history) : lossDetail(position, timeline, history, humanColor) };
 }
 
-const WIN_COPY = Object.freeze({ checkmate: 'by checkmate', repetition: 'by repetition', 'four-in-line': 'with four in line' });
+const WIN_COPY = Object.freeze({ checkmate: 'by checkmate', repetition: 'by repetition', 'four-in-line': 'with four in line',
+  crossing: 'by crossing the board', stalemate: 'by stalemate', 'threefold-repetition': 'by repetition' });
 const DRAW_COPY = Object.freeze({
   stalemate: 'No legal move is left.',
   'setup-blocked': 'A piece has nowhere to go.',
@@ -86,7 +87,7 @@ function lossDetail(position, timeline, history, humanColor) {
   const king = kingSquare(position, humanColor);
   const where = king === null ? '' : ` on ${squareName(king)}`;
   // Two actions deliver a Double time mate, and the search for a missed defence looks one ahead.
-  if (position.rules?.experiment === 'double-time') return `Your king ran out of squares${where}.`;
+  if (actsTwice(position.rules)) return `Your king ran out of squares${where}.`;
   const missed = missedDefence(timeline, history, humanColor);
   const advice = missed
     ? ` ${describeDefence(missed, timeline[history.length - 2])} would have blocked it.`

@@ -42,6 +42,8 @@ const SHELL = [
   './src/variant-catalog.js',
   './src/variant-picker.js',
   './src/variant-results.js',
+  './src/mix-results.js',
+  './src/mix-ui.js',
   './src/variants-ui.js',
   './src/notation.js',
   './src/history.js',

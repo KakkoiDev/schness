@@ -1,21 +1,22 @@
 import { VARIANT_FAMILIES } from './variant-catalog.js';
-import { VARIANT_LABELS } from './variants.js';
+import { VARIANT_LABELS, variantName } from './variants.js';
 import { VARIANT_RESULTS, resultShares, resultText } from './variant-results.js';
 import { translateText } from './i18n.js';
 
-/** Every variant, grouped, for a select. The page translator does not reach an optgroup's label. */
-export function variantOptions() {
-  return VARIANT_FAMILIES.map(({ title, ids }) => {
+/** Every variant, grouped, for a select, and `chosen` if it is a mix. The page translator does not reach an optgroup's label. */
+export function variantOptions(chosen) {
+  const own = VARIANT_LABELS[chosen] || !variantName(chosen) ? [] : [new Option(variantName(chosen), chosen)];
+  return [...own, ...VARIANT_FAMILIES.map(({ title, ids }) => {
     const group = document.createElement('optgroup');
     group.label = translateText(title);
     group.append(...ids.map((id) => new Option(VARIANT_LABELS[id], id)));
     return group;
-  });
+  })];
 }
 
-/** How often each side won in the measured games: a bar, and the same in words. */
+/** How often each side won in the measured games: a bar, and the same in words. A mix shows its own in the lab. */
 export function variantResults(id) {
-  return resultRow(VARIANT_RESULTS[id]);
+  return VARIANT_RESULTS[id] ? resultRow(VARIANT_RESULTS[id]) : '';
 }
 
 /** `counts`: games won by White, drawn, and won by Black. */

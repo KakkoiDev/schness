@@ -21,8 +21,8 @@ let installPrompt = null;
 
 const onlineSetup = document.querySelector('#online-setup');
 const onlineVariant = document.querySelector('#online-variant');
-onlineVariant.append(...variantOptions());
 const invited = labVariant(location.search);
+onlineVariant.append(...variantOptions(invited));
 onlineVariant.value = variantRules(invited) ? invited : DEFAULT_VARIANT;
 if (invited) openLab();
 onlineVariant.addEventListener('change', showOnlineVariant);

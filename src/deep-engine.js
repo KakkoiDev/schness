@@ -1,10 +1,11 @@
+import {actsTwice, captureRule} from './rules.js';
 
 /**
  * The strongest engine (`engine-deep/`): it searches as deep as its time allows, so its moves can differ
  * between runs. The other levels search a fixed depth and always answer the same.
  */
 const PIECES = ['king', 'rook', 'bishop', 'knight'];
-const CAPTURES = {'capture-bank': 1, 'permanent-loss': 2, turncoat: 3, shove: 4, 'double-time': 1};
+const CAPTURES = ['return', 'keep', 'gone', 'turn', 'shove'];
 const PHASES = ['place-white-king', 'place-black-king', 'setup', 'play', null, 'choose-side'];
 const SIZE = 27;
 /** `limit` in `engine-deep/src/position.rs`: when a drop may give check. */
@@ -19,21 +20,24 @@ const LIMITS = {
 /** The engine's switches for a ruleset; null for one it does not know. */
 export function engineRules(rules) {
   const name = rules?.experiment;
-  if (name && !['four-in-line', 'setup'].includes(name) && !CAPTURES[name] && !LIMITS[name]) return null;
-  const flags = [rules?.allowCheckingDrops, name === 'four-in-line', false, name === 'double-time', rules?.setup, rules?.hiddenSetup,
-    rules?.opening === 'both-one', rules?.opening === 'both-two', rules?.kings === 'black-first', rules?.kings === 'one-for-both'];
+  const capture = CAPTURES.indexOf(captureRule(rules)), twice = actsTwice(rules);
+  if (name && !['four-in-line', 'setup', 'mix'].includes(name) && !capture && !LIMITS[name]) return null;
+  const flags = [rules?.allowCheckingDrops, rules?.line || name === 'four-in-line', false, twice, rules?.setup, rules?.hiddenSetup,
+    rules?.opening === 'both-one', rules?.opening === 'both-two', rules?.kings === 'black-first', rules?.kings === 'one-for-both',
+    rules?.draws === 'black', rules?.crossing, rules?.turn === 'two-different'];
   return {
-    capture: CAPTURES[name] ?? 0,
+    capture,
     flags: flags.reduce((sum, on, bit) => sum | (on ? 1 << bit : 0), 0),
-    tempo: name === 'double-time' ? 2 : rules?.firstPlayer === 'black' ? 3 : 0,
+    tempo: twice ? 2 : rules?.firstPlayer === 'black' ? 3 : 0,
     limits: LIMITS[rules?.dropLimit ?? name] ?? 0,
     capacity: rules?.bankCapacity ?? 6,
   };
 }
 
 /** Turns, kinds dropped and checking drops, as `Position::memory` packs them. */
-function memory({research}) {
+function memory({research, rules}) {
   if (!research) return 0;
+  if (rules?.turn === 'two-different') return research.acted === undefined ? 0 : research.acted + 1;
   return ['white', 'black'].reduce((bits, side, i) => bits | research.turns[side] << i * 2
     | research.deployed[side].reduce((kinds, piece) => kinds | 1 << PIECES.indexOf(piece) - 1, 0) << 4 + i * 3
     | (research.checkingDrops?.[side] ? 1 : 0) << 10 + i | (research.lastCheckingDrop?.[side] ? 1 : 0) << 12 + i, 0);

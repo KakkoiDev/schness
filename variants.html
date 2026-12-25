@@ -24,11 +24,13 @@
   <link rel="modulepreload" href="./src/variant-picker.js">
   <link rel="modulepreload" href="./src/variant-archive.js">
   <link rel="modulepreload" href="./src/pictures.js">
+  <link rel="modulepreload" href="./src/mix-ui.js">
   <link rel="modulepreload" href="./src/theme.js">
   <link rel="modulepreload" href="./src/i18n.js">
   <link rel="modulepreload" href="./src/tutorial.js">
   <link rel="modulepreload" href="./src/rules.js">
   <link rel="modulepreload" href="./src/board-ui.js">
+  <link rel="modulepreload" href="./src/mix-results.js">
   <link rel="modulepreload" href="./src/interaction.js">
   <link rel="modulepreload" href="./src/carry.js">
   <link rel="modulepreload" href="./src/motion.js">
@@ -62,6 +64,54 @@
     <h1>Variant lab</h1>
     <p class="lede">Rules we are testing. No other page links here.</p>
     <p class="links"><a class="textlink" href="./library.html?variant=canonical">Classic games</a><a class="textlink" href="./puzzles.html?variant=canonical">Classic puzzles</a></p>
+    <section class="mixer" aria-labelledby="mix-title">
+      <h2 id="mix-title">Make your own game</h2>
+      <form id="mix">
+        <fieldset class="rules-set">
+          <legend>Turns</legend>
+          <label><input type="checkbox" role="switch" name="two"><span><strong>Two actions every turn</strong><small>White’s first turn has one. Giving check ends the turn.</small></span></label>
+          <label class="sub"><input type="checkbox" role="switch" name="different"><span><strong>With two different pieces</strong><small>The piece that just acted rests.</small></span></label>
+        </fieldset>
+        <fieldset class="rules-set">
+          <legend>Drops</legend>
+          <label><input type="checkbox" role="switch" name="checks"><span><strong>Drops may give check</strong></span></label>
+          <label class="sub"><input type="checkbox" role="switch" name="mates"><span><strong>And checkmate</strong></span></label>
+        </fieldset>
+        <fieldset class="pick">
+          <legend>A captured piece</legend>
+          <label><input type="radio" name="capture" value=""><span>Goes back to its owner</span></label>
+          <label><input type="radio" name="capture" value="k"><span>Joins your reserve</span></label>
+          <label><input type="radio" name="capture" value="g"><span>Leaves the game</span></label>
+          <label><input type="radio" name="capture" value="t"><span>Changes sides when attacked</span></label>
+          <label><input type="radio" name="capture" value="s"><span>Is shoved one step on</span></label>
+        </fieldset>
+        <fieldset class="rules-set">
+          <legend>More ways to win</legend>
+          <label><input type="checkbox" role="switch" name="crossing"><span><strong>King crossing</strong><small>A king that reaches the far row wins.</small></span></label>
+          <label><input type="checkbox" role="switch" name="line"><span><strong>Four in line</strong><small>All four of your pieces in one row, column or long diagonal win.</small></span></label>
+        </fieldset>
+        <fieldset class="rules-set">
+          <legend>The start, and who it helps</legend>
+          <label><input type="checkbox" role="switch" name="army"><span><strong>Place every piece first</strong><small>Nothing moves until all are down.</small></span></label>
+          <label><input type="checkbox" role="switch" name="blackKing"><span><strong>Black places a king first</strong><small>White answers it. This helps White.</small></span></label>
+          <label><input type="checkbox" role="switch" name="blackDraws"><span><strong>Draws count for Black</strong><small>Only with one action a turn.</small></span></label>
+        </fieldset>
+      </form>
+      <div class="mix-result">
+        <h3 id="mix-name"></h3>
+        <p id="mix-note" class="quiet" role="status"></p>
+        <p id="mix-rules"></p>
+        <strong id="mix-verdict"></strong>
+        <div id="mix-results"></div>
+        <div class="variant-actions">
+          <a id="mix-bot" class="btn" data-variant="primary" href="./watch.html">Play the bot</a>
+          <a id="mix-friend" class="btn" data-variant="secondary" href="./index.html#online">Invite a friend</a>
+        </div>
+      </div>
+      <h3 id="fair-title">The fairest mixes</h3>
+      <p class="results-note">The bot played every combination against itself. These came out closest to even at level 8. Tap one to load it.</p>
+      <div id="fair-mixes" class="fair-mixes" role="group" aria-labelledby="fair-title"></div>
+    </section>
     <section aria-labelledby="new-games-title">
       <h2 id="new-games-title">Games</h2>
       <div id="new-games" class="variant-grid"></div>

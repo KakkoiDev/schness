@@ -1,7 +1,7 @@
 import {
   BANK_PIECES, BLACK, KING, WHITE, applyAction, createInitialPosition, getResult,
 } from './rules.js';
-import { DEFAULT_VARIANT, variantRules, VARIANT_LABELS, resolveVariant, description, variantSettings } from './variants.js';
+import { DEFAULT_VARIANT, variantRules, variantName, resolveVariant, description, variantSettings } from './variants.js';
 import { hiddenSetupPlacements } from './tournament.js';
 import { chosenActions } from './match.js';
 import { boardResult, createKeeper, gamesFile, replaySaved } from './saved-games.js';
@@ -116,7 +116,7 @@ function loadImportedPosition() {
 
 function bindControls() {
   const variantSelect = $('#game-variant');
-  variantSelect.replaceChildren(new Option('Random variant', 'random'), ...variantOptions());
+  variantSelect.replaceChildren(new Option('Random variant', 'random'), ...variantOptions(variantChoice));
   variantSelect.value = variantChoice;
   $('#black-level').value = botDifficulty();
   $('#bot-pause').checked = botPause();
@@ -370,7 +370,7 @@ function render() {
 }
 
 function renderGame(position) {
-  setText($('#variant-description'), `${translateText(VARIANT_LABELS[chosenVariant])} · ${translateText(description(position.rules))}${chosenVariant === 'canonical' ? '' : ` ${translateText('Experimental rules.')}`}`);
+  setText($('#variant-description'), `${translateText(variantName(chosenVariant))} · ${translateText(description(position.rules))}${chosenVariant === 'canonical' ? '' : ` ${translateText('Experimental rules.')}`}`);
   $('#variant-results').replaceChildren(variantResults(chosenVariant));
   const humanTurn = reviewIndex === history.length && controller(position.turn) === 'human';
   const placing = settingKings(position);
@@ -478,7 +478,7 @@ function keepGame() {
 }
 
 function movesFile() {
-  return gameRecord({ variant: VARIANT_LABELS[chosenVariant], result: resultLabel(getResult(live())) || 'In progress', history });
+  return gameRecord({ variant: variantName(chosenVariant), result: resultLabel(getResult(live())) || 'In progress', history });
 }
 
 async function copyMoves() {

@@ -6,7 +6,7 @@ import { matchesFilters, decodeAction, profilePairs, resultLabel, resultTone, so
 import { createBoard, renderBoard, renderReserve } from './board-ui.js';
 import { initTheme } from './theme.js';
 import { initI18n } from './i18n.js';
-import { DEFAULT_VARIANT, VARIANT_LABELS, variantRules } from './variants.js';
+import { DEFAULT_VARIANT, variantName, variantRules } from './variants.js';
 import { labVariant, openLab } from './variant-catalog.js';
 import { moveCell, moveRows, scrollToCurrent, setText } from './table-ui.js';
 import { attachAnalysis } from './analysis-ui.js';
@@ -220,7 +220,7 @@ function renderYours(note) {
   $('#yours-list').replaceChildren(...playable(games.slice(0, yoursShown)).map(({ saved, played }) => card({
     tone: resultTone(saved.result), result: savedResultLabel(saved.result), tag: playedOn(saved),
     names: `${saved.white} vs ${saved.black}`,
-    detail: [VARIANT_LABELS[saved.variant], ' · ', `${saved.actions.length} actions`],
+    detail: [variantName(saved.variant), ' · ', `${saved.actions.length} actions`],
     position: played.position, open: () => openSaved(saved, played),
   })));
   $('#yours-more').hidden = games.length <= yoursShown;
@@ -284,7 +284,7 @@ function openReplay(game) {
 function openSaved(saved, played) {
   const { variant, seed, setup, white, black, result } = saved;
   show({
-    title: VARIANT_LABELS[variant], result: savedResultLabel(result), length: `${saved.actions.length} actions`, white, black, saved,
+    title: variantName(variant), result: savedResultLabel(result), length: `${saved.actions.length} actions`, white, black, saved,
     start: { variant, seed, setup, side: black === 'You' ? BLACK : WHITE }, sources: [],
   }, played, result ? 0 : played.history.length);
 }
@@ -328,7 +328,7 @@ function goTo(index) {
 
 async function copyMoves() {
   const button = $('#replay-copy');
-  const record = gameRecord({ variant: VARIANT_LABELS[currentGame.start.variant], result: currentGame.result, history });
+  const record = gameRecord({ variant: variantName(currentGame.start.variant), result: currentGame.result, history });
   button.textContent = await navigator.clipboard.writeText(record).then(() => 'Copied', () => 'Copy failed');
   setTimeout(() => { button.textContent = 'Copy moves'; }, 2000);
 }

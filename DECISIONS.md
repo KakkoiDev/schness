@@ -34,15 +34,16 @@ Four documents, deliberately separate:
   moves ahead of the displayed position; advancing consumes one and triggers one replacement.
 - **`variants.html` + `src/variants-ui.js`** — the lab, linked from nowhere: every ruleset with its rules and
   measured results, each with a link into the arena and a link to an online invitation. `variant-archive` lists
-  rules the app cannot play, results only; `scripts/write-variant-archive.js` writes it.
+  rules the app cannot play, results only; `scripts/write-variant-archive.js` writes it. `mix-ui.js` is the
+  board of switches at its top: any combination `mixClash` allows is a ruleset with its own id.
 
 `src/` splits into three layers, and the split is the main thing to preserve:
 
 | layer | modules | property |
 |---|---|---|
-| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `turn-line` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `puzzle-view` `saved-games` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `variant-archive` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
+| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `turn-line` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `puzzle-view` `saved-games` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `variant-archive` `mix-results` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
-| **DOM glue** | `update` `main` `lobby` `lobby-board` `tutorial` `table-ui` `pace` `board-ui` `pictures` `carry` `motion` `sound` `bot-worker` `analysis-worker` `puzzle-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
+| **DOM glue** | `update` `main` `lobby` `lobby-board` `tutorial` `table-ui` `pace` `board-ui` `pictures` `carry` `motion` `sound` `bot-worker` `analysis-worker` `puzzle-worker` `analysis-ui` `watch-ui` `variants-ui` `mix-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
 The piece under the pointer has one owner too: `carry.js` drags it, and lets a chosen piece or an
 unplaced king follow the mouse. Boards call its `refresh()` at the end of every render.
@@ -971,8 +972,9 @@ its level and defaults to level 3. The last level chosen on any page is the one 
 
 If the engine cannot load, or `engineRules` returns null for the ruleset, the JavaScript bot answers, at most
 four deep. Learning, Steady and Sharp are that bot's depths 2, 3 and 4, and remain the names in tournament
-records. A level is not the same strength as the JavaScript bot at that depth. The evaluation weights were
-tuned for the six-slot capture bank with quiet drops only.
+records. A level is not the same strength as the JavaScript bot at that depth. The evaluation weights are
+a sum: one row of `engine-deep/src/weights.rs` for every ruleset and one for each switch it uses, so a combination
+nobody tuned still gets some. `scripts/tune-deep-weights.py` writes that file from the engine's own games.
 
 ## Testing
 
@@ -1270,6 +1272,16 @@ derive everything from that link and nothing about the rules is negotiated over 
 
 `variant-results.js` holds bot-against-bot counts copied from `research/variant-results-l5.json`; a test
 compares them. Changing a ruleset makes its row stale: run `scripts/measure-variant-results.js` again.
+
+### Mixes (2026-12-25)
+
+`mix-` and one letter a switch, in the order of `MIX_SWITCHES`, names a ruleset (`mix-2kcx`). Links, saved games and
+online matches carry that id, so **a letter never changes its meaning and the order never changes**. A mix that already
+had a name keeps the old id. `rules.js` reads switches through `captureRule`, `actsTwice` and `reshapesBoard`, never by
+comparing `experiment`, which only names the older rulesets. `test/mix.test.js` plays every mix in both engines.
+
+`mix-results.js` is written by `scripts/write-mix-results.js` from `scripts/measure-rule-mixes.py`. The named rulesets
+have two results: `variant-results.js` at level 5 on their cards, and this one in the mixer.
 
 ### Opt-in playable variants (2026-10-24)
 

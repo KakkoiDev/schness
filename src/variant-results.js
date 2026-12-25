@@ -71,9 +71,22 @@ export function resultText(counts) {
 }
 
 /** The same in words. Within ten points the sides are even; with half the games drawn, that is what matters most. */
-export function resultVerdict(id) {
-  const [white, draw, black] = resultShares(VARIANT_RESULTS[id]);
+export function resultVerdict(id) { return verdict(VARIANT_RESULTS[id]); }
+export function verdict(counts) {
+  const [white, draw, black] = resultShares(counts);
   if (draw >= 50) return 'Mostly draws';
   if (Math.abs(white - black) <= 10) return 'Even sides';
   return white > black ? 'Favours White' : 'Favours Black';
+}
+
+/**
+ * The mixes level 8 finds fair: White scores 45 to 55 of 100 with draws as halves, at most one game in five is
+ * drawn, and the figures come from a second, larger run. The most even first.
+ */
+export function fairMixes(results) {
+  const lean = ([white, draw, black]) => Math.abs((white + draw / 2) / (white + draw + black) - .5);
+  return Object.keys(results).filter((id) => {
+    const [white, draw, black, , level] = results[id], games = white + draw + black;
+    return level === 8 && games >= 400 && draw * 5 <= games && lean(results[id]) <= .05;
+  }).sort((a, b) => lean(results[a]) - lean(results[b]));
 }

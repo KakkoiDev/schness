@@ -45,6 +45,7 @@ what position each leads to, and whether the game is over.
    compares the two on every preset, with no list to extend.
 
 The search cannot reach the end of most games, so where it stops it scores the position. Those weights
-were tuned for the capture bank. On other rules they are a fair guess, not a tuned one.
+are a sum of rows in `src/weights.rs`, one for every ruleset and one for each switch it uses, fitted to the engine's own
+games by `scripts/tune-deep-weights.py`. `scripts/check-deep-weights.py` plays them against others.
  `assets/deep.wasm` is committed because the site has no build step. A rule change
 in `src/rules.js` must be made here too; the test compares both.

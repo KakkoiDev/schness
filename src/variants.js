@@ -55,8 +55,80 @@ export const DOUBLE_VARIANTS = Object.freeze({
   'double-pick': { ...CHECKING_DOUBLE, allowCheckingDrops: false, kings: 'one-for-both' },
 });
 
+/**
+ * A game put together from switches. Its id is `mix-` and one letter for each switch that is on, in this order,
+ * so the same rules always have the same id: `mix-2kcx` is two actions, keep captures, drops may check, crossing.
+ */
+export const MIX_SWITCHES = Object.freeze({
+  turn: { 2: { turn: 'two' }, d: { turn: 'two-different' } },
+  capture: { k: { capture: 'keep' }, g: { capture: 'gone' }, t: { capture: 'turn' }, s: { capture: 'shove' } },
+  drops: { c: { allowCheckingDrops: true, dropLimit: 'no-drop-mate' }, m: { allowCheckingDrops: true } },
+  crossing: { x: { crossing: true } },
+  line: { l: { line: true } },
+  army: { a: { setup: true, firstPlayer: 'white' } },
+  balance: { b: { kings: 'black-first' }, w: { draws: 'black' } },
+});
+/** Mixes that already had a name keep it, and the results and saved games that go with it. */
+const NAMED_MIXES = Object.freeze({
+  '': 'canonical', k: 'capture-bank-6-quiet', km: 'capture-bank-6-checking', g: 'permanent-loss-quiet', gm: 'permanent-loss-checking',
+  t: 'turncoat', s: 'over-the-edge', l: 'four-in-line', c: 'no-drop-mate', m: 'unrestricted',
+  a: 'setup-white-quiet', ma: 'setup-white-checking',
+  '2k': 'double-time', '2kc': 'double-no-mate', '2km': 'double-checks', '2kmb': 'double-checks-black-first',
+});
+
+const MIX_NAMES = Object.freeze({
+  turn: { 2: 'Two actions', d: 'Two different pieces' },
+  capture: { k: 'Keep captures', g: 'Captures leave', t: 'Turncoat', s: 'Shove' },
+  drops: { c: 'Drops may check', m: 'Drops may mate' },
+  crossing: { x: 'King crossing' }, line: { l: 'Four in line' }, army: { a: 'Armies first' },
+  balance: { b: 'Black’s king first', w: 'Draws to Black' },
+});
+
+/** Why these switches cannot go together, or null. */
+export function mixClash({ turn, line, army, balance }) {
+  if (army && line) return 'A placed army is already four in a line.';
+  if (turn && balance === 'w') return 'Two actions a turn hardly ever end in a draw.';
+  return null;
+}
+
+/** `chosen` holds a letter or nothing for each of `MIX_SWITCHES`. */
+export function mixId(chosen) {
+  const code = Object.keys(MIX_SWITCHES).map((name) => chosen[name] ?? '').join('');
+  return NAMED_MIXES[code] ?? `mix-${code}`;
+}
+
+/** The switches behind an id, or null for a game they cannot make. */
+export function mixChoices(id) {
+  let rest = Object.keys(NAMED_MIXES).find((code) => NAMED_MIXES[code] === id) ?? /^mix-(\w+)$/.exec(id ?? '')?.[1];
+  if (rest === undefined) return null;
+  const chosen = {};
+  for (const [name, letters] of Object.entries(MIX_SWITCHES)) {
+    if (!rest || !Object.hasOwn(letters, rest[0])) continue;
+    chosen[name] = rest[0];
+    rest = rest.slice(1);
+  }
+  return rest || mixClash(chosen) || mixId(chosen) !== id ? null : chosen;
+}
+
+const mixes = new Map();
+function mixRules(id) {
+  if (!mixes.has(id)) {
+    const chosen = mixChoices(id);
+    if (!chosen) return undefined;
+    mixes.set(id, Object.freeze(Object.assign({ allowCheckingDrops: false, experiment: 'mix' },
+      chosen.capture === 'k' ? { bankCapacity: 6 } : {}, ...Object.entries(chosen).map(([name, letter]) => MIX_SWITCHES[name][letter]))));
+  }
+  return mixes.get(id);
+}
+
 export function variantRules(id) {
-  return HOUSE_VARIANTS[id] ?? DOUBLE_VARIANTS[id] ?? VARIANTS[id];
+  return HOUSE_VARIANTS[id] ?? DOUBLE_VARIANTS[id] ?? VARIANTS[id] ?? mixRules(id);
+}
+
+export function variantName(id) {
+  if (VARIANT_LABELS[id] || !mixRules(id)) return VARIANT_LABELS[id];
+  const chosen = mixChoices(id);
+  return Object.keys(chosen).map((name) => MIX_NAMES[name][chosen[name]]).join(' · ');
 }
 
 const DROP_LIMITS = {
@@ -81,8 +153,31 @@ function doubleDescription({ allowCheckingDrops, dropLimit, kings, opening }) {
   return `Double time, with a change. ${drops}${KING_ORDERS[kings] ?? ''}${OPENINGS[opening] ?? ''}`;
 }
 
+function mixDescription(rules) {
+  const captures = {
+    keep: 'You keep what you capture.', gone: 'Captured pieces leave the game for good.',
+    turn: 'Nobody captures. After you move a piece, every enemy piece it attacks joins your side, except the king.',
+    shove: 'Captures shove the taken piece one step further. Off the board it is gone for good; onto another piece it goes back to its owner.',
+  };
+  return [
+    rules.kings && 'Black places a king first, then White.',
+    rules.setup && 'Every piece is placed, without giving check, before anything moves.',
+    rules.turn ? 'Two actions every turn, but White’s very first turn has only one.' : 'One action every turn.',
+    rules.turn === 'two-different' && 'The two actions must use different pieces.',
+    rules.turn && 'Giving check ends your turn at once.',
+    captures[rules.capture] ?? 'Captured pieces go back to their owner.',
+    !rules.allowCheckingDrops ? 'Drops may not give check.' : DROP_LIMITS[rules.dropLimit] ?? 'Drops may give check and checkmate.',
+    'Checkmate wins.',
+    rules.crossing && 'So does a king that reaches the far row.',
+    rules.line && 'So do all four of your pieces in one row, column or long diagonal.',
+    rules.turn && 'Repeating a position a third time loses.',
+    rules.draws && 'Every draw is a win for Black.',
+  ].filter(Boolean).join(' ');
+}
+
 export function description(rules) {
   switch (rules.experiment) {
+    case 'mix': return mixDescription(rules);
     case 'double-time': if (rules.allowCheckingDrops || rules.kings || rules.opening) return doubleDescription(rules);
       return 'Two actions every turn: move, drop, or both. White’s very first turn has only one. Giving check ends your turn at once. You keep what you capture: it joins your reserve and does not go back to its owner. Drops may not give check. Win by checkmate; repeating a position a third time loses.';
     case 'turncoat': return 'Nobody captures. After you move a piece, every enemy piece it attacks joins your side, except the king. Drops turn nothing and may not give check. Win by checkmate.';
@@ -149,7 +244,7 @@ export const VARIANT_LABELS = Object.freeze({
 export const VARIANT_IDS = Object.freeze(Object.keys(VARIANT_LABELS));
 export function resolveVariant(choice, random = Math.random) {
   if (choice === 'random') return VARIANT_IDS[Math.min(VARIANT_IDS.length - 1, Math.max(0, Math.floor(random() * VARIANT_IDS.length)))];
-  if (!VARIANT_IDS.includes(choice)) throw new Error('Unknown game variant');
+  if (!variantRules(choice)) throw new Error('Unknown game variant');
   return choice;
 }
 /** What a player gets without choosing. A match link with no variant is still Classic; see `gameRoute`. */

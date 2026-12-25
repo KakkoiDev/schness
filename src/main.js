@@ -14,7 +14,7 @@ import { chosenActions, forgetMatch, loadMatch, matchRecord, parseMatchRecord, p
 import { createGameId, gameRoute, gameUrl, matchSeed, rematchId } from './navigation.js';
 import { variantHref } from './variant-catalog.js';
 import { boardResult, createKeeper } from './saved-games.js';
-import { DEFAULT_VARIANT, VARIANT_LABELS, description, variantRules } from './variants.js';
+import { DEFAULT_VARIANT, variantName, description, variantRules } from './variants.js';
 import { createChatMessage, parseChatMessage } from './chat.js';
 import {
   MEDIA_REASONS, connectionSummary, nextDegradation, onAirLabel, onAirTitle,
@@ -411,7 +411,7 @@ function playBotInstead() {
 /** Both players read what they are about to play. A rail that waits says it only for a game with a name. */
 function showVariantRules() {
   // The game everyone plays needs no name.
-  const name = variant === DEFAULT_VARIANT ? null : VARIANT_LABELS[variant];
+  const name = variant === DEFAULT_VARIANT ? null : variantName(variant);
   document.querySelector('#room-name').textContent = name ?? '';
   for (const element of document.querySelectorAll('[data-variant-rules]')) {
     element.hidden = !name && 'named' in element.dataset;
@@ -1390,7 +1390,7 @@ function outcomeText() {
 
 async function copyGameText() {
   if (!history.length) return;
-  const text = gameRecord({ variant: VARIANT_LABELS[variant], result: outcomeText(), history });
+  const text = gameRecord({ variant: variantName(variant), result: outcomeText(), history });
   try {
     await navigator.clipboard.writeText(text);
     flashLabel(copyGame, 'Copied', 'Copy moves');
