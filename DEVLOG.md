@@ -8,6 +8,48 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-25 — One bot for every combination of rules
+
+**Question.** The deep engine judged positions with weights tuned for the capture bank. Can it be good at any variant,
+including ones put together from switches a minute ago?
+
+**Alternatives.** Weights for each ruleset, rejected: 630 mixes would need 630 fits, and a new one would start with nothing.
+One set for all, rejected: a reserve piece is worth more where drops may mate, and a line of three is worth something only
+where four win. Chosen: a sum of one row for all rulesets and one for each switch, fitted together.
+
+**Method.** The engine plays itself with one action in 33 random. Every quiet position gets the game's result, and a
+logistic fit finds the weights that predict it, with a pull towards the present ones. New things it can see: lines one and
+two short, squares a drop could check from, a second action in hand, and how far the king has walked where crossing wins.
+252 rulesets, 200 of them random mixes, 500 games each.
+
+**Evidence.** On held-out games the error fell for 206 of 252 rulesets. In matches at equal work against the old weights:
+64.4% over the 52 named rulesets (6,240 games, 2,000 positions an action; first fit) and 61.7% over 90 random mixes
+(5,400 games; final fit). The final fit against the first: 49.5% on named rulesets, 56.0% on mixes. A second round on the
+named rulesets alone gave 51.0%, so there was no more to win from repeating it.
+Weak spots: checks only as an answer to check, one checking drop each, four in line, a few points below the first fit.
+
+**Decision.** Ship the final fit. `mix-` rulesets, playable and with their own links, in the lab. "Pick a side" is dropped as
+a candidate: its owner did not like it either, and play had already shown it unfair.
+
+**Next.** Every mix at level 6, the even ones at level 8, then the finalists with well-placed kings.
+
+## 2026-12-25 — What does Rust itself bring?
+
+**Question.** The report credits the new engine's speed to its data layout, not to Rust. Nobody had tested that: layout, search
+and language all changed at once.
+
+**Alternatives.** Timing single operations only, which leaves out the search. A port with a cheaper position name, about a tenth
+faster in JavaScript, rejected because the two engines would then search different trees.
+
+**Evidence.** `research/engine-js/` is the new engine in JavaScript, with identical scores and node counts on every ruleset. Six
+actions ahead in 24 positions (`scripts/bench-deep-engine.js`): old JavaScript 5,112 ms, old Rust 4,403, new JavaScript 99,
+WebAssembly 57, native 37. In the first 100 ms of a fresh process JavaScript runs at half speed, WebAssembly at nine tenths.
+
+**Decision.** Keep WebAssembly on the site. The claim holds, but "not because of Rust" was too strong: Rust is worth 1.2 times
+on the old layout and 1.8 on the new one. The port stays a reference, outside the site and `npm test`.
+
+**Next.** The same comparison on a phone, and in Safari.
+
 ## 2026-12-25 — Every tried rule in the lab, and does picking a side work when it is played?
 
 **Question.** The balance numbers for "pick a side" assumed that both players choose well. Do they hold when the bots

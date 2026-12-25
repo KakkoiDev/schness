@@ -68,6 +68,7 @@ function facts([white, draw, black, actions, level]) {
 }
 
 const fair = fairMixes(MIX_RESULTS);
+$('#fair-mixes').hidden = $('#fair-title').hidden = $('#fair-note').hidden = !fair.length;
 $('#fair-mixes').append(...fair.map((id) => {
   const chip = document.createElement('button');
   chip.type = 'button';

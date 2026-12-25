@@ -7,12 +7,14 @@ use schness_deep::search::{Limits, Search};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::hint::black_box;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::sync::OnceLock;
 use std::time::Instant;
 
 struct Counting;
 static ALLOCATIONS: AtomicU64 = AtomicU64::new(0);
+static BYTES: AtomicU64 = AtomicU64::new(0);
 unsafe impl GlobalAlloc for Counting {
-    unsafe fn alloc(&self, l: Layout) -> *mut u8 { ALLOCATIONS.fetch_add(1, Relaxed); System.alloc(l) }
+    unsafe fn alloc(&self, l: Layout) -> *mut u8 { ALLOCATIONS.fetch_add(1, Relaxed); BYTES.fetch_add(l.size() as u64, Relaxed); System.alloc(l) }
     unsafe fn dealloc(&self, p: *mut u8, l: Layout) { System.dealloc(p, l) }
     unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 { ALLOCATIONS.fetch_add(1, Relaxed); System.realloc(p, l, n) }
 }
@@ -46,14 +48,45 @@ fn convert(old: &rules::Position) -> Position {
     p
 }
 fn still() -> f64 { 0.0 }
+fn clock() -> f64 {
+    static START: OnceLock<Instant> = OnceLock::new();
+    START.get_or_init(Instant::now).elapsed().as_secs_f64() * 1e3
+}
 
+/// `ops [positions.json]` times the operations. `ops positions.json depth milliseconds` searches each position with
+/// the new engine and prints how many positions it looked at, the depth, the time and the score. `ops positions.json show` prints how both engines hold the first one.
 fn main() {
     deep::init();
-    let saved: Vec<serde_json::Value> = serde_json::from_str(&std::fs::read_to_string("positions.json").unwrap()).unwrap();
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let file = args.first().map_or("positions.json", |x| x);
+    let saved: Vec<serde_json::Value> = serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
     let mut old: Vec<_> = saved.iter().map(|v| rules::Position::parse(v).unwrap()).collect();
     let new: Vec<_> = old.iter().map(convert).collect();
     // The six-slot capture bank with quiet drops, the ruleset of the Fairy-Stockfish matches.
     let r = Rules::from_codes(1, 0, 0, 0, 6);
+    if args.len() == 2 {
+        let (o, n) = (&old[0], &new[0]);
+        let before = (BYTES.load(Relaxed), ALLOCATIONS.load(Relaxed));
+        let copy = black_box(o.clone());
+        let held = (BYTES.load(Relaxed) - before.0, ALLOCATIONS.load(Relaxed) - before.1);
+        println!("old: board {:?}, banks {:?}, turn {}, phase {:?}", copy.board, copy.banks, copy.turn, copy.phase);
+        println!("old: {} bytes, and {} more in {} pieces elsewhere", std::mem::size_of::<rules::Position>(), held.0, held.1);
+        println!("old key, {} bytes: {}", o.key().len(), o.key());
+        println!("new: pieces {:04x?}, all {:04x?}, bank {:?}, turn {}, phase {}, more {}, memory {}", n.pieces, n.all, n.bank, n.turn, n.phase, n.more, n.memory);
+        println!("new: {} bytes, nothing elsewhere", std::mem::size_of::<Position>());
+        println!("new key, 8 bytes: {:016x}", n.key());
+        return;
+    }
+    if let [_, depth, millis] = &args[..] {
+        let mut search = Search::new(r, clock);
+        for p in &new {
+            search.clear();
+            let start = clock();
+            let found = search.think(p, Limits { depth: depth.parse().unwrap(), nodes: 0, deadline: start + millis.parse::<f64>().unwrap() });
+            println!("{} {} {} {}", found.nodes, found.depth, clock() - start, found.score);
+        }
+        return;
+    }
     let old_moves: Vec<_> = old.iter().map(|p| p.actions()).collect();
     let new_moves: Vec<_> = new.iter().map(|p| p.legal(&r)).collect();
     let (count, moves) = (old.len() as f64, old_moves.iter().map(|m| m.len()).sum::<usize>());

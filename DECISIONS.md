@@ -976,6 +976,10 @@ records. A level is not the same strength as the JavaScript bot at that depth. T
 a sum: one row of `engine-deep/src/weights.rs` for every ruleset and one for each switch it uses, so a combination
 nobody tuned still gets some. `scripts/tune-deep-weights.py` writes that file from the engine's own games.
 
+`research/engine-js/` is the same engine in JavaScript, only to measure what Rust brings. The site never imports it,
+and `npm test` does not run its comparison, so a change to `engine-deep/` need not be made there.
+`scripts/bench-deep-engine.js` stops if the two no longer search the same tree.
+
 ## Testing
 
 Pure modules get real unit tests. DOM behaviour that cannot be unit-tested is guarded by asserting
@@ -1551,3 +1555,5 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: `scripts/measure-balance.js` compares rules and ways of placing kings over all 16 starts. No rule changed; see DEVLOG.
 - 2026-12-25: The lab shows every rule tried: twelve Double time rulesets, playable, and 79 October rules as results only. Rejected: porting the October cooldown, charge and army rules, which five earlier research forks implement, before anyone has asked to play one. Picking a side is fair on paper and not yet in bot play; see DEVLOG. CACHE v162.
 - 2026-12-25: #136 to #140 released together. Engine flags 1024, 2048 and 4096 are Black wins draws, king's crossing and two different pieces: two branches had given the same bits to different rules, which no merge conflict shows. A lab link opens the library's folded filters, where the ruleset menu now is. The arena writes the board as played into its session entry, so a refresh cannot go back and overwrite a longer saved game. CACHE v163.
+- 2026-12-25: The site keeps the deep engine in WebAssembly. The same engine in JavaScript takes 1.8 times as long, and runs at half speed at first. Rejected: replacing the Rust with it, which would end the second language but halve the speed; phones are not measured.
+- 2026-12-25: Players put a game together from rule switches in the lab, and each bot weighs a position by the switches that are on. Rejected: weights tuned for each ruleset, which would leave 600 mixes with none, and one long menu of mixes. Picking a side is no longer a candidate. CACHE v164.
