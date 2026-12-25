@@ -54,7 +54,12 @@ function show(note = '') {
   $('#mix-bot').href = variantHref(id);
   $('#mix-friend').href = inviteHref(id);
   for (const chip of document.querySelectorAll('#fair-mixes button')) chip.setAttribute('aria-pressed', String(chip.value === id));
-  history.replaceState(null, '', `?variant=${id}`);
+  return id;
+}
+
+/** After a change the address names the game, so it can be shared and survives a refresh. */
+function choose(note) {
+  history.replaceState(null, '', `?variant=${show(note)}`);
 }
 
 function facts([white, draw, black, actions, level]) {
@@ -79,11 +84,11 @@ $('#fair-mixes').append(...fair.map((id) => {
   name.textContent = variantName(id);
   share.textContent = `White ${Math.round((white + draw / 2) * 100 / (white + draw + black))}% · ${actions} actions`;
   chip.append(name, share);
-  chip.addEventListener('click', () => { write(mixChoices(id)); show(); });
+  chip.addEventListener('click', () => { write(mixChoices(id)); choose(); });
   return chip;
 }));
 
-form.addEventListener('change', (event) => show(settle(event.target.name)));
+form.addEventListener('change', (event) => choose(settle(event.target.name)));
 form.addEventListener('submit', (event) => event.preventDefault());
 write(mixChoices(new URLSearchParams(location.search).get('variant')) ?? mixChoices(DEFAULT_VARIANT));
 show();

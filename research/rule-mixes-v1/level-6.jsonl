@@ -294,3 +294,4 @@
 {"mix": ["two", "return", "mate", "mate", "kings", "none"], "level": 6, "won": [48, 44, 8], "actions": 91, "ends": {"B mate": 32, "B repeat": 12, "W mate": 39, "W repeat": 9, "cap": 8}, "seconds": 102.7}
 {"mix": ["two", "return", "check", "line", "kings", "black-king-first"], "level": 6, "won": [41, 44, 15], "actions": 143, "ends": {"B line": 19, "B mate": 19, "B repeat": 6, "W line": 18, "W mate": 16, "W repeat": 7, "cap": 15}, "seconds": 218.4}
 {"mix": ["two", "return", "mate", "mate", "kings", "black-king-first"], "level": 6, "won": [47, 46, 7], "actions": 89, "ends": {"B mate": 39, "B repeat": 7, "W mate": 41, "cap": 7, "W repeat": 6}, "seconds": 98.6}
+{"mix": ["two", "return", "mate", "crossing", "kings", "none"], "level": 6, "won": [57, 43, 0], "actions": 41, "ends": {"B crossing": 18, "B mate": 22, "B repeat": 3, "W crossing": 17, "W mate": 38, "W repeat": 2}, "seconds": 810.0}

@@ -49,7 +49,7 @@ test('the library shows two menus and folds the others', async ({ page }) => {
 test('a variant card says who is favoured in words and folds the rest', async ({ page }) => {
   await page.goto('/variants.html');
   const cards = page.locator('#new-games .variant-card');
-  await expect(cards.locator('.variant-verdict')).toHaveText(['Even sides', 'Favours White', 'Favours White', 'Favours White', 'Mostly draws']);
+  await expect(cards.locator('.variant-verdict')).toHaveText(['Even sides', 'Favours White', 'Mostly draws', 'Mostly draws', 'Mostly draws']);
   await expect(cards.first().locator('.variant-results')).toBeHidden();
   await cards.first().locator('summary').click();
   await expect(cards.first().locator('.variant-results')).toContainText(/White wins \d+%/);
