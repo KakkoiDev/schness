@@ -1,14 +1,14 @@
 /**
- * Adds bot games to the Double time library. `extend-puzzles.js` then finds the puzzles in them.
+ * Adds bot games to a game's library. `extend-puzzles.js` then finds the puzzles in them.
  * Every ordered pair of levels 3 to 6 plays the same number of games, each after four random opening actions.
  * A game without a winner after 200 actions is left out. Games already there keep their numbers: puzzles, links and the library's picks point at them.
- *   node scripts/build-double-time-study.js [--games 40] [--workers 4]
+ *   node scripts/build-library.js [--variant double-time] [--games 40] [--workers 4]
  */
 import { isMainThread, parentPort } from 'node:worker_threads';
 import * as R from '../src/rules.js';
 import { deepEngine, engineRules } from '../src/deep-engine.js';
 import { encodeAction } from '../src/library.js';
-import { inWorkers, options, read, rules, write } from './double-time-puzzles.js';
+import { inWorkers, options, read, rules, write } from './collection.js';
 import { randomFrom } from './measure-variant-results.js';
 
 const LEVELS = [3, 4, 5, 6], PAIRS = LEVELS.flatMap((white) => LEVELS.map((black) => ({ white, black })));
@@ -33,12 +33,12 @@ function playGame(engine, { seed, white, black }) {
 }
 
 if (isMainThread) {
-  const args = options(), library = await read('double-time-games'), first = library.records;
+  const args = options(), library = await read('games'), first = library.records;
   // The seed is the game's place in the record, so a second run plays new games and never the old ones.
   const jobs = Array.from({ length: Number(args.games ?? 40) * PAIRS.length }, (_, index) => ({ ...PAIRS[index % PAIRS.length], index: first + index, seed: 10_000 + first + index }));
   const played = await inWorkers(import.meta.url, jobs, Number(args.workers ?? 4));
   const unique = new Map(library.games.map((game) => [JSON.stringify(game.actions), game]));
-  let id = library.games.at(-1).id, duplicatesRemoved = library.duplicatesRemoved;
+  let id = library.games.at(-1)?.id ?? 0, duplicatesRemoved = library.duplicatesRemoved;
   for (const { index, white, black, result, actions } of played) {
     if (!result) continue;
     const key = JSON.stringify(actions), source = [1, index, `Level ${white}`, `Level ${black}`];
@@ -46,7 +46,7 @@ if (isMainThread) {
     unique.set(key, { id: id += 1, result, plies: actions.length, actions, sources: [source] });
   }
   const games = [...unique.values()], records = first + played.length;
-  await write('double-time-games', { ...library, records, uniqueGames: games.length, duplicatesRemoved, games });
+  await write('games', { ...library, records, uniqueGames: games.length, duplicatesRemoved, games });
   console.log(records, 'games', games.length, 'unique');
 } else {
   const engine = await deepEngine();

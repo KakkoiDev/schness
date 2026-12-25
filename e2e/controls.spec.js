@@ -13,7 +13,7 @@ async function startBotGame(page) {
 }
 
 async function onlyPuzzle(page, wanted, variant = 'canonical', { asRecorded = true } = {}) {
-  const file = variant === 'canonical' ? 'puzzles.json' : `${variant}-puzzles.json`;
+  const file = { canonical: 'puzzles.json', 'mix-dkcx': 'standard-puzzles.json' }[variant] ?? `${variant}-puzzles.json`;
   const corpus = JSON.parse(await readFile(new URL(`../data/${file}`, import.meta.url), 'utf8'));
   const puzzle = corpus.puzzles.find(wanted);
   await page.addInitScript(() => localStorage.clear());
@@ -78,7 +78,22 @@ test('a long puzzle can be answered to the end', async ({ page }) => {
   await expect.poll(async () => (await page.locator('#puzzle-moves li > span').allTextContents()).join(' ').split(/\s+/).filter((word) => word && !/^\d+\.$/.test(word)).length).toBe(puzzle.solutions[0].length);
 });
 
-test('puzzles are Double time by default, and one turn of it takes two actions', async ({ page }) => {
+test('puzzles are the standard game by default, and the piece that acted is refused', async ({ page }) => {
+  const { puzzle, move, title, detail } = await onlyPuzzle(page, ({ mate, solutions: [line] }) =>
+    mate === 2 && line.length === 2 && line[0][0] === 'm' && line[1][0] === 'm', 'mix-dkcx');
+  await expect(page.locator('#puzzle-variant')).toHaveValue('mix-dkcx');
+  await expect(title).toHaveText(/Mate in 2 actions$/);
+  const [first, last] = puzzle.solutions[0];
+  await move(first[1], first[2]);
+  await expect(page.locator('#puzzle-you-pips')).toHaveAttribute('aria-label', 'One action left');
+  await page.locator(`#puzzle-board [data-square="${first[2]}"]`).click();
+  await expect(detail).toHaveText('That piece has acted. Use a different one.');
+  await expect(page.locator('#puzzle-board .square.target')).toHaveCount(0);
+  await move(last[1], last[2]);
+  await expect(title).toHaveText('Solved');
+});
+
+test('one turn of a Double time puzzle takes two actions', async ({ page }) => {
   const { move, title, detail } = await onlyPuzzle(page, ({ id }) => id === 114, 'double-time');
   await expect(page.locator('#puzzle-variant')).toHaveValue('double-time');
   await expect(title).toHaveText('Black to move. Mate in 2 actions');
@@ -195,9 +210,9 @@ test('the arena editor refuses an impossible board and plays from a possible one
   expect(page.url()).toContain('variant=canonical');
 });
 
-test('the arena editor keeps Double time, where one side can hold both rooks', async ({ page }) => {
+test('the arena editor keeps the standard game, where one side can hold both rooks', async ({ page }) => {
   await page.goto('/watch.html');
-  await expect(page.locator('#game-variant')).toHaveValue('double-time');
+  await expect(page.locator('#game-variant')).toHaveValue('mix-dkcx');
   const { press, tool, put } = editor(page);
   await tool('open').first().click();
   await tool('clear').click();
@@ -210,7 +225,7 @@ test('the arena editor keeps Double time, where one side can hold both rooks', a
   await expect(page.locator('#watch-board .piece-white')).toHaveCount(3);
   // Black's rook is one of the two on the board, so it is not in reserve as well.
   await expect(page.locator('#black-reserve .bank-piece')).toHaveCount(2);
-  await expect(page.locator('#game-variant')).toHaveValue('double-time');
+  await expect(page.locator('#game-variant')).toHaveValue('mix-dkcx');
 });
 
 test('discarding an edit brings the game back as it was', async ({ page }) => {

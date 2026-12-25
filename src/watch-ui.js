@@ -569,7 +569,7 @@ function renderPalette(owner, waiting) {
 
 /** Other rulesets depend on what happened earlier, which a drawn board cannot say. */
 function editorVariant() {
-  return chosenVariant === 'double-time' ? chosenVariant : 'canonical';
+  return [DEFAULT_VARIANT, 'double-time'].includes(chosenVariant) ? chosenVariant : 'canonical';
 }
 
 function discardEdit() {

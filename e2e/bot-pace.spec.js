@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 const BOARDS = [
-  { name: 'match', path: '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot&variant=double-time', board: '#board' },
+  { name: 'match', path: '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot&variant=mix-dkcx', board: '#board' },
   { name: 'arena', path: '/watch.html', board: '#watch-board' },
   { name: 'home', path: '/', board: '#lobby-board' },
 ];

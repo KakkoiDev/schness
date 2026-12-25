@@ -50,17 +50,19 @@ function svgElement(tag, attributes) {
   return element;
 }
 
-/** What makes Double time itself, one picture each. */
+/** What makes the default game itself, one picture each. */
 export function factPictures() {
   return [
-    ['Two actions a turn', drawing({ 1: 'bK', 13: 'wK', 12: 'wR', 11: 'wN' }, { arrows: [[12, 4], ['in', 11]], label: 'Two actions a turn' })],
-    ['Giving check ends your turn', drawing({ 2: 'bK', 10: 'wR', 13: 'wK' }, { arrows: [[8, 10]], checked: new Set([2]), label: 'Giving check ends your turn' })],
+    ['Two actions, two different pieces', drawing({ 1: 'bK', 13: 'wK', 12: 'wR', 11: 'wN' }, { arrows: [[12, 4], ['in', 11]], label: 'Two actions, two different pieces' })],
     ['You keep what you capture', drawing({ 0: 'bK', 12: 'wK', 13: 'wB', 7: 'bN' }, { arrows: [[13, 7], [7, 'out']], label: 'You keep what you capture' })],
+    ['Cross the board to win', drawing({ 11: 'bK', 5: 'wK', 14: 'wR' }, { arrows: [[5, 1]], label: 'Cross the board to win' })],
   ];
 }
 
 /** One turn of each game. The moves are played by the rules, so a picture cannot show what a game does not do. */
 export const EXAMPLES = Object.freeze({
+  'mix-dkcx': { pieces: { 4: 'wK', 13: 'wR', 9: 'bN', 3: 'bK' }, white: ['bishop', 'knight'], black: ['rook', 'bishop'],
+    moves: [{ type: 'move', from: 13, to: 9 }, { type: 'move', from: 4, to: 0 }] },
   'double-time': { pieces: { 12: 'wK', 1: 'bK', 8: 'wR', 11: 'bB' }, white: ['bishop', 'knight'], black: ['rook', 'knight'],
     moves: [{ type: 'move', from: 8, to: 11 }, { type: 'drop', piece: 'bishop', to: 9 }] },
   turncoat: { pieces: { 13: 'wN', 14: 'wK', 3: 'bK', 8: 'bR', 0: 'bB' }, white: ['rook', 'bishop'], black: ['knight'],
@@ -76,7 +78,7 @@ export const EXAMPLES = Object.freeze({
 /** The positions before and after a game's example turn. */
 export function playExample(id) {
   const { pieces, white, black, moves } = EXAMPLES[id], rules = variantRules(id);
-  // Only Double time reads `more`: one action left after this one.
+  // Only a turn of two actions reads `more`: one action left after this one.
   const research = { turns: { white: 0, black: 0 }, deployed: { white: [], black: [] }, more: 1 };
   const before = createPosition({ board: boardOf(pieces), banks: { [WHITE]: white, [BLACK]: black }, rules, turn: WHITE, research });
   let after = before;

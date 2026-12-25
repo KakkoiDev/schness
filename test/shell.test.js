@@ -90,7 +90,7 @@ test('checkmate puzzles are filtered, randomized, and played from verified data'
   for (const level of [1, 2, 3, 4]) assert.match(page, new RegExp(`name="puzzle-level" value="${level}"`));
   assert.match(page, /id="puzzle-hide-depth"/);
   assert.match(page, /id="puzzle-auto-next"/);
-  assert.match(ui, /canonical: '\.\/data\/puzzles\.json'/);
+  assert.match(ui, /fetch\(collectionFile\(variant, 'puzzles'\)\)/);
   assert.match(ui, /crypto\.getRandomValues/);
   assert.match(ui, /puzzle\.solutions\.find/);
   assert.match(ui, /carry\.pickUp\(event, boardSelection/);
@@ -431,9 +431,9 @@ test('lobby and game are separate documents with rules and home navigation', asy
   const game = await readFile(resolve(root, 'game.html'), 'utf8');
   const css = await readFile(resolve(root, 'styles.css'), 'utf8');
   assert.match(html, /<dialog[^>]+id="rules-dialog"/);
-  // Five steps on a real board, and every rule in words for whoever wants them.
-  assert.equal([...html.matchAll(/<div class="steps"[^>]*>(<i><\/i>){5}<\/div>/g)].length, 1);
-  assert.match(html, /A drop may not give check/);
+  // Six steps on a real board, and every rule in words for whoever wants them.
+  assert.equal([...html.matchAll(/<div class="steps"[^>]*>(<i><\/i>){6}<\/div>/g)].length, 1);
+  assert.match(html, /A drop may give check, but not checkmate/);
   assert.match(html, /repeats a position a third time loses/);
   // Nothing opens the rules for you, so there is no "don't show this" to offer.
   assert.doesNotMatch(html, /id="rules-optout"/);

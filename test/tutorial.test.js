@@ -9,7 +9,7 @@ const started = (lesson) => { const position = lessonPosition(lesson); return { 
 const allowed = (lesson, { position }) => legalActions(position).filter(lesson.allows);
 
 test('every step opens with White to act and something it allows', () => {
-  assert.equal(LESSONS.length, 5);
+  assert.equal(LESSONS.length, 6);
   for (const lesson of LESSONS) {
     const game = started(lesson);
     assert.equal(game.position.turn, WHITE, lesson.title);
@@ -18,7 +18,7 @@ test('every step opens with White to act and something it allows', () => {
   }
 });
 
-test('whatever a step allows ends that step, and nothing it allows wins or gets stuck', () => {
+test('whatever a step allows ends that step, and only the last can win, by crossing', () => {
   for (const lesson of LESSONS) {
     let games = [started(lesson)];
     for (let action = 0; action < lesson.count; action += 1) {
@@ -26,7 +26,7 @@ test('whatever a step allows ends that step, and nothing it allows wins or gets 
     }
     for (const game of games) {
       assert.notEqual(lessonState(lesson, game), 'open', lesson.title);
-      assert.equal(getResult(game.position), null, lesson.title);
+      assert.equal(getResult(game.position)?.reason, lesson === LESSONS.at(-1) ? 'crossing' : undefined, lesson.title);
     }
   }
 });

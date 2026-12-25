@@ -1,4 +1,4 @@
-/** The rules are five steps in one dialog. These open a step by its number, and close the dialog. */
+/** The rules are six steps in one dialog. These open a step by its number, and close the dialog. */
 export async function openLesson(page, step) {
   if (!(await page.locator('#rules-dialog').evaluate((dialog) => dialog.open))) await page.locator('header [data-open-rules]').click();
   for (let current = await currentStep(page); current < step; current += 1) await page.locator('.rules-next').click();

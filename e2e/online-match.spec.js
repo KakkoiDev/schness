@@ -303,7 +303,7 @@ test('running out of time ends the match once, the same way on both screens', as
 });
 
 test('Double time gives each player two actions online, and one increment for the turn', async ({ browser, baseURL }) => {
-  const match = await pair(browser, baseURL, { clock: '3+2', variant: 'double-time' });
+  const match = await pair(browser, baseURL, { clock: '3+2', variant: 'mix-dkcx' });
   for (const page of [match.white, match.black]) await expect(page.locator('#match-rules')).toContainText('Two actions every turn');
   await placeKings(match);
   await deploy(match.white);
@@ -408,7 +408,7 @@ test('Rematch on both screens is one new match, with the same time', async ({ br
 });
 
 test('both asking to undo at once undoes one turn, and the match goes on', async ({ browser, baseURL }) => {
-  const match = await pair(browser, baseURL, { variant: 'double-time' });
+  const match = await pair(browser, baseURL, { variant: 'mix-dkcx' });
   const { white, black } = match;
   await placeKings(match);
   await deploy(white);
@@ -434,7 +434,7 @@ test('both asking to undo at once undoes one turn, and the match goes on', async
 });
 
 test('a move that crosses a resignation is on both boards', async ({ browser, baseURL }) => {
-  const match = await pair(browser, baseURL, { variant: 'double-time' });
+  const match = await pair(browser, baseURL, { variant: 'mix-dkcx' });
   const { white, black } = match;
   await placeKings(match);
   await white.evaluate(() => { const { sendGame } = window.peer; window.peer.sendGame = (payload) => setTimeout(() => sendGame(payload), 1200); });

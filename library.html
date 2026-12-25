@@ -80,7 +80,7 @@
       <details id="more-filters" class="fold">
         <summary>More filters</summary>
         <div>
-          <label data-lab hidden>Game variant <select id="library-variant" class="select"><option value="double-time">Double time</option><option value="canonical">Classic</option></select></label>
+          <label data-lab hidden>Game variant <select id="library-variant" class="select"><option value="mix-dkcx">Standard</option><option value="double-time">Double time</option><option value="canonical">Classic</option></select></label>
           <label>White <select id="filter-white" class="select"><option value="">Any AI</option></select></label>
           <label>Black <select id="filter-black" class="select"><option value="">Any AI</option></select></label>
           <label>Sharp <select id="filter-version" class="select"><option value="">Any version</option><option value="Sharp v1">Sharp v1</option><option value="Sharp v2">Sharp v2</option></select></label>
@@ -180,7 +180,7 @@
         </section>
       </div>
       <div class="lesson-words">
-        <div class="steps" role="img" aria-label="Step 1 of 5"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="steps" role="img" aria-label="Step 1 of 6"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <h2 id="demo-title" tabindex="-1">Place your king</h2>
         <p id="demo-instruction" role="status"></p>
         <details class="tools">
@@ -188,10 +188,12 @@
           <ul class="every-rule">
             <li>White places a king first, then Black. Pieces move as in chess.</li>
             <li>White’s first turn has one action. Every later turn has two.</li>
-            <li>A drop may not give check.</li>
+            <li>The two actions must use two different pieces. If nothing else can act, the same piece may act again.</li>
+            <li>A drop may give check, but not checkmate.</li>
             <li>Giving check ends your turn at once.</li>
             <li>A piece you capture joins your reserve.</li>
-            <li>Checkmate wins. Whoever repeats a position a third time loses.</li>
+            <li>Checkmate wins. So does a king that reaches the far row.</li>
+            <li>Whoever repeats a position a third time loses.</li>
           </ul>
         </details>
       </div>

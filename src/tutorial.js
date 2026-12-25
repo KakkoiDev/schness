@@ -16,8 +16,9 @@ export const LESSONS = Object.freeze([
   { title: 'Place your king', words: 'Tap any marked square on your bottom row.', allows: ({ type }) => type === 'place-king', count: 1 },
   { title: 'Drop a piece', words: 'Tap your rook below the board, then a marked square.', pieces: KINGS, allows: ({ type, piece }) => type === 'drop' && piece === 'rook', count: 1 },
   { title: 'Move a piece', words: 'Tap your rook on the board, then where it should go.', pieces: [...KINGS, ROOK], allows: ({ type, from }) => type === 'move' && from === 8, count: 1 },
-  { title: 'Take two actions', words: 'Act twice. The orange marks count down.', pieces: [...KINGS, ROOK], allows: () => true, count: 2 },
+  { title: 'Take two actions', words: 'Act twice, with two different pieces. The orange marks count down.', pieces: [...KINGS, ROOK], allows: () => true, count: 2 },
   { title: 'Capture and keep', words: 'Take the black bishop. Watch it land in your reserve.', pieces: [[12, WHITE, 'king'], [1, BLACK, 'king'], ROOK, [11, BLACK, 'bishop']], allows: ({ type, to }) => type === 'move' && to === 11, count: 1 },
+  { title: 'Cross the board', words: 'Move your king to the far row. Checkmate wins, and so does this.', pieces: [[5, WHITE, 'king'], [11, BLACK, 'king']], allows: ({ type, from, to }) => type === 'move' && from === 5 && to < 4, count: 1 },
 ]);
 
 export function lessonPosition({ pieces }) {

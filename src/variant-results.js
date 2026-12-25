@@ -3,6 +3,7 @@ export const RESULTS_NOTE = 'Measured over 400 games of the level 5 bot against 
 /** Games won by White, drawn, and won by Black, from `scripts/measure-variant-results.js`. */
 export const VARIANT_RESULTS = Object.freeze({
   canonical: [10, 380, 10],
+  'mix-dkcx': [222, 1, 177],
   'double-time': [185, 0, 215],
   'double-fair': [209, 2, 189],
   'double-no-mate': [190, 0, 210],

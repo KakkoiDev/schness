@@ -1,18 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DOUBLE_VARIANTS, HOUSE_VARIANTS, VARIANTS, VARIANT_IDS, VARIANT_LABELS, resolveVariant, variantSettings } from '../src/variants.js';
+import { VARIANT_IDS, VARIANT_LABELS, resolveVariant, variantRules, variantSettings } from '../src/variants.js';
 import { pairMoves } from '../src/history.js';
 
 test('random variants choose complete known presets and links retain the resolved identity', () => {
-  assert.equal(resolveVariant('random',()=>0),'canonical');
+  assert.equal(resolveVariant('random',()=>0),VARIANT_IDS[0]);
   for(let i=0;i<VARIANT_IDS.length;i++) assert.equal(resolveVariant('random',()=>(i+.5)/VARIANT_IDS.length),VARIANT_IDS[i]);
   for(const id of VARIANT_IDS) {
-    const rules=VARIANTS[id]??HOUSE_VARIANTS[id]??DOUBLE_VARIANTS[id]; assert.ok(rules); assert.ok(VARIANT_LABELS[id]);
+    const rules=variantRules(id); assert.ok(rules); assert.ok(VARIANT_LABELS[id]);
     assert.deepEqual(variantSettings(`?variant=${id}&seed=4294967295`),{id,seed:4294967295,rules});
   }
   assert.throws(()=>variantSettings('?variant=unsupported'));
   assert.throws(()=>variantSettings('?variant=canonical&seed=-1'));
-  assert.equal(variantSettings('').id,'double-time');
+  assert.equal(variantSettings('').id,'mix-dkcx');
 });
 
 test('replay columns respect actual movers when Black starts normal play after setup', () => {

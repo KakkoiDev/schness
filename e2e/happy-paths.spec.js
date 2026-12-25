@@ -5,7 +5,7 @@ import { actionKey } from '../src/rules.js';
 import { closeRules, openLesson } from './rules-dialog.js';
 
 const data = async (name) => JSON.parse(await readFile(new URL(`../data/${name}.json`, import.meta.url), 'utf8'));
-const { uniqueGames } = await data('double-time-games'), { counts, puzzles } = await data('double-time-puzzles');
+const { uniqueGames } = await data('standard-games'), { counts, puzzles } = await data('standard-puzzles');
 
 const GAME_ID = '00000000-0000-4000-8000-000000000001';
 
@@ -102,7 +102,7 @@ test('training warns the defender of forced mate before they move', async ({ pag
   expect(Math.abs(before.width - after.width)).toBeLessThan(1);
 });
 
-test('the rules are five steps, each played on the board', async ({ page }) => {
+test('the rules are six steps, each played on the board', async ({ page }) => {
   await page.goto('/');
   // Nothing opens the rules for you.
   await expect(page.locator('#rules-dialog')).toBeHidden();
@@ -137,14 +137,23 @@ test('the rules are five steps, each played on the board', async ({ page }) => {
   await tap(8);
   await tap(4);
   await expect(page.locator('#demo-pips')).toHaveAttribute('aria-label', 'One action left');
+  // The rook has acted, so it marks no square.
   await tap(4);
-  await tap(5);
+  await expect(page.locator('#demo-board .square.target')).toHaveCount(0);
+  await tap(14);
+  await tap(15);
   await expect(line).toHaveText('Good.');
   await next.click();
 
   await tap(8);
   await tap(11);
   await expect(reserve.locator('[data-piece="bishop"] .bank-count')).toHaveText('2');
+  await next.click();
+
+  await expect(title).toHaveText('Cross the board');
+  await tap(5);
+  await tap(1);
+  await expect(line).toHaveText('Good.');
   await expect(next).toHaveText('Start playing');
   await next.click();
   await expect(page.locator('#rules-dialog')).toBeHidden();
@@ -329,7 +338,7 @@ test('Bot Arena plays, reviews, edits and never scrolls the page for history', a
 test('game library filters and replays the full shared position with both reserves', async ({ page }) => {
   await page.goto('/library.html');
   await expect(page.locator('.library-game').first()).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('#library-variant')).toHaveValue('double-time');
+  await expect(page.locator('#library-variant')).toHaveValue('mix-dkcx');
   await expect(page.locator('#filter-count')).toHaveText(`${uniqueGames.toLocaleString('en')} unique games`);
   await expect(page.locator('#filter-version')).toBeHidden();
   await page.goto('/library.html?variant=canonical');
@@ -351,14 +360,14 @@ test('game library filters and replays the full shared position with both reserv
   await expect(page.locator('#game-variant')).toHaveValue('canonical');
 });
 
-test('a Double time library game continues in the arena under its own rules', async ({ page }) => {
+test('a library game continues in the arena under its own rules', async ({ page }) => {
   await page.goto('/library.html');
   await page.locator('.library-game').first().click();
   for (let step = 0; step < 4; step += 1) await page.locator('#replay-dialog [data-step="next"]:visible').click();
   await expect(page.locator('#replay-status')).toHaveText(/^Turn \d+ of \d+$/);
   const pieces = await page.locator('#replay-board .piece').count();
   await page.locator('#replay-play-here').click();
-  await expect(page.locator('#game-variant')).toHaveValue('double-time');
+  await expect(page.locator('#game-variant')).toHaveValue('mix-dkcx');
   await expect(page.locator('#watch-board .piece')).toHaveCount(pieces);
 });
 
@@ -449,7 +458,7 @@ test('the home page is already a game, and the arena inherits the position', asy
   await page.locator('#bot-arena').click();
   await expect(page).toHaveURL(/watch\.html\?position=library/);
   await expect(page.locator('#watch-board .piece')).toHaveCount(shown);
-  await expect(page.locator('#game-variant')).toHaveValue('double-time');
+  await expect(page.locator('#game-variant')).toHaveValue('mix-dkcx');
 });
 
 test('the rules never open themselves, even on a first visit', async ({ page }) => {
@@ -465,7 +474,7 @@ test('the rules never open themselves, even on a first visit', async ({ page }) 
 });
 
 test('the invitation lies on the board, whole at every size, and nothing moves as it waits', async ({ page }) => {
-  await page.goto(`/game.html?game=${GAME_ID}&mode=online&variant=double-time`);
+  await page.goto(`/game.html?game=${GAME_ID}&mode=online&variant=mix-dkcx`);
   await expect(page.locator('#card-waiting')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('#turn-title')).toHaveText('Send this link');
   await expect(page.getByLabel('Match link')).toHaveValue(/mode=online/);

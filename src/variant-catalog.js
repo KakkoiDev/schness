@@ -3,7 +3,7 @@ import { DEFAULT_VARIANT, DOUBLE_VARIANTS, variantRules } from './variants.js';
 // How players browse the rulesets in `variants.js`: families, in the order they are offered.
 export const VARIANT_FAMILIES = Object.freeze([
   { id: 'games', title: 'Games', blurb: 'The same pieces and board, a different game.',
-    ids: ['double-time', 'turncoat', 'four-in-line', 'over-the-edge', 'canonical'] },
+    ids: [DEFAULT_VARIANT, 'double-time', 'turncoat', 'four-in-line', 'over-the-edge', 'canonical'] },
   { id: 'double', title: 'A faster Double time', blurb: 'Drops that give check, and ways to keep it fair.', 
     // Picking a side came out unfair when bots really played it, so it is not a candidate any more.
     ids: Object.keys(DOUBLE_VARIANTS).sort((a, b) => /pick|fair/.test(a) - /pick|fair/.test(b)) },
@@ -18,7 +18,12 @@ export const VARIANT_FAMILIES = Object.freeze([
     ids: ['setup-white-quiet', 'setup-white-checking', 'setup-black-quiet', 'setup-black-checking', 'hidden-quiet', 'hidden-checking'] },
 ]);
 
+/** The games and puzzles each game has of its own: files in `data/`. */
+const COLLECTIONS = Object.freeze({ [DEFAULT_VARIANT]: 'standard-', 'double-time': 'double-time-', canonical: '' });
+export const collectionFile = (id, kind) => (Object.hasOwn(COLLECTIONS, id) ? `./data/${COLLECTIONS[id]}${kind}.json` : null);
+
 export const TAGLINES = Object.freeze({
+  [DEFAULT_VARIANT]: 'Two different pieces every turn',
   'double-time': 'Two actions every turn',
   turncoat: 'Attack a piece and it joins you',
   'four-in-line': 'Line up all four pieces to win',

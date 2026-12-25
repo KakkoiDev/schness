@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
  * board and both reserves are inside the window at every size, for a bot game
  * and an online one, and nothing on the page ever covers or moves the board.
  */
-const GAME = '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot&variant=double-time';
+const GAME = '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot&variant=mix-dkcx';
 const SIZES = [[1440, 900], [1280, 720], [1024, 768], [768, 1024], [412, 839], [390, 844], [844, 390], [360, 640]];
 const MINIMUM = { 1440: 580, 1280: 440, 1024: 480, 768: 580, 412: 370, 390: 350, 844: 320, 360: 320 };
 
@@ -40,7 +40,7 @@ async function pair(browser, baseURL, { clock = '3+2' } = {}) {
     window.WebSocket = class { constructor() { throw new Error('no relays'); } };
     localStorage.setItem('schness-clock', mode);
   }, clock);
-  const url = new URL(`/game.html?game=${crypto.randomUUID()}&mode=online&variant=double-time`, baseURL).href;
+  const url = new URL(`/game.html?game=${crypto.randomUUID()}&mode=online&variant=mix-dkcx`, baseURL).href;
   const pages = [await context.newPage(), await context.newPage()];
   for (const page of pages) await page.goto(url);
   for (const page of pages) await expect(page.locator('#opponent-status')).toHaveText('Connected', { timeout: 20_000 });

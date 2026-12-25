@@ -29,13 +29,13 @@ test('home starts over after the bot fails, without losing the game', async ({ p
   await expect(page.locator('#lobby-board .piece')).toHaveCount(2, { timeout: 15_000 });
 });
 
-test('the library leads with three Double time games and opens them', async ({ page }) => {
+test('the library leads with three games and opens them', async ({ page }) => {
   await page.goto('/library.html');
   const picks = page.locator('.library-pick');
   await expect(picks).toHaveCount(3, { timeout: 15_000 });
-  await expect(page.locator('#picks')).toContainText('Down four pieces, then mate.');
+  await expect(page.locator('#picks')).toContainText('Only the king was left. It crossed the board.');
   await picks.first().click();
-  await expect(page.locator('#replay-title')).toHaveText('Game #1402');
+  await expect(page.locator('#replay-title')).toHaveText('Game #81');
   await page.locator('#replay-close').click();
   await page.goto('/library.html?variant=canonical');
   await expect(page.locator('#picks')).toBeHidden();

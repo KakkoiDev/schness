@@ -6,26 +6,26 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-const inDoubleTime = async (page) => {
+const inStandardGame = async (page) => {
   await expect(page).toHaveURL(/watch\.html/);
-  await expect(page.locator('#game-variant')).toHaveValue('double-time');
+  await expect(page.locator('#game-variant')).toHaveValue('mix-dkcx');
   await page.locator('#watch-board .square.placement').first().click();
   // White's first turn is the only one-action turn, and no other game says so.
   await expect(page.locator('#watch-detail')).toHaveText('Your first turn has one action.', { timeout: 20_000 });
 };
 
-test('Double time is one click from home and plays by its own rules', async ({ page }) => {
+test('the game is one click from home and plays by its own rules', async ({ page }) => {
   await page.goto('/');
   await page.locator('#bot-arena').click();
-  await inDoubleTime(page);
+  await inStandardGame(page);
 });
 
 test('nothing a player opens names, offers or links to another variant', async ({ page }) => {
-  for (const path of ['/', '/#online', '/watch.html', '/library.html', '/puzzles.html', '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot&variant=double-time']) {
+  for (const path of ['/', '/#online', '/watch.html', '/library.html', '/puzzles.html', '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot&variant=mix-dkcx']) {
     await page.goto(path);
     await expect(page.locator('.square.placement, .library-game, #puzzle-board .piece').first()).toBeAttached({ timeout: 15_000 });
     for (const tools of await page.locator('details:visible').all()) await tools.evaluate((node) => { node.open = true; });
-    expect(await page.locator('body').innerText(), path).not.toMatch(/variant|double time|classic\b|experimental/i);
+    expect(await page.locator('body').innerText(), path).not.toMatch(/variant|double time|standard|classic\b|experimental/i);
     await expect(page.locator('a[href*="variant"]:visible, select[id$="-variant"]:visible'), path).toHaveCount(0);
   }
 });
@@ -46,7 +46,7 @@ test('a lab link shows the variant controls, and choosing there still works', as
 
 test('the variants page links to every ruleset the arena can play', async ({ page }) => {
   await page.goto('/variants.html');
-  await expect(page.locator('#new-games a[href*="watch.html?variant=double-time"]')).toBeVisible();
+  await expect(page.locator('#new-games a[href*="watch.html?variant=mix-dkcx"]')).toBeVisible();
   const { offered, playable } = await page.evaluate(async () => {
     const { VARIANT_IDS } = await import('/src/variants.js');
     return { playable: ['random', ...VARIANT_IDS].sort(),
@@ -63,14 +63,14 @@ test('the lab arena menu is grouped, games first with Classic among them, and li
   await page.goto('/watch.html?variant=canonical');
   const groups = page.locator('#game-variant optgroup');
   await expect(groups).toHaveCount(5);
-  await expect(groups.first().locator('option').first()).toHaveText('Double time');
-  await expect(groups.first().locator('option')).toHaveText(['Double time', 'Turncoat', 'Four in line', 'Over the edge', 'Classic']);
+  await expect(groups.first().locator('option').first()).toHaveText('Standard');
+  await expect(groups.first().locator('option')).toHaveText(['Standard', 'Double time', 'Turncoat', 'Four in line', 'Over the edge', 'Classic']);
   await page.locator('#all-variants').click();
   await expect(page).toHaveURL(/variants\.html$/);
 });
 
 test('the arena board and both reserves fit the window', async ({ page }) => {
-  for (const path of ['/watch.html', '/watch.html?variant=double-time']) {
+  for (const path of ['/watch.html', '/watch.html?variant=mix-dkcx']) {
     await page.goto(path);
     await expect(page.locator('#white-reserve .bank-piece')).toHaveCount(3);
     const seen = await page.evaluate(() => {
@@ -124,7 +124,7 @@ test('Classic is a card in the lab', async ({ page }) => {
 test('each game on the variants page shows a turn before and after', async ({ page }) => {
   await page.goto('/variants.html');
   const cards = page.locator('#new-games .variant-card');
-  await expect(cards).toHaveCount(5);
+  await expect(cards).toHaveCount(6);
   for (const card of await cards.all()) await expect(card.locator('.mini')).toHaveCount(2);
   const sizes = await page.locator('#new-games .mini .board').evaluateAll((boards) => boards.map((board) => {
     const { width, height } = board.getBoundingClientRect();

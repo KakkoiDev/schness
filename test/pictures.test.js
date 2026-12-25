@@ -8,6 +8,7 @@ test('every game has an example, and its picture shows the rule it is there for'
   assert.deepEqual(Object.keys(EXAMPLES).sort(), [...VARIANT_FAMILIES[0].ids].sort());
   const after = (id) => playExample(id).after;
   for (const id of Object.keys(EXAMPLES)) assert.equal(isInCheck(playExample(id).before, WHITE), false, `${id} starts in check`);
+  assert.equal(getResult(after('mix-dkcx')).reason, 'crossing');
   assert.equal(after('double-time').turn, BLACK, 'both actions were played');
   assert.deepEqual(after('double-time').board[9], { owner: WHITE, piece: 'bishop' });
   assert.deepEqual([...after('double-time').banks[WHITE]].sort(), ['bishop', 'knight'], 'White keeps the captured bishop');

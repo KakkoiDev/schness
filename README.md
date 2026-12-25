@@ -1,7 +1,8 @@
 # Schness
 
-Schness is a compact chess variant played on a 4×4 board. The site plays one game, called **Double time** in this
-repository: two actions every turn, and you keep what you capture. The original game below is called Classic. Each player owns a king, rook, bishop,
+Schness is a compact chess variant played on a 4×4 board. The site plays one game, called **Standard** in this
+repository (`mix-dkcx`): two actions every turn with two different pieces, you keep what you capture, a drop may check but
+not mate, and a king that reaches the far row wins. The original game below is called Classic. Each player owns a king, rook, bishop,
 and knight. The board starts empty; players place their kings on their home ranks, then alternate
 between moving a deployed piece and dropping a banked piece onto an empty square.
 
@@ -96,13 +97,14 @@ starting kings. Rebuild it from downloaded artifacts with:
 npm run library:build -- --input 1:1:path/to/run1/games.jsonl --input 2:2:path/to/run2/games.jsonl
 ```
 
-The library and puzzle pages open on Double time: 2,537 bot games between levels 3 and 6, and 4,684 puzzles taken from
-them. Both grow by appending, so numbers in links stay valid:
+The library and puzzle pages open on the standard game: 2,520 bot games between levels 3 and 6, and 4,846 puzzles taken from
+them. Both grow by appending, so numbers in links stay valid. `--variant double-time` works on the older
+Double time collection instead:
 
 ```sh
-node scripts/build-double-time-study.js --games 40
+node scripts/build-library.js --games 40
 cargo build --release --locked --manifest-path engine-deep/Cargo.toml --bin mates
-node scripts/extend-puzzles.js --kind won --deepest 3 --from 2539   # mates in the new games
+node scripts/extend-puzzles.js --kind won --deepest 3 --from 2521   # mates in the new games
 node scripts/extend-puzzles.js --kind won --deepest 6 --every 8     # long ones: slow, so from a sample
 node scripts/extend-puzzles.js --kind slid                          # the same patterns elsewhere on the board
 ```

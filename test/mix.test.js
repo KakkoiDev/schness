@@ -24,7 +24,7 @@ test('every combination of switches has one id, and the id gives the switches ba
 
 test('a mix that already had a name plays by the same rules', () => {
   const same = MIXES.filter((_, i) => VARIANT_LABELS[IDS[i]]);
-  assert.equal(same.length, 16);
+  assert.equal(same.length, 17);
   for (const chosen of same) {
     const { allowCheckingDrops = false, ...switches } = Object.assign({}, ...Object.entries(chosen).map(([name, letter]) => MIX_SWITCHES[name][letter]));
     assert.deepEqual(engineRules({ allowCheckingDrops, experiment: 'mix', ...switches }), engineRules(variantRules(mixId(chosen))), mixId(chosen));

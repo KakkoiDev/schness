@@ -408,7 +408,8 @@ appear outside a rule.
 
 ### A library card leads with a colour and a shape
 
-Above the cards, the Double time collection offers three games by id (`PICKS` in `library-ui.js`). The
+Above the cards, the Standard and Double time collections each offer three games by id (`PICKS` in `library-ui.js`). For
+Standard: 81 is one of three shortest, 1074 the longest, and 2494 is won by crossing with only the king left. For Double time, the
 claims beside them were measured from `data/double-time-games.json`: no game is shorter than 1402 or longer
 than 620, and 232 is the shortest win from four pieces down. **Check them again when that file is rebuilt.**
 
@@ -464,10 +465,10 @@ early, both misstate it. A player who comes back to a saved match sees their own
 **Disabled is drawn, not dimmed.** `opacity: .45` on a coloured button produces a different colour on
 every background it happens to sit on.
 
-### The rules are five steps on one board
+### The rules are six steps on one board
 
-`LESSONS` in `src/tutorial.js` holds five positions of Double time, each asking for one thing: place
-the king, deploy, move, play both actions, capture and keep. The dialog is the same markup on all six
+`LESSONS` in `src/tutorial.js` holds six positions of the default game, each asking for one thing: place
+the king, deploy, move, act with two different pieces, capture and keep, cross the board. The dialog is the same markup on all six
 pages, so a change to one is a change to six; a test compares them.
 
 - **The engine decides.** `lessonState` reads the game the player made, so a step is done when the
@@ -509,7 +510,7 @@ Ship: **Play online · Bot arena · Puzzles · Library**, as links, on all six p
   the link navigates to `./index.html#online` and `lobby.js` opens the dialog from the hash; on the
   lobby it opens in place, with no navigation. Closing it takes the hash back off, so a refresh
   does not reopen a dialog nobody asked for.
-- **Variants is not a destination.** Players see one game, Double time, and no page names it. `variants.html` is the
+- **Variants is not a destination.** Players see one game, Standard (`mix-dkcx`), and no page names it. `variants.html` is the
   lab: nothing links to it, and it asks search engines not to list it. Variant menus, names and results carry
   `data-lab hidden`; `openLab()` shows them only when the link names another variant (`labVariant()` in
   `variant-catalog.js`), so every old match link and `?variant=` link still works. Do not add an ungated one:
@@ -572,7 +573,18 @@ rules lesson keeps its own shape on the same surface. Style them in "Dialogs" in
 come from `applyAction` under that variant's own rules, so a picture cannot promise what a game does not
 do; an example the rules refuse throws. `test/pictures.test.js` checks that each shows its own rule. A new
 game in the first family needs an entry in `EXAMPLES`. The three pictures on the home page are still
-drawings: change them by hand if Double time's rules change.
+drawings: change them by hand if the default game's rules change.
+
+### Which way is forward matters to a puzzle
+
+`viewsFor` in `src/puzzle-view.js` shows a puzzle from sixteen sides, but only four where a king wins by crossing: turning the
+board a quarter would change which row wins. The prover (`engine-deep/src/bin/mates.rs`) also leaves out a mate when
+crossing wins as fast, because the page asks for mate and would refuse the winning move. `test/collections.test.js` checks both sets.
+
+### What a player may not do is said on the board
+
+Where a drop may check but not mate, `refusedDrops` stripes only the mating squares. Where the two actions need different
+pieces, choosing the one that acted says so (`isResting`). A new rule that forbids an action needs words of its own there.
 
 ### The arena board gives way to the window
 
@@ -1530,7 +1542,7 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-23: Regression tests were chosen by breaking the code, not by line coverage: one operator at a time in the pure modules, and named breaks in the page scripts, keeping a test only if it fails for the break it is about. `e2e/controls.spec.js` covers the bot game, puzzles, arena editor and library controls that no test touched. Not covered: microphone and camera with real tracks, the install prompt, and a link over WebRTC.
 - 2026-12-24: One front door. `variants.html` and a Variants destination, home cards under Start a match and Study, a grouped arena menu, and an arena board sized to the window. The lobby no longer opens Rules itself: its handler named an undefined variable and threw on every click, hidden because `rules-modal` opens the dialog too. CACHE v140.
 - 2026-12-24: Online matches offer every variant, named in the invitation link, and each variant shows its rules and its measured bot results wherever it can be chosen. The move list groups a turn's actions, says who keeps a captured piece, and can be copied or downloaded.
-- 2026-12-24: Double time is what a player gets without choosing: `DEFAULT_VARIANT` in `variants.js` sets the home board, arena, online setup, rules lessons, library and puzzles. The engine's default rules and a `game.html` link with no `variant` stay Classic, so saved games and links already sent keep their rules. `scripts/build-double-time-study.js` writes `data/double-time-games.json` and `data/double-time-puzzles.json`. Their mate depth counts the solver's actions, not turns, and puzzles start with both actions left. A page hands a position to the arena as `{ variant, actions }` and the arena replays it, because a board alone does not carry a variant's state.
+- 2026-12-24: Double time is what a player gets without choosing: `DEFAULT_VARIANT` in `variants.js` sets the home board, arena, online setup, rules lessons, library and puzzles. The engine's default rules and a `game.html` link with no `variant` stay Classic, so saved games and links already sent keep their rules. `scripts/build-double-time-study.js` writes `data/double-time-games.json` and `data/double-time-puzzles.json`. Their mate depth counts the solver's actions, not turns, and puzzles start with both actions left. A page hands a position to the arena as `{ variant, actions }` and the arena replays it, because a board alone does not carry a variant's state. (Replaced on 2026-12-25 by `mix-dkcx`.)
 - 2026-12-24: The puzzle panel reads task, answer, buttons, line, settings. On a phone the settings follow the board, which now fits above the action bar at 390x844. Before a move the answer line shows how many puzzles are left, unboxed; it is two lines tall on a wide window so an answer does not move the buttons.
 - 2026-12-24: A chosen piece follows the mouse, and the king to place shows under it over the board. `carry.js` replaced four copies of the drag code; the home board, which had none, uses it too. Touch and keyboard show no piece unless one is being dragged. A new playable board must use `carry.js`, not its own pointer handlers.
 - 2026-12-24: Pressing a piece chooses it, so its moves show on the press, not on the click or once a drag starts. `carry.js` ignores the click that ends that press; without that, the click puts a reserve piece straight back.
@@ -1542,7 +1554,7 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: Replay and the rules lessons are on the game table, so every board on the site is. Replay names turns, not plies, and lists a turn's actions together. A dock's step buttons replace the rail's wherever there is a dock. The rules left by the old arena, replay, position and rules layouts are out of `styles.css` and `ui.css` (70 KB to 49 KB); every element's computed style was the same before and after on six pages, three window sizes and both themes. CACHE v152.
 - 2026-12-24: A deploy no longer breaks the page for returning players. Pages and scripts come from one cache, installed past the browser's own copies, and `update.js` moves an idle or broken page to it. Rejected: network-first scripts, which cost a request per module on every visit. CACHE v153.
 - 2026-12-24: Puzzles go to mate in 6 actions, three full turns of Double time, and come back from another side each time. `forcesMate` keeps one memo for all depths (the fewest moves proved enough, the most proved short), four times faster with the same answers on 191 puzzles. A solution line now lasts exactly as long as promised: the defence plays the reply that holds out longest.
-- 2026-12-24: The Double time collection grows by appending: `build-double-time-study.js` adds games, `extend-puzzles.js` adds puzzles, and nothing already there changes its number, because links, sources and `PICKS` use it. The proofs come from `engine-deep/src/bin/mates.rs`; `src/puzzle.js` still checks answers in the browser, and `test/double-time-data.test.js` proves a sample of the set with it. A puzzle slid across the board is a puzzle of its own, because other edges change the mate: of 147 slides, 56 kept their depth, 53 changed it and 38 no longer mated. Rejected: sliding at random in the browser, which would show unsolvable puzzles. Classic is left out: 9 of 17 slides mated.
+- 2026-12-24: The Double time collection grows by appending: `build-library.js --variant double-time` adds games, `extend-puzzles.js` adds puzzles, and nothing already there changes its number, because links, sources and `PICKS` use it. The proofs come from `engine-deep/src/bin/mates.rs`; `src/puzzle.js` still checks answers in the browser, and `test/collections.test.js` proves a sample of the set with it. A puzzle slid across the board is a puzzle of its own, because other edges change the mate: of 147 slides, 56 kept their depth, 53 changed it and 38 no longer mated. Rejected: sliding at random in the browser, which would show unsolvable puzzles. Classic is left out: 9 of 17 slides mated.
 - 2026-12-24: A focus ring is never cropped. `overflow` other than `visible` cuts it on both axes, so the rail has 5px of padding for it, and controls against the edge of such a box (board squares, the phone menu, the turn line, the move list) draw it inside. `e2e/focus-ring.spec.js` measures every control on every page.
 - 2026-12-24: Games a person plays are kept in `localStorage`, one entry per game (`src/saved-games.js`), so two tabs cannot overwrite each other. They are written after every action from the third on, on the home board, in the arena and in matches; two bots playing each other are not kept. A finished game is never overwritten. Nothing is deleted to make room: when the browser is full, new games are not kept.
 - 2026-12-24: A downloaded game is text to read with one line of JSON under it, and only that line is read on upload: the notation does not say which of two rooks moved. An uploaded game is replayed through the rules first, and its winner comes from the board. **A change to a ruleset can make old saved games unplayable;** the library leaves those out and does not delete them.
@@ -1563,3 +1575,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-25: Ten of 630 mixes are listed as fair. Rejected: calling 119 fair on random kings alone. The default ruleset is unchanged; see DEVLOG. CACHE v165.
 - 2026-12-25: p2p-core 0.2.0. With 0.1.0 a page whose signalling dropped, or failed on the first try, was never found again. Added the Cloudflare relay for networks that block direct links. Rejected: TURN, which costs money and needs credentials in the page. `offchain.pub` left the list because it refuses our notes. CACHE v165.
 - 2026-12-25: A shove is animated, named in the turn line and drawn on the Variants page. It used to look like an ordinary capture. `shoved` in `history.js` is the one place that works out where the piece went. CACHE v166.
+- 2026-12-25: `mix-dkcx`, labelled Standard, is what a player gets without choosing: two different pieces a turn, captures kept, drops may check but not mate, crossing wins. The owner chose it as even, simple and fast. It has its own games and puzzles (`collectionFile` in `variant-catalog.js`); Double time's stay for old links but are no longer kept for offline use. The id did not change, so links and saved games keep their rules. A `game.html` link with no variant is still Classic. CACHE v167.

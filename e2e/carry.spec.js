@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-const GAME = '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot&variant=double-time';
+const GAME = '/game.html?game=00000000-0000-4000-8000-000000000001&mode=bot&variant=mix-dkcx';
 const BOARDS = [
   { name: 'home', path: '/', board: '#lobby-board', reserve: '#lobby-white-reserve' },
   { name: 'arena', path: '/watch.html', board: '#watch-board', reserve: '#white-reserve' },
