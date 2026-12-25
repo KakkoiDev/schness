@@ -8,12 +8,13 @@ const MAX_PLY: usize = 100;
 const TABLE_BITS: usize = 20;
 
 /// Evaluation weights, applied to the difference between both sides' features.
-pub const FEATURES: usize = 18;
+pub const FEATURES: usize = 23;
 pub type Weights = [i32; FEATURES];
 /// Board R B N, reserve R B N, mobility, safe king squares, king ring attacked, attacked twice,
-/// loose pieces, attacked but defended pieces, centre, defended pieces, tempo, sliders aimed at the
-/// king, undefended ring squares times enemy reserves, reserve size.
-pub const DEFAULT_WEIGHTS: Weights = [520, 340, 320, 500, 320, 340, 4, 30, 12, 2, 45, 24, 14, 12, 25, 0, 0, 0];
+/// loose pieces, attacked but defended pieces, centre, defended pieces, being to move, sliders aimed at the
+/// king, undefended ring squares times enemy reserves, reserve size, lines one piece short, lines two short,
+/// safe squares a reserve piece could check from, having a second action.
+pub const OLD_WEIGHTS: Weights = [520, 340, 320, 500, 320, 340, 4, 30, 12, 2, 45, 24, 14, 12, 25, 0, 0, 0, 0, 0, 0, 0, 0];
 
 #[derive(Clone, Copy)]
 struct Entry { key: u64, best: Move, value: i16, depth: i8, kind: u8 }
@@ -45,7 +46,7 @@ impl Search {
     pub fn sized(rules: Rules, clock: fn() -> f64, bits: usize) -> Search {
         init();
         Search {
-            rules, weights: DEFAULT_WEIGHTS, nodes: 0, table: vec![EMPTY; 1 << bits], past: Vec::new(), path: [0; MAX_PLY + 1],
+            rules, weights: weigh(&rules), nodes: 0, table: vec![EMPTY; 1 << bits], past: Vec::new(), path: [0; MAX_PLY + 1],
             killers: [[Move::NONE; 2]; MAX_PLY + 1], history: [[[0; 16]; 20]; 2], stop: false,
             limits: Limits { depth: 1, nodes: 0, deadline: 0.0 }, clock,
         }
@@ -272,19 +273,19 @@ impl Search {
     /// Score for the side to move.
     pub fn evaluate(&self, p: &Position) -> i32 {
         if p.phase < SETUP { return 0; }
-        let f = features(p);
+        let f = features(p, &self.rules);
         let mut score = 0;
         for i in 0..FEATURES { score += (f[0][i] - f[1][i]) * self.weights[i]; }
         if p.turn == 1 { score = -score; }
-        (score + self.weights[14]).clamp(-WON + 1, WON - 1)
+        (score + self.weights[14] + self.weights[21] * p.more as i32).clamp(-WON + 1, WON - 1)
     }
 }
 const NULL: u64 = 1;
 #[inline(always)]
 fn slot(m: Move) -> usize { if m.from() == 16 { 15 + m.piece() } else { m.from().min(15) } }
 
-/// Per side, in the order `DEFAULT_WEIGHTS` lists.
-pub fn features(p: &Position) -> [[i32; FEATURES]; 2] {
+/// Per side, in the order `OLD_WEIGHTS` lists.
+pub fn features(p: &Position, rules: &Rules) -> [[i32; FEATURES]; 2] {
     let occupied = p.occupied();
     let mut out = [[0i32; FEATURES]; 2];
     let mut once = [0u16; 2];
@@ -323,7 +324,32 @@ pub fn features(p: &Position) -> [[i32; FEATURES]; 2] {
         out[s][13] = (men & once[s]).count_ones() as i32;
         let lines = (slide(0, k, 0) & p.pieces[e][1]) | (slide(1, k, 0) & p.pieces[e][2]);
         out[s][15] = -(lines.count_ones() as i32);
+        if rules.checking_drops {
+            let open = !occupied & !once[s];
+            for piece in 1..4 { if p.bank[e][piece] > 0 { out[s][20] -= (reach(piece, k, occupied) & open).count_ones() as i32; } }
+        }
+        if rules.line {
+            for l in LINES {
+                if p.all[e] & l != 0 { continue; }
+                match (p.all[s] & l).count_ones() { 3 => out[s][18] += 1, 2 => out[s][19] += 1, _ => {} }
+            }
+        }
         out[s][16] = -((ring & !occupied & !once[s]).count_ones() as i32) * out[e][17];
     }
+    if rules.crossing { for s in 0..2 { let row = p.king(s) as i32 >> 2; out[s][22] = if s == 0 { 3 - row } else { row }; } }
     out
+}
+
+/// What a ruleset is made of, for `weigh`: every ruleset, then one entry a switch.
+pub const TRAITS: usize = 13;
+pub fn traits(r: &Rules) -> [bool; TRAITS] {
+    [true, r.capture == Capture::Bank, r.capture == Capture::Gone, r.capture == Capture::Turncoat, r.capture == Capture::Shove,
+        r.tempo == Tempo::AlwaysTwice, r.line, r.checking_drops, r.checking_drops && r.limits != 0, r.setup,
+        r.crossing, r.distinct, r.capture == Capture::Bank && r.tempo == Tempo::AlwaysTwice]
+}
+/// The weights for any combination of switches: the sum of what each contributes.
+pub fn weigh(rules: &Rules) -> Weights {
+    let mut w = [0; FEATURES];
+    for (on, row) in traits(rules).iter().zip(&crate::weights::TABLE) { if *on { for i in 0..FEATURES { w[i] += row[i]; } } }
+    w
 }

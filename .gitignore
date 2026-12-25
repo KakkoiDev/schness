@@ -10,3 +10,4 @@ test-results/
 
 # Frozen local research runtimes, per-game checkpoints and generated bundles.
 output/local-experiments/
+__pycache__/
