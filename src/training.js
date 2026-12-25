@@ -1,6 +1,9 @@
 import { applyAction, getResult, legalActions, opponent } from './rules.js';
 import { forcesMate } from './puzzle.js';
 
+/** How many of one side's actions the hints look ahead: three full turns where a turn is two actions. */
+export const deepestSearch = (position) => ('more' in (position.research ?? {}) ? 6 : 4);
+
 /** A proof for either side, from the actual side-to-move (never swap `turn`). */
 export function mateOutlookAtDepth(position, moves, memo = new Map()) {
   if (position.phase !== 'play' || getResult(position)) return null;

@@ -529,63 +529,20 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
   .watch-moves { max-height:8rem }
 }
 
-/* Recorded games: dense enough to scan, quiet enough to keep the game itself
-   as the focus. The replay opens over the catalogue so mobile never has to
-   scroll back and forth between a list and a board. */
-.library-page .game { width:min(100%,76rem) }
-.library-heading { display:flex;align-items:end;justify-content:space-between;gap:1rem;margin:0 0 1.25rem }
-.library-heading h1 { margin:.15rem 0;font-size:clamp(2.2rem,6vw,4rem) }
-.library-heading p:last-child { margin:.35rem 0 0;color:var(--muted) }
-.library-stats { display:grid;grid-template-columns:repeat(4,1fr);overflow:hidden;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface) }
-.library-stats div { display:grid;gap:.15rem;padding:1rem;border-right:1px solid var(--line) }
-.library-stats div:last-child { border:0 }
-.library-stats strong { font-size:1.45rem }
-.library-stats span { color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em }
-.library-filters { display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.65rem;margin:1rem 0 }
-.library-filters label { display:grid;gap:.3rem;color:var(--muted);font-size:.7rem;font-weight:640;text-transform:uppercase;letter-spacing:.08em }
-.library-filters label[hidden] { display:none }
-.library-filters select { width:100%;min-width:0 }
-.filter-count { margin:.75rem 0;color:var(--muted);font-size:.8rem }
-.game-library-list { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem }
-.library-game { display:grid;grid-template-columns:auto minmax(0,1fr);gap:.75rem;align-items:start;min-width:0;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);color:var(--ink);padding:.85rem;text-align:left;cursor:pointer }
-.library-game:hover { border-color:var(--muted) }
-.library-game-lines { display:grid;gap:.2rem;min-width:0 }
-.library-game-head { display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;min-width:0 }
-.library-game-id { flex:none;color:var(--muted);font-size:.7rem;font-weight:640;letter-spacing:.08em }
-
-/*
- * The result is a colour before it is a sentence: 1,099 cards that all said
- * the same thing in the same weight were text, not information.
- */
-.library-result { display:flex;align-items:center;gap:.4rem;min-width:0;overflow:hidden;font-size:.82rem;text-overflow:ellipsis;white-space:nowrap }
-.library-result::before { content:"";flex:none;width:.7rem;height:.7rem;border:1px solid var(--ink);border-radius:var(--radius-control);background:var(--result-swatch,var(--muted)) }
-.library-game[data-result="white-won"] { --result-swatch:var(--board-light) }
-.library-game[data-result="black-won"] { --result-swatch:var(--ink) }
-.library-game[data-result="draw"] { --result-swatch:var(--board-dark) }
-
-/* Wrapped, not clipped: "Sharp v2 vs Learni…" is not a matchup. */
-.library-matchup { font-size:.78rem;line-height:1.4;overflow-wrap:anywhere }
-.library-game small { color:var(--muted);font-weight:400 }
-
 /* The same frame as every other board, at the size a shape reads. */
 .library-mini { width:4.25rem;flex:none;border-width:2px;pointer-events:none }
 .library-mini .square { cursor:default }
 /* At 13px a square you read the shape of a position, not a label on it. */
 .library-mini .square::before,.library-mini .square-coordinate { display:none }
-.library-more { display:block;min-width:10rem;margin:1rem auto;border-radius:var(--radius-pill) }
+.replay-dialog { width:min(94vw,68rem);max-width:none;max-height:94svh;border:1px solid var(--line);border-radius:var(--radius-dialog);background:var(--paper);color:var(--ink);padding:1.2rem }
+.replay-dialog::backdrop { background:rgb(8 12 10/.7);backdrop-filter:blur(4px) }
+.replay-head { display:flex;align-items:start;justify-content:space-between;gap:1rem;margin-bottom:1rem }
+.replay-head h2 { margin:.1rem 0;font-size:2rem }
+.replay-head p:last-child { margin:.25rem 0;color:var(--muted) }
 .replay-sources { max-height:8rem;overflow:auto }
 .replay-sources p { margin:.45rem 0 }
 
 @media(max-width:760px) {
-  .library-page .game { padding-inline:.75rem }
-  .library-page header { margin-bottom:.5rem }
-  .library-heading { align-items:start;margin-bottom:.75rem }
-  .library-heading h1 { font-size:2.3rem }
-  .library-stats { grid-template-columns:1fr 1fr }
-  .library-stats div:nth-child(2) { border-right:0 }
-  .library-stats div:nth-child(-n+2) { border-bottom:1px solid var(--line) }
-  .library-filters { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .game-library-list { grid-template-columns:1fr }
   /* Geometry comes from .is-full; this is only the safe-area padding. */
 }
 
@@ -609,8 +566,7 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 
 @media(max-width:480px) {
   .game { padding-inline:1rem }
-  header,
-  .library-page header {
+  header {
     gap:.5rem;
     margin-bottom:1.25rem;
   }
@@ -709,20 +665,5 @@ h1,h2,h3,h4,h5,h6,strong,b,th,legend,summary { font-weight: 640 }
 .square.refused{cursor:not-allowed}
 .square.refused::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:repeating-linear-gradient(45deg,rgb(158 34 51 / .26) 0 3px,transparent 3px 7px);box-shadow:inset 0 0 0 2px var(--danger)}
 
-.variants-page .game { width:min(100%,66rem) }
-.variants-heading h1 { margin:0;font-size:clamp(1.75rem,6vw,3rem) }
-.variants-heading p { max-width:40rem;margin:var(--space-2) 0 0;color:var(--muted);line-height:1.6 }
-.variants-page main > section { margin-top:var(--space-6) }
-.variants-page main > section > h2 { margin:0 0 var(--space-3);font-size:1.125rem }
-.variant-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));gap:var(--space-3) }
-#new-games { grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr)) }
-.variant-families { display:grid;gap:var(--space-3) }
-.variant-family { border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface) }
-.variant-family summary { display:grid;grid-template-columns:minmax(0,1fr) auto;min-height:44px;align-items:center;gap:0 var(--space-3);padding:var(--space-3) var(--space-4);cursor:pointer }
-.variant-family summary small { grid-row:2;color:var(--muted);font-size:.875rem;font-weight:400 }
-.variant-count { grid-column:2;grid-row:1/3;color:var(--muted);font-variant-numeric:tabular-nums }
-.variant-count::after { content:" +" }
-.variant-family[open] .variant-count::after { content:" −" }
-.variant-family .variant-grid { padding:0 var(--space-4) var(--space-4) }
 .archive-row { display:grid;align-content:space-between;gap:var(--space-2);padding:var(--space-3) 0;border-top:1px solid var(--line) }
 .archive-row p { margin:0 }

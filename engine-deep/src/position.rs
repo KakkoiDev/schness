@@ -98,6 +98,12 @@ pub struct Rules {
     /// Both sides place their whole reserve before play; `hidden` keeps each to its own home row.
     pub setup: bool,
     pub hidden: bool,
+    /// Whatever would be a draw is a win for Black.
+    pub black_draws: bool,
+    /// A king on the row where the enemy king was placed wins.
+    pub crossing: bool,
+    /// The piece of a turn's first action may not take the second, unless nothing else can.
+    pub distinct: bool,
     /// `limit` bits: every one that is set must allow a drop that gives check.
     pub limits: u32,
     /// The most a reserve holds under `Capture::Bank`; the rest returns to its owner.
@@ -135,17 +141,20 @@ const LAST: u16 = 0x3000;
 impl Rules {
     pub const fn new(capture: Capture) -> Rules {
         Rules { capture, checking_drops: false, line: false, stalemate_loses: false, repeat_loses: false, tempo: Tempo::Single,
-            setup: false, hidden: false, limits: 0, capacity: 6, kings: Kings::WhiteFirst, opening: Opening::StarterOne, track: 0 }
+            setup: false, hidden: false, black_draws: false, crossing: false, distinct: false, limits: 0, capacity: 6, kings: Kings::WhiteFirst, opening: Opening::StarterOne, track: 0 }
     }
     /// `flags`: 1 checking drops, 2 four in line wins, 4 stalemate loses, 8 a third repetition loses,
     /// 16 setup phase, 32 setup on the home rows only, 64 both first turns have one action, 128 both have two,
-    /// 256 Black places a king first, 512 White places both kings and Black picks a side.
+    /// 256 Black places a king first, 512 White places both kings and Black picks a side, 1024 Black wins draws,
+    /// 2048 a king that crosses the board wins, 4096 two different pieces a turn (not together with drop limits: both
+    /// use `memory`).
     pub fn from_codes(capture: u32, flags: u32, tempo: u32, limits: u32, capacity: u32) -> Rules {
         Rules {
             capture: [Capture::Return, Capture::Bank, Capture::Gone, Capture::Turncoat, Capture::Shove][capture as usize],
             checking_drops: flags & 1 != 0, line: flags & 2 != 0, stalemate_loses: flags & 4 != 0, repeat_loses: flags & 8 != 0,
             tempo: [Tempo::Single, Tempo::BlackOpensTwice, Tempo::AlwaysTwice, Tempo::BlackStarts][tempo as usize],
-            setup: flags & 16 != 0, hidden: flags & 32 != 0, limits, capacity: capacity as u8,
+            setup: flags & 16 != 0, hidden: flags & 32 != 0,
+            black_draws: flags & 1024 != 0, crossing: flags & 2048 != 0, distinct: flags & 4096 != 0, limits, capacity: capacity as u8,
             kings: if flags & 256 != 0 { Kings::BlackFirst } else if flags & 512 != 0 { Kings::OneForBoth } else { Kings::WhiteFirst },
             opening: if flags & 64 != 0 { Opening::BothOne } else if flags & 128 != 0 { Opening::BothTwo } else { Opening::StarterOne },
             track: if limits & (limit::NOT_FIRST_TURN | limit::AFTER_THREE_TURNS) != 0 || flags & 64 != 0 { TURNS } else { 0 }
@@ -245,7 +254,14 @@ impl Position {
         let bit = 1u16 << m.to();
         if m.from() >= 16 || self.all[1 - self.turn] & bit == 0 { 0 } else { self.piece_at(1 - self.turn, bit) }
     }
-    pub fn legal(&self, rules: &Rules) -> Moves { let mut out = Moves::new(); self.generate(rules, 0xffff, true, &mut out); out }
+    pub fn legal(&self, rules: &Rules) -> Moves {
+        let mut out = Moves::new();
+        self.generate(rules, 0xffff, true, &mut out);
+        if !rules.distinct || self.memory == 0 { return out; }
+        let mut others = Moves::new();
+        for &m in out.all() { if m.from() + 1 != self.memory as usize { others.list[others.n] = m; others.n += 1; } }
+        if others.n > 0 { others } else { out }
+    }
     pub fn captures(&self, rules: &Rules) -> Moves {
         let mut out = Moves::new();
         self.generate(rules, self.all[1 - self.turn], false, &mut out);
@@ -459,6 +475,7 @@ impl Position {
             Tempo::BlackOpensTwice => { n.turn = enemy; n.more = (self.phase == PLAY) as u8; n.phase = PLAY + 1; }
             Tempo::AlwaysTwice => { n.turn = enemy; n.more = (rules.opening != Opening::BothOne || n.memory >> (enemy * 2) & 3 != 0) as u8; }
         }
+        if rules.distinct { n.memory = if n.turn == side { m.to() as u16 + 1 } else { 0 }; }
         n
     }
     /// Both kings are down.
@@ -470,5 +487,53 @@ impl Position {
     /// Who acted last: with one action left it is still that player's turn.
     #[inline(always)]
     pub fn mover(&self, rules: &Rules) -> usize { if rules.tempo == Tempo::AlwaysTwice && self.more == 0 { self.turn } else { 1 - self.turn } }
+    /// Who has won without a checkmate. Only the player who just acted can have.
+    pub fn arrived(&self, rules: &Rules) -> Option<(usize, &'static str)> {
+        if rules.line { for side in 0..2 { if self.has_line(side) { return Some((side, "line")); } } }
+        if rules.crossing { for side in 0..2 { if self.pieces[side][0] & [0x000f, 0xf000][side] != 0 { return Some((side, "crossing")); } } }
+        None
+    }
     pub fn has_line(&self, side: usize) -> bool { LINES.iter().any(|l| self.all[side] & l == *l) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Kings on b1 and c4, White to begin a double turn with a rook in reserve.
+    fn opened(flags: u32) -> (Position, Rules) {
+        init();
+        let rules = Rules::from_codes(1, flags, 2, 0, 6);
+        let mut p = Position::start().play(Move::new(17, 13, 0), &rules).play(Move::new(17, 2, 0), &rules);
+        p.more = 1;
+        (p, rules)
+    }
+
+    #[test]
+    fn a_piece_acts_once_a_turn_and_is_free_again_next_turn() {
+        let (p, rules) = opened(8 | 4096);
+        let after = p.play(Move::new(13, 9, 0), &rules);
+        assert_eq!(after.turn, 0);
+        assert!(after.legal(&rules).all().iter().all(|m| m.from() != 9));
+        assert!(after.legal(&Rules::from_codes(1, 8, 2, 0, 6)).all().iter().any(|m| m.from() == 9));
+        let passed = after.play(Move::new(16, 12, 3), &rules);
+        assert_eq!((passed.turn, passed.memory), (1, 0));
+    }
+
+    #[test]
+    fn the_only_piece_that_can_act_may_act_twice() {
+        let (mut p, rules) = opened(8 | 4096);
+        p.bank[0] = [0; 4];
+        assert!(p.play(Move::new(13, 9, 0), &rules).legal(&rules).n > 0);
+    }
+
+    #[test]
+    fn a_king_wins_on_the_far_row_and_not_before() {
+        let (p, rules) = opened(8 | 2048);
+        let near = p.play(Move::new(13, 8, 0), &rules).play(Move::new(8, 4, 0), &rules);
+        assert_eq!(near.arrived(&rules), None);
+        let mut far = near;
+        (far.turn, far.more) = (0, 1);
+        assert_eq!(far.play(Move::new(4, 0, 0), &rules).arrived(&rules), Some((0, "crossing")));
+    }
 }

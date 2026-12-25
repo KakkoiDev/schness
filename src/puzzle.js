@@ -1,5 +1,5 @@
 import {
-  BLACK, WHITE, applyLegalAction, banksCaptures, createInitialPosition, createPosition, getResultUnchecked, legalActionsUnchecked, positionKey,
+  BLACK, WHITE, applyLegalAction, banksCaptures, createInitialPosition, createPosition, getResultUnchecked, isInCheck, legalActionsUnchecked, opponent, positionKey,
 } from './rules.js';
 
 const OCCUPANTS = [
@@ -38,9 +38,9 @@ export function solutionLine(position, firstAction, moves, memo = new Map()) {
       chosen = actions.find((action) => forcesMate(applyLegalAction(current, action), attacker, remaining - 1, memo));
       remaining -= 1;
     } else {
-      // The root proof established that every defense loses. A stable action
-      // order gives the corpus a reproducible representative line.
-      chosen = actions.find((action) => forcesMate(applyLegalAction(current, action), attacker, remaining, memo));
+      // The root proof established that every defense loses. The first one that
+      // cannot be mated sooner is played, so the line lasts as long as promised.
+      chosen = actions.find((action) => !forcesMate(applyLegalAction(current, action), attacker, remaining - 1, memo)) ?? actions[0];
     }
     if (!chosen) throw new Error('Forced-mate proof could not produce a continuation');
     line.push(chosen);
@@ -85,22 +85,27 @@ export function decodePuzzlePosition(encoded, rules) {
   return createPosition({ board, banks, turn, phase: 'play', rules, research, repetitions: { [positionKey(base)]: 1 } });
 }
 
-/** True only if mate survives every legal defense. */
+/**
+ * True only if mate survives every legal defense. `memo` keeps, for each position, the fewest moves
+ * proved to be enough and the most proved not to be, so one depth's work serves every other.
+ */
 export function forcesMate(position, attacker, moves, memo = new Map()) {
-  const result = terminalResult(position);
-  if (result) return result.reason === 'checkmate' && result.winner === attacker;
-  if (moves < 0) return false;
-  const key = searchKey(position, attacker, moves);
-  if (memo.has(key)) return memo.get(key);
-  const actions = legalActionsUnchecked(position);
-  let answer;
-  if (position.turn === attacker) {
-    if (moves === 0) answer = false;
-    else answer = actions.some((action) => forcesMate(applyLegalAction(position, action), attacker, moves - 1, memo));
-  } else {
-    answer = actions.every((action) => forcesMate(applyLegalAction(position, action), attacker, moves, memo));
+  // With no moves left it must be mate already, and mate is check.
+  if (moves <= 0 && !isInCheck(position, opponent(attacker))) return false;
+  const key = searchKey(position, attacker), known = memo.get(key);
+  if (known) {
+    if (moves >= known.enough) return true;
+    if (moves <= known.short) return false;
   }
-  memo.set(key, answer);
+  const actions = legalActionsUnchecked(position), result = getResultUnchecked(position, actions);
+  let answer;
+  if (result) return result.reason === 'checkmate' && result.winner === attacker;
+  else if (moves < 0 || (moves === 0 && position.turn === attacker)) return false;
+  else if (position.turn === attacker) answer = actions.some((action) => forcesMate(applyLegalAction(position, action), attacker, moves - 1, memo));
+  else answer = moves > 0 && actions.every((action) => forcesMate(applyLegalAction(position, action), attacker, moves, memo));
+  const bounds = memo.get(key) ?? { enough: Infinity, short: -1 };
+  if (answer) bounds.enough = Math.min(bounds.enough, moves); else bounds.short = Math.max(bounds.short, moves);
+  memo.set(key, bounds);
   return answer;
 }
 
@@ -108,11 +113,11 @@ function terminalResult(position) {
   return getResultUnchecked(position, legalActionsUnchecked(position));
 }
 
-function searchKey(position, attacker, moves) {
+function searchKey(position, attacker) {
   const repeated = Object.entries(position.repetitions)
     .filter(([, count]) => count > 1)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, count]) => `${key}:${count}`)
     .join(';');
-  return `${attacker}|${moves}|${positionKey(position)}|${repeated}`;
+  return `${attacker}|${positionKey(position)}|${repeated}`;
 }

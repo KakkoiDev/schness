@@ -36,13 +36,13 @@ function addPly({ position, history, timeline }, action, extra = {}) {
 }
 
 /** Rebuilds a game from action keys. Throws on the first illegal one. */
-export function replayActions(keys, rules, seed) {
+export function replayActions(keys, rules, seed, start = startGame(rules)) {
   return keys.reduce((game, key) => {
     const action = getResult(game.position) ? null
       : legalActions(game.position).find((candidate) => actionKey(candidate) === key);
     if (!action) throw new Error('The saved match contains an illegal move.');
     return playOn(game, action, seed);
-  }, startGame(rules));
+  }, start);
 }
 
 /** The action keys a player chose; dealt armies follow from the seed. */

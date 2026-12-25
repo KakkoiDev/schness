@@ -13,6 +13,7 @@ import { outcomeSummary } from './game-message.js';
 import { pipMarks, turnWords } from './turn-line.js';
 import { renderPips, setText } from './table-ui.js';
 import { factPictures } from './pictures.js';
+import { boardResult, createKeeper } from './saved-games.js';
 
 /**
  * The lobby is a board, not a picture of one. A 4×4 game has no setup worth a
@@ -33,6 +34,7 @@ export function initLobbyBoard() {
   const board = $('#lobby-board');
   const again = $('#lobby-restart');
   const pace = createPace();
+  const keeper = createKeeper();
   let worker = createWorker();
 
   let { position, history, timeline } = startGame(variantRules(DEFAULT_VARIANT));
@@ -69,6 +71,7 @@ export function initLobbyBoard() {
       return;
     }
     ({ position, history, timeline } = startGame(variantRules(DEFAULT_VARIANT)));
+    keeper.begin();
     selection = null;
     render();
   });
@@ -107,7 +110,8 @@ export function initLobbyBoard() {
     if (position.phase !== 'play') return;
     try {
       sessionStorage.setItem('schness-arena-position',
-        JSON.stringify({ variant: DEFAULT_VARIANT, actions: chosenActions(history) }));
+        JSON.stringify({ variant: DEFAULT_VARIANT, actions: chosenActions(history), id: keeper.id, side: WHITE }));
+      keeper.begin();
     } catch {
       return; // Private storage: the plain link still opens the arena.
     }
@@ -147,6 +151,7 @@ export function initLobbyBoard() {
     ({ position, history, timeline } = playOn({ position, history, timeline }, action, 0));
     selection = null;
     refused = false;
+    keeper.keep({ variant: DEFAULT_VARIANT, seed: 0, actions: chosenActions(history), white: 'You', black: levelName(), result: boardResult(position) });
     render();
     animateAction(board, { action, before, after: position, carried, banks: { [WHITE]: $('#lobby-white-reserve'), [BLACK]: $('#lobby-black-reserve') } });
   }
@@ -157,6 +162,8 @@ export function initLobbyBoard() {
     pace.asked();
     worker.postMessage({ ...botRequest(botDifficulty(), timeline), request });
   }
+
+  function levelName() { return botDifficulty().replace(/^./, (letter) => letter.toUpperCase()); }
 
   function canAct() { return !thinking && !failed && position.turn === WHITE && !getResult(position); }
 
@@ -193,7 +200,7 @@ export function initLobbyBoard() {
 
   /** Not the board: the engine may finish loading under a finger. */
   function renderWords() {
-    setText($('#lobby-level'), failed ? 'Stopped' : loading ? 'Loading…' : botDifficulty().replace(/^./, (letter) => letter.toUpperCase()));
+    setText($('#lobby-level'), failed ? 'Stopped' : loading ? 'Loading…' : levelName());
     const { tone, title, more } = turnLine();
     $('#lobby-turn').dataset.tone = tone;
     setText($('#lobby-title'), title);

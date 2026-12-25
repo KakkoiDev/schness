@@ -43,6 +43,7 @@
   <link rel="modulepreload" href="./src/match.js">
   <link rel="modulepreload" href="./src/navigation.js">
   <link rel="modulepreload" href="./src/variant-catalog.js">
+  <link rel="modulepreload" href="./src/saved-games.js">
   <link rel="modulepreload" href="./src/variants.js">
   <link rel="modulepreload" href="./src/chat.js">
   <link rel="modulepreload" href="./src/communication.js">
@@ -177,6 +178,7 @@
           <button id="resign" class="btn" type="button" data-variant="secondary">Resign</button>
           <button id="review" class="btn" type="button" data-variant="secondary" hidden>Review</button>
           <button id="copy-game" class="btn" type="button" data-variant="secondary">Copy moves</button>
+          <a id="your-games" class="textlink" href="./library.html#yours" hidden>Your games</a>
           <button id="swap-side" class="btn" type="button" data-variant="secondary" hidden>Play Black</button>
           <select id="bot-level" class="select" aria-label="Bot level">
             <option value="level 1">Level 1</option>
@@ -197,7 +199,7 @@
         <details id="match-rules" class="tools" data-variant-rules><summary data-variant-name></summary><p class="quiet" data-variant-text></p></details>
         <details id="training-panel" class="tools" hidden>
           <summary>Training tools</summary>
-          <label><input id="training-mate" type="checkbox"> Forced-mate hints (1–4 moves)</label>
+          <label><input id="training-mate" type="checkbox"> Forced-mate hints</label>
           <label><input id="training-advantage" type="checkbox"> White / Black advantage</label>
           <p id="training-score" class="analysis-score" aria-live="polite" hidden></p>
           <p id="training-warning" role="status" aria-live="polite" hidden></p>

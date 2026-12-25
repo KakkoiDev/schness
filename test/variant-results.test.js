@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { VARIANT_IDS } from '../src/variants.js';
-import { RESULTS_NOTE, VARIANT_RESULTS, resultShares, resultText } from '../src/variant-results.js';
+import { RESULTS_NOTE, VARIANT_RESULTS, resultShares, resultText, resultVerdict } from '../src/variant-results.js';
 import { translateText } from '../src/i18n.js';
 
 test('every variant shows the results that were measured for it', async () => {
@@ -14,6 +14,14 @@ test('every variant shows the results that were measured for it', async () => {
     assert.equal(white + draw + black, report.games, id);
   }
   assert.match(RESULTS_NOTE, new RegExp(`\\b${report.games} games\\b.*level ${report.level}\\b`));
+});
+
+test('the verdict in words follows the shares', () => {
+  assert.equal(resultVerdict('double-time'), 'Even sides');
+  assert.equal(resultVerdict('canonical'), 'Mostly draws');
+  assert.equal(resultVerdict('turncoat'), 'Favours White');
+  assert.equal(resultVerdict('setup-black-checking'), 'Favours Black');
+  for (const id of VARIANT_IDS) assert.notEqual(translateText(resultVerdict(id), 'ja'), resultVerdict(id), id);
 });
 
 test('shares are whole percentages that add up to 100', () => {

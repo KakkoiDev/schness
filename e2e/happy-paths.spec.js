@@ -4,6 +4,9 @@ import { decodeAction } from '../src/library.js';
 import { actionKey } from '../src/rules.js';
 import { closeRules, openLesson } from './rules-dialog.js';
 
+const data = async (name) => JSON.parse(await readFile(new URL(`../data/${name}.json`, import.meta.url), 'utf8'));
+const { uniqueGames } = await data('double-time-games'), { counts, puzzles } = await data('double-time-puzzles');
+
 const GAME_ID = '00000000-0000-4000-8000-000000000001';
 
 test.beforeEach(async ({ page }) => {
@@ -327,7 +330,7 @@ test('game library filters and replays the full shared position with both reserv
   await page.goto('/library.html');
   await expect(page.locator('.library-game').first()).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#library-variant')).toHaveValue('double-time');
-  await expect(page.locator('#filter-count')).toHaveText('638 unique games');
+  await expect(page.locator('#filter-count')).toHaveText(`${uniqueGames.toLocaleString('en')} unique games`);
   await expect(page.locator('#filter-version')).toBeHidden();
   await page.goto('/library.html?variant=canonical');
   await expect(page.locator('#filter-count')).toHaveText('1,099 unique games');
@@ -378,12 +381,11 @@ test('puzzle mix, hidden depth, solution and next puzzle stay playable on mobile
   const board = page.locator('#puzzle-board[data-schness-board="true"]');
   await expect(board).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#puzzle-name')).toHaveText(/^Puzzle \d+$/, { timeout: 15_000 });
-  await expect(page.locator('#puzzle-count')).toHaveText('754 in this set');
+  await expect(page.locator('#puzzle-count')).toHaveText(`${puzzles.length} in this set`);
   await page.getByRole('checkbox', { name: '3 actions', includeHidden: true }).uncheck();
-  await expect(page.locator('#puzzle-count')).toHaveText('619 in this set');
-  await expect(page.getByRole('checkbox', { name: '4 actions', includeHidden: true })).toBeHidden();
+  await expect(page.locator('#puzzle-count')).toHaveText(`${puzzles.length - counts[3]} in this set`);
   // One must stay: with nothing chosen there is no puzzle to show.
-  await page.getByRole('checkbox', { name: '2 actions', includeHidden: true }).uncheck();
+  for (const actions of [2, 4, 5, 6]) await page.getByRole('checkbox', { name: `${actions} actions`, includeHidden: true }).uncheck();
   await page.getByRole('checkbox', { name: '1 action', includeHidden: true }).click();
   await expect(page.getByRole('checkbox', { name: '1 action', includeHidden: true })).toBeChecked();
   await expect(page.locator('#puzzle-title')).toHaveText(/ to move\. Mate in 1 action$/);
