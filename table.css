@@ -377,6 +377,8 @@ body .panel { box-sizing:border-box; width:min(100vw - 2rem, 28rem); max-height:
 
 /* ---- Library: a recorded game, on the table -------------------------------- */
 #replay-dialog { --head:116px; --page:64rem; --gutter:0px; box-sizing:border-box; width:min(100vw - 4rem, var(--page) + 3rem); max-width:none; max-height:calc(100svh - 1rem); overflow:auto; padding:0 1.5rem 1.25rem; }
+/* On a phone it touches the edge, which would cut a ring drawn outside. */
+#replay-close:focus-visible { outline-offset:-3px; }
 #replay-dialog .strip.you, #replay-dialog .strip.opp { min-height:0; }
 @media (max-width:760px) {
   #replay-dialog { --head:60px; --gutter:16px; width:100vw; max-height:none; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }

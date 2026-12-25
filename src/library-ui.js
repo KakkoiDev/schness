@@ -42,7 +42,7 @@ const replayAnalysis = attachAnalysis({
 });
 
 const asked = labVariant(location.search);
-if (asked) openLab();
+if (asked) { openLab(); $('#more-filters').open = true; }
 $('#library-variant').value = COLLECTIONS[asked] ? asked : DEFAULT_VARIANT;
 buildBoard();
 bindControls();

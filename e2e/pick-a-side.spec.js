@@ -24,7 +24,7 @@ test('you place both kings, and the bot picks', async ({ page }) => {
 test('the lab lists every tried rule, playable or not', async ({ page }) => {
   await page.goto('/variants.html');
   const fair = page.locator('.variant-family', { hasText: 'A faster Double time' });
-  await fair.locator('summary').click();
+  await fair.locator('summary').first().click();
   await expect(fair.locator('.variant-card')).toHaveCount(12);
   await page.locator('#archive summary').first().click();
   await expect(page.locator('#archive .archive-row').first()).toContainText('Reserve of 3 · captures wait 2 turns');
