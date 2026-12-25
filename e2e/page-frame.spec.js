@@ -42,7 +42,8 @@ test('the library shows two menus and folds the others', async ({ page }) => {
   const menus = page.locator('.library-filters select');
   await expect(menus.filter({ visible: true })).toHaveCount(2);
   await page.locator('#more-filters > summary').click();
-  await expect(page.locator('#library-variant')).toBeVisible();
+  await expect(page.locator('#filter-white')).toBeVisible();
+  await expect(page.locator('#library-variant')).toBeHidden();
 });
 
 test('a variant card says who is favoured in words and folds the rest', async ({ page }) => {

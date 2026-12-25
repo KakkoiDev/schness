@@ -56,12 +56,13 @@ impl Search {
         if p.phase == SETUP && p.legal(&self.rules).n == 0 { return Some(Outcome::Draw("setup-blocked")); }
         if !p.playing() { return None; }
         let mover = p.mover(&self.rules);
-        if self.rules.line && p.has_line(mover) { return Some(Outcome::Win(mover, "line")); }
-        if repeats >= 3 { return Some(if self.rules.repeat_loses { Outcome::Win(1 - mover, "repeat") } else { Outcome::Draw("repeat") }); }
+        if let Some((side, why)) = p.arrived(&self.rules) { return Some(Outcome::Win(side, why)); }
+        let draw = |why| if self.rules.black_draws { Outcome::Win(1, why) } else { Outcome::Draw(why) };
+        if repeats >= 3 { return Some(if self.rules.repeat_loses { Outcome::Win(1 - mover, "repeat") } else { draw("repeat") }); }
         if p.legal(&self.rules).n > 0 { return None; }
         let other = 1 - p.turn;
         Some(if p.in_check(p.turn) { Outcome::Win(other, "mate") }
-            else if self.rules.stalemate_loses { Outcome::Win(other, "stalemate") } else { Outcome::Draw("stalemate") })
+            else if self.rules.stalemate_loses { Outcome::Win(other, "stalemate") } else { draw("stalemate") })
     }
 
     /// Iterative deepening; keeps the last finished depth, or a better move found after it.
@@ -144,12 +145,12 @@ impl Search {
         let key = p.key();
         self.path[ply] = key;
         if playing {
-            if self.rules.line && p.has_line(1 - p.turn) { return -MATE + ply as i32; }
+            if let Some(value) = self.arrived(p, ply) { return value; }
             let before = self.past.iter().filter(|x| x.0 == key).map(|x| x.1).sum::<u32>();
             let line = self.path[..ply].iter().filter(|&&k| k == key).count() as u32;
             // A third occurrence is the rule. Where it draws, a second within one line already shows no progress.
             if self.rules.repeat_loses { if before + line >= 2 { return if p.mover(&self.rules) == p.turn { -MATE + ply as i32 } else { MATE - ply as i32 }; } }
-            else if before >= 2 || line >= 1 { return 0; }
+            else if before >= 2 || line >= 1 { return self.drawn(p, ply); }
         }
         if ply >= MAX_PLY - 1 { return self.evaluate(p); }
         let checked = playing && p.in_check(p.turn);
@@ -184,7 +185,7 @@ impl Search {
             if value >= beta { return if value >= WON { beta } else { value }; }
         }
         let moves = p.legal(&self.rules);
-        if moves.n == 0 { return if checked || playing && self.rules.stalemate_loses { -MATE + ply as i32 } else { 0 }; }
+        if moves.n == 0 { return if checked || playing && self.rules.stalemate_loses { -MATE + ply as i32 } else if playing { self.drawn(p, ply) } else { 0 }; }
         let mut ranks = [0i32; 160];
         for i in 0..moves.n { ranks[i] = self.rank(p, moves.list[i], hint, ply); }
         let mut list = moves.list;
@@ -226,11 +227,17 @@ impl Search {
         if deep.key == key || deep.depth <= entry.depth { *deep = entry; } else { deep.depth -= 1; self.table[at + 1] = entry; }
         best
     }
+    fn arrived(&self, p: &Position, ply: usize) -> Option<i32> {
+        p.arrived(&self.rules).map(|(side, _)| if side == p.turn { MATE - ply as i32 } else { -MATE + ply as i32 })
+    }
+    fn drawn(&self, p: &Position, ply: usize) -> i32 {
+        if !self.rules.black_draws { 0 } else if p.turn == 1 { MATE - ply as i32 } else { -MATE + ply as i32 }
+    }
     /// Captures only, or every evasion while in check.
     fn quiet(&mut self, p: &Position, mut alpha: i32, beta: i32, ply: usize, deep: i32) -> i32 {
         if deep > 0 {
             self.nodes += 1;
-            if self.rules.line && p.has_line(1 - p.turn) { return -MATE + ply as i32; }
+            if let Some(value) = self.arrived(p, ply) { return value; }
         }
         if ply >= MAX_PLY - 1 { return self.evaluate(p); }
         let mut best = -INF;

@@ -264,6 +264,22 @@ laptop. Classic was not extended.
 
 **Next.** See whether long puzzles are fun or only hard; nobody has solved one.
 
+## 2026-12-24 — What makes a game fair here?
+
+**Question.** Is there another game as even and as decisive as Double time?
+
+**Alternatives.** Sixteen ideas in `docs/fair-no-draw-variants.md`, with the pass mark set before testing. Tested: five kinds of
+capture, four turn orders, four in line, checking drops, Black wins draws, a king that crosses the board, and two
+different pieces a turn.
+
+**Evidence.** About 97,000 games. All 36 rulesets that stayed near even on replay use the double turn; none with single actions did.
+King's crossing gave White 49.8%, 53.3% and 50.5% at depths 4, 5 and 6 after random openings, but 39.5% at depth 5
+when the bots chose their openings. Double time moves too: 46.2% to 57.7%.
+
+**Decision.** Nothing is added to the site yet. The engine gained the three rules as switches.
+
+**Next.** King's crossing on the site, and choosing sides after the opening.
+
 ## 2026-12-24 — An empty board after a deploy
 
 **Question.** The owner opened schness.com after v152 and home had no squares. A new visitor saw nothing wrong.

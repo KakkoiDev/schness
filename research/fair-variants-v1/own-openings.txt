@@ -1,0 +1,8 @@
+rules 0 140 2 depth 4 random 0 | games 600 W 287 B 313 draw 0 | White share 47.8% drawn 0.0% | plies 29 p90 61 | {"B crossing": 72, "B mate": 236, "B repeat": 5, "W crossing": 115, "W mate": 169, "W repeat": 3}
+rules 0 396 2 depth 4 random 0 | games 600 W 314 B 286 draw 0 | White share 52.3% drawn 0.0% | plies 36 p90 93 | {"B crossing": 196, "B mate": 90, "W crossing": 206, "W mate": 107, "W stalemate": 1}
+rules 0 270 2 depth 4 random 0 | games 600 W 323 B 277 draw 0 | White share 53.8% drawn 0.0% | plies 27 p90 88 | {"B line": 133, "B mate": 144, "W line": 203, "W mate": 120}
+rules 0 140 2 depth 5 random 0 | games 400 W 158 B 242 draw 0 | White share 39.5% drawn 0.0% | plies 29 p90 69 | {"B crossing": 112, "B mate": 129, "B repeat": 1, "W crossing": 80, "W mate": 74, "W repeat": 4}
+rules 0 396 2 depth 5 random 0 | games 400 W 238 B 162 draw 0 | White share 59.5% drawn 0.0% | plies 34 p90 76 | {"B crossing": 95, "B mate": 66, "B repeat": 1, "W crossing": 153, "W mate": 85}
+rules 0 270 2 depth 5 random 0 | games 400 W 217 B 183 draw 0 | White share 54.2% drawn 0.0% | plies 25 p90 68 | {"B line": 110, "B mate": 73, "W line": 158, "W mate": 59}
+rules 1 8 2 depth 4 random 0 | games 600 W 276 B 322 draw 2 | White share 46.2% drawn 0.3% | plies 35 p90 65 | {"B mate": 322, "W mate": 276, "stalemate": 2}
+rules 1 8 2 depth 5 random 0 | games 400 W 229 B 168 draw 3 | White share 57.7% drawn 0.8% | plies 37 p90 61 | {"B mate": 168, "W mate": 229, "stalemate": 3}

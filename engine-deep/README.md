@@ -25,7 +25,7 @@ cargo run --release --manifest-path engine-deep/Cargo.toml --bin lab -- ladder 0
 | Lab code | Values |
 | --- | --- |
 | capture | 0 returns to its owner, 1 joins the capturer, 2 gone, 3 Turncoat, 4 shove |
-| flags, added up | 1 drops may check, 2 four in line wins, 4 stalemate loses, 8 third repetition loses, 16 place the whole reserve before play, 32 on the home rows only; for Double time 64 both first turns have one action, 128 both have two; 256 Black places a king first, 512 White places both kings and Black picks a side |
+| flags, added up | 1 drops may check, 2 four in line wins, 4 stalemate loses, 8 third repetition loses, 16 place the whole reserve before play, 32 on the home rows only; for Double time 64 both first turns have one action, 128 both have two; 256 Black places a king first, 512 White places both kings and Black picks a side; 1024 Black wins draws, 2048 a king on the enemy home row wins, 4096 two different pieces a turn |
 | tempo | 0 one action, 1 Black opens with two, 2 two actions every turn, 3 Black starts |
 | limits, added up, after the tempo as `0:16` | when a drop may check: `limit` in `src/position.rs` |
 | reserve size, after the limits as `0:0:4` | the most a reserve holds when captures join the capturer |
