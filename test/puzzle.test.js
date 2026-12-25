@@ -58,7 +58,8 @@ test('a solution takes exactly the promised number of the solver\'s moves', () =
   for (const { mate, board } of positions) {
     const start = decodePuzzlePosition({ b: board, t: 'w' });
     for (const action of forcedMate(start, mate).actions) {
-      assert.ok(solutionLine(start, action, mate).length <= mate * 2 - 1, `mate in ${mate}`);
+      // The defence holds out as long as it can: a mate in 3 that is over in 2 teaches the wrong thing.
+      assert.equal(solutionLine(start, action, mate).length, mate * 2 - 1, `mate in ${mate}`);
     }
   }
 });

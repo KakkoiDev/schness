@@ -224,6 +224,46 @@ One width, `--wide`, now serves everything beside the board that holds words or 
 
 **Next.** Measure new layouts at a phone's height with the browser's bars showing.
 
+## 2026-12-24 — Variants and the library join the frame
+
+**Question.** The designer's second handoff leaves two pages behind the rest: their logo sat at x=240 and x=160 instead of 144, they used 11 to 64px text, and a phone showed five filters before a game.
+
+**Decision.** Both use the shared header, the 72rem frame and the six text sizes. A variant card is a picture, one line, a verdict in words and two buttons; the rules and the percentages are folded. The library shows two menus, Winner and Order, and folds the other four.
+
+**Kept against the handoff.** The percentages stay, one press away, because the owner asked for win and draw rates. The 36 smaller rulesets have no one-line pitch, so their rules text stays in view. The four extra filters are folded, not removed.
+
+**The words are a rule, not a judgement.** Half the games drawn is "Mostly draws"; sides within ten points are "Even sides"; otherwise the better side is named. Ten points is a choice: with 400 games the sampling error on the difference can reach that size.
+
+**Next.** The online page and dialogs come from the designer's patch, which is not in the repository yet.
+
+## 2026-12-24 — Your games
+
+**Question.** The owner wants games saved while they are played, with a person or a bot, and a way to upload them.
+
+**Alternatives.** (1) An account and a server: works across devices, but the site has neither. (2) Reading the move list on upload:
+rejected, `Rd2` is ambiguous once a player holds two rooks. (3) A separate file format beside the readable one: rejected, two
+buttons for one thing. Chose the browser's own storage, and one file that holds both.
+
+**Evidence.** A game of every ruleset survives a download and an upload (`test/saved-games.test.js`). Not tried: clearing by the
+browser itself. Safari may delete storage of a site not visited for seven days, so Download is the only real backup.
+
+**Next.** See whether people go back to their games.
+
+## 2026-12-24 — More puzzles, and a proof fast enough to find them
+
+**Question.** Puzzles repeat and get remembered. Turn them, slide them, or make more?
+
+**Alternatives.** (1) Quarter turns, mirroring and colours: sixteen views, same solution, done in the browser at
+random. (2) Sliding the pattern, b1 to c2: the edges move, so the solution may change or vanish; a random slide would
+show unsolvable puzzles. (3) More games. Chose all three, with each slide proved and stored as its own puzzle.
+
+**Evidence.** The library went from 638 games to 2,537 and the puzzles from 754 to 4,684, 393 of them in 6
+actions. The JavaScript proof took up to a minute for one mate in 6. `engine-deep/src/bin/mates.rs` gave the same depth and
+first actions on the first 754 puzzles in 1.2 seconds, and proved 206 late positions to depth 6 in 86 seconds on a busy
+laptop. Classic was not extended.
+
+**Next.** See whether long puzzles are fun or only hard; nobody has solved one.
+
 ## 2026-12-24 — An empty board after a deploy
 
 **Question.** The owner opened schness.com after v152 and home had no squares. A new visitor saw nothing wrong.

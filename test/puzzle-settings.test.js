@@ -11,5 +11,5 @@ test('any combination of mate depths creates one mixed puzzle pool', () => {
 
 test('puzzle levels are unique, ordered, and limited to one through four', () => {
   assert.deepEqual(normalizePuzzleLevels([4, '2', 2, 8]), [2, 4]);
-  assert.deepEqual(normalizePuzzleLevels([]), [1, 2, 3, 4]);
+  assert.deepEqual(normalizePuzzleLevels([]), [1, 2, 3, 4, 5, 6]);
 });

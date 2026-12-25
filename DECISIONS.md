@@ -40,9 +40,9 @@ Four documents, deliberately separate:
 
 | layer | modules | property |
 |---|---|---|
-| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `turn-line` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `variant-archive` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
+| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `turn-line` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `puzzle-view` `saved-games` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `variant-archive` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
-| **DOM glue** | `update` `main` `lobby` `lobby-board` `tutorial` `table-ui` `pace` `board-ui` `pictures` `carry` `motion` `sound` `bot-worker` `analysis-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
+| **DOM glue** | `update` `main` `lobby` `lobby-board` `tutorial` `table-ui` `pace` `board-ui` `pictures` `carry` `motion` `sound` `bot-worker` `analysis-worker` `puzzle-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
 The piece under the pointer has one owner too: `carry.js` drags it, and lets a chosen piece or an
 unplaced king follow the mouse. Boards call its `refresh()` at the end of every render.
@@ -53,6 +53,15 @@ callbacks but must not duplicate the board markup or SVG mapping. Search strengt
 have one source of truth in `settings.js` (`AI_DEPTHS`); the arena and tournament use
 the same depths as live bot play. Keep move-search and analysis worker entry points
 separate so long mate proofs never block moves; both reuse the same `bot.js` search.
+
+A puzzle is shown from one of 16 sides (`puzzle-view.js`): four quarter turns, mirrored or not, in either
+colour. The board and the rules are the same from every side, so the recorded solution turns with it and
+nothing is searched again. Only quarter turns exist: at 45 degrees a square board does not land on itself.
+**Try again** keeps the side; the next puzzle draws a new one. Checking a move that is not in the recorded
+line can take seconds with five actions to go, so `puzzle-worker` does it and the board waits.
+
+Hints look three full turns ahead where a turn is two actions (`deepestSearch`: 6 actions, otherwise 4),
+within the same five seconds. The sixth action rarely fits, and the line says how far it got.
 
 Training hints and replay advantage are opt-in and never shown in P2P games. The worker computes
 exact forced mate against every legal reply using `puzzle` and `training` separately from a depth-three White-positive
@@ -397,7 +406,7 @@ appear outside a rule.
 ### A library card leads with a colour and a shape
 
 Above the cards, the Double time collection offers three games by id (`PICKS` in `library-ui.js`). The
-claims beside them were measured from `data/double-time-games.json`: no game is shorter than 32 or longer
+claims beside them were measured from `data/double-time-games.json`: no game is shorter than 1402 or longer
 than 620, and 232 is the shortest win from four pieces down. **Check them again when that file is rebuilt.**
 
 1,099 cards that all said "Threefold draw" in the same size and weight are text, not information.
@@ -1513,6 +1522,12 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: The arena and its editor are on the game table. The position dialog is gone: the board you edit is the board you play on. The turn line replaced the arena's eyebrow, status, Pause, Live and Branch controls.
 - 2026-12-24: Replay and the rules lessons are on the game table, so every board on the site is. Replay names turns, not plies, and lists a turn's actions together. A dock's step buttons replace the rail's wherever there is a dock. The rules left by the old arena, replay, position and rules layouts are out of `styles.css` and `ui.css` (70 KB to 49 KB); every element's computed style was the same before and after on six pages, three window sizes and both themes. CACHE v152.
 - 2026-12-24: A deploy no longer breaks the page for returning players. Pages and scripts come from one cache, installed past the browser's own copies, and `update.js` moves an idle or broken page to it. Rejected: network-first scripts, which cost a request per module on every visit. CACHE v153.
+- 2026-12-24: Puzzles go to mate in 6 actions, three full turns of Double time, and come back from another side each time. `forcesMate` keeps one memo for all depths (the fewest moves proved enough, the most proved short), four times faster with the same answers on 191 puzzles. A solution line now lasts exactly as long as promised: the defence plays the reply that holds out longest.
+- 2026-12-24: The Double time collection grows by appending: `build-double-time-study.js` adds games, `extend-puzzles.js` adds puzzles, and nothing already there changes its number, because links, sources and `PICKS` use it. The proofs come from `engine-deep/src/bin/mates.rs`; `src/puzzle.js` still checks answers in the browser, and `test/double-time-data.test.js` proves a sample of the set with it. A puzzle slid across the board is a puzzle of its own, because other edges change the mate: of 147 slides, 56 kept their depth, 53 changed it and 38 no longer mated. Rejected: sliding at random in the browser, which would show unsolvable puzzles. Classic is left out: 9 of 17 slides mated.
+- 2026-12-24: A focus ring is never cropped. `overflow` other than `visible` cuts it on both axes, so the rail has 5px of padding for it, and controls against the edge of such a box (board squares, the phone menu, the turn line, the move list) draw it inside. `e2e/focus-ring.spec.js` measures every control on every page.
+- 2026-12-24: Games a person plays are kept in `localStorage`, one entry per game (`src/saved-games.js`), so two tabs cannot overwrite each other. They are written after every action from the third on, on the home board, in the arena and in matches; two bots playing each other are not kept. A finished game is never overwritten. Nothing is deleted to make room: when the browser is full, new games are not kept.
+- 2026-12-24: A downloaded game is text to read with one line of JSON under it, and only that line is read on upload: the notation does not say which of two rooks moved. An uploaded game is replayed through the rules first, and its winner comes from the board. **A change to a ruleset can make old saved games unplayable;** the library leaves those out and does not delete them.
+- 2026-12-24: Variants and the library use the shared header and frame (`.gh`, `.page` in `table.css`) and the six text sizes. `e2e/page-frame.spec.js` measures the logo on all six pages and every text size on those two. Win rates on a variant card are words from `resultVerdict`; the percentages are in the fold.
 - 2026-12-24: A result on a phone is no longer cut at the top and bottom. The browser's own bars leave about 660px of height, the board narrows to fit, and the filled turn line narrowed with it. It now keeps the window's width. The dock, the settings and the editor's palettes do the same. Rejected: a taller line, which takes the height from the board. CACHE v155.
 - 2026-12-24: The opening board is in the page itself, and scripts are preloaded. A first visit on a slow phone link had shown an empty board for over three seconds, waiting for a chain of imports and not for the engine. Rejected: a bundler, which would be the first build step. CACHE v156.
 - 2026-12-24: Double time keeps quiet drops. Letting a drop give check is even from random openings (White 50 to 53% over 4,600 games) but gives Black about two games in three once kings are placed well (`scripts/measure-king-starts.js`), halves the game to about 20 actions, ends six games in ten with a dropped piece, and swings between 30% and 51% for White when bots choose their openings. `scripts/measure-drop-checks.js` repeats it.

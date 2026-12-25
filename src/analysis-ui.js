@@ -5,6 +5,8 @@ function describeAction(action) {
     : `${squareName(action.from)}→${squareName(action.to)}`;
 }
 
+const noMate = (depth) => `No forced mate within ${depth} for either side.`;
+
 /** Independent disposable search: a new board position kills the old worker. */
 export function attachAnalysis({ toggles, bar, fill, scoreLabel, warning, getPosition, enabled, showRisks = () => false }) {
   let worker;
@@ -70,7 +72,7 @@ export function attachAnalysis({ toggles, bar, fill, scoreLabel, warning, getPos
           warning.textContent = result?.kind === 'threat'
             ? `Danger: ${result.side === 'white' ? 'White' : 'Black'} can force mate in ${result.moves} despite every defense.`
             : result ? `${result.side === 'white' ? 'White' : 'Black'} can force mate in ${result.moves}.`
-              : riskText || 'No forced mate within four moves for either side.';
+              : riskText || noMate(data.depth);
         } else if (data.kind === 'risk' && !mateResolved && !riskText) {
           const samples = data.actions.slice(0, 3).map(describeAction).join(', ');
           riskText = `Caution: ${data.actions.length} move${data.actions.length === 1 ? '' : 's'} allow an opponent mate in ${data.depth}: ${samples}${data.actions.length > 3 ? '…' : ''}.`;
@@ -102,7 +104,7 @@ export function attachAnalysis({ toggles, bar, fill, scoreLabel, warning, getPos
       worker.postMessage({ position, mate, advantage, risks: showRisks(), request: current });
       timeout = setTimeout(() => {
         if (mate && !mateResolved) {
-          warning.textContent = `${riskText ? `${riskText} ` : ''}Mate search incomplete beyond ${checkedDepth} move${checkedDepth === 1 ? '' : 's'} (time limit).`;
+          warning.textContent = `${riskText ? `${riskText} ` : ''}${checkedDepth ? `${noMate(checkedDepth)} ` : ''}Time ran out before looking further.`;
           warning.dataset.state = riskText ? 'caution' : 'searching';
         }
         if (advantage && scoreLabel.textContent === 'Analyzing…') {

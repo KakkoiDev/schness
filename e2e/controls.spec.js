@@ -12,12 +12,14 @@ async function startBotGame(page) {
   await expect(page.locator('#undo')).toBeEnabled();
 }
 
-async function onlyPuzzle(page, wanted, variant = 'canonical') {
+async function onlyPuzzle(page, wanted, variant = 'canonical', { asRecorded = true } = {}) {
   const file = variant === 'canonical' ? 'puzzles.json' : `${variant}-puzzles.json`;
   const corpus = JSON.parse(await readFile(new URL(`../data/${file}`, import.meta.url), 'utf8'));
   const puzzle = corpus.puzzles.find(wanted);
   await page.addInitScript(() => localStorage.clear());
   await page.route(`**/data/${file}`, (route) => route.fulfill({ json: { ...corpus, puzzles: [puzzle] } }));
+  // Without this the puzzle comes up turned, mirrored and in either colour.
+  if (asRecorded) await page.addInitScript(() => { crypto.getRandomValues = (values) => values.fill(0); });
   await page.goto(`/puzzles.html?variant=${variant}`);
   await expect(page.locator('#puzzle-name')).toHaveText(`Puzzle ${puzzle.id}`, { timeout: 15_000 });
   const move = async (from, to) => {
@@ -51,6 +53,29 @@ test('a puzzle accepts a different move that mates just as fast', async ({ page 
   await expect(detail).toHaveText('Right so far. Keep going.');
   await move(7, 14);
   await expect(title).toHaveText('Solved');
+});
+
+test('a puzzle comes back seen from another side, and trying again does not turn it', async ({ page }) => {
+  await onlyPuzzle(page, ({ id }) => id === 114, 'double-time', { asRecorded: false });
+  const seen = new Set();
+  for (let round = 0; round < 12; round += 1) {
+    seen.add(await boardOf(page, '#puzzle-board'));
+    await page.locator('[data-do="skip"]:visible').click();
+  }
+  expect(seen.size).toBeGreaterThan(3);
+  const before = await boardOf(page, '#puzzle-board');
+  await page.locator('[data-do="answer"]:visible').click();
+  await expect(page.locator('#puzzle-board .in-checkmate')).toHaveCount(1);
+  await page.locator('[data-do="again"]:visible').click();
+  expect(await boardOf(page, '#puzzle-board')).toBe(before);
+});
+
+test('a long puzzle can be answered to the end', async ({ page }) => {
+  const { puzzle, title } = await onlyPuzzle(page, ({ mate }) => mate === 6, 'double-time', { asRecorded: false });
+  await expect(title).toHaveText(/ to move\. Mate in 6 actions$/);
+  await page.locator('[data-do="answer"]:visible').click();
+  await expect(page.locator('#puzzle-board .in-checkmate')).toHaveCount(1, { timeout: 15_000 });
+  await expect.poll(async () => (await page.locator('#puzzle-moves li > span').allTextContents()).join(' ').split(/\s+/).filter((word) => word && !/^\d+\.$/.test(word)).length).toBe(puzzle.solutions[0].length);
 });
 
 test('puzzles are Double time by default, and one turn of it takes two actions', async ({ page }) => {

@@ -1,13 +1,13 @@
 import { scorePosition } from './bot.js';
-import { mateOutlookAtDepth, movesAllowingMate } from './training.js';
+import { deepestSearch, mateOutlookAtDepth, movesAllowingMate } from './training.js';
 
 self.onmessage = ({ data }) => {
   const { position, mate, advantage, risks, request } = data;
   try {
     let scored = false;
     if (mate && position.phase === 'play') {
-      const memo = new Map();
-      for (let depth = 1; depth <= 4; depth += 1) {
+      const memo = new Map(), deepest = deepestSearch(position);
+      for (let depth = 1; depth <= deepest; depth += 1) {
         const result = mateOutlookAtDepth(position, depth, memo);
         if (result) {
           self.postMessage({ request, kind: 'mate', result });
@@ -23,7 +23,7 @@ self.onmessage = ({ data }) => {
           self.postMessage({ request, kind: 'advantage', score: scorePosition(position, 3) });
           scored = true;
         }
-        if (depth === 4) self.postMessage({ request, kind: 'mate', result: null });
+        if (depth === deepest) self.postMessage({ request, kind: 'mate', result: null, depth });
       }
     }
     if (advantage && !scored) self.postMessage({ request, kind: 'advantage', score: scorePosition(position, 3) });

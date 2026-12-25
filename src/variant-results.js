@@ -69,3 +69,11 @@ export function resultText(counts) {
   const [white, draw, black] = resultShares(counts);
   return `Bot vs bot: White wins ${white}% · Draw ${draw}% · Black wins ${black}%`;
 }
+
+/** The same in words. Within ten points the sides are even; with half the games drawn, that is what matters most. */
+export function resultVerdict(id) {
+  const [white, draw, black] = resultShares(VARIANT_RESULTS[id]);
+  if (draw >= 50) return 'Mostly draws';
+  if (Math.abs(white - black) <= 10) return 'Even sides';
+  return white > black ? 'Favours White' : 'Favours Black';
+}

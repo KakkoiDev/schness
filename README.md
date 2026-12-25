@@ -96,8 +96,16 @@ starting kings. Rebuild it from downloaded artifacts with:
 npm run library:build -- --input 1:1:path/to/run1/games.jsonl --input 2:2:path/to/run2/games.jsonl
 ```
 
-The library and puzzle pages open on Double time: 638 bot games between levels 3 and 6, and 754 puzzles taken from
-them. Rebuild both with `node scripts/build-double-time-study.js --games 40`.
+The library and puzzle pages open on Double time: 2,537 bot games between levels 3 and 6, and 4,684 puzzles taken from
+them. Both grow by appending, so numbers in links stay valid:
+
+```sh
+node scripts/build-double-time-study.js --games 40
+cargo build --release --locked --manifest-path engine-deep/Cargo.toml --bin mates
+node scripts/extend-puzzles.js --kind won --deepest 3 --from 2539   # mates in the new games
+node scripts/extend-puzzles.js --kind won --deepest 6 --every 8     # long ones: slow, so from a sample
+node scripts/extend-puzzles.js --kind slid                          # the same patterns elsewhere on the board
+```
 
 The **[checkmate-puzzle workflow](../../actions/workflows/puzzles.yml)** reconstructs every distinct
 position in that corpus, walking each game from its final playable position back to the opening. A

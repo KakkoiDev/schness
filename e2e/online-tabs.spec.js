@@ -43,6 +43,18 @@ test('two tabs of one browser join the same invite and exchange a move', async (
       step = 'arrive';
       await black.bringToFront();
       await expect(black.locator('#board .piece-white')).toHaveCount(1, { timeout: 10_000 });
+      step = 'save';
+      await black.locator('#board .square.placement').first().click({ timeout: 10_000 });
+      await white.bringToFront();
+      await white.locator('#human-bank button').first().click({ timeout: 10_000 });
+      await white.locator('#board .square.target').first().click({ timeout: 10_000 });
+      await black.bringToFront();
+      await expect(black.locator('#board .piece-white')).toHaveCount(2, { timeout: 10_000 });
+      const library = await context.newPage();
+      await library.goto('/library.html');
+      // One entry for each player: here both of them use this browser.
+      await expect(library.locator('#yours-list .library-matchup')).toHaveCount(2);
+      expect((await library.locator('#yours-list .library-matchup').allTextContents()).sort()).toEqual(['Opponent vs You', 'You vs Opponent']);
     } catch (error) {
       const details = await Promise.all([host, guest].map(async (page) => ({
         board: await page.locator('#board').isVisible().catch(() => null),
