@@ -1,5 +1,5 @@
 import {boardMasks,maskAttackers,masksInCheck} from './board-masks.js';
-import {banksCaptures} from './rules.js';
+import {banksCaptures,captureRule} from './rules.js';
 const values={king:0,rook:500,bishop:320,knight:300};
 const enemy=c=>c==='white'?'black':'white';
 // Ordering heuristic only: alternate legal king-safe captures on one square.
@@ -8,7 +8,7 @@ const enemy=c=>c==='white'?'black':'white';
 export function estimateExchange(p,a){
  if(!['move','drop'].includes(a.type))return 0;
  const board=p.board.slice(),counts={white:p.banks.white.length,black:p.banks.black.length};
- const transfer=banksCaptures(p.rules),materialBank=transfer||p.rules?.experiment==='permanent-loss';
+ const transfer=banksCaptures(p.rules),materialBank=transfer||captureRule(p.rules)==='gone';
  const gain=(victim,side)=>values[victim.piece]+20+(transfer?(counts[side]<p.rules.bankCapacity?values[victim.piece]:-values[victim.piece]):0);
  const take=(victim,side)=>{if(transfer){const owner=counts[side]<p.rules.bankCapacity?side:victim.owner;counts[owner]++;return owner;}return null;};
  const target=a.to,side=p.turn,victim=board[target];

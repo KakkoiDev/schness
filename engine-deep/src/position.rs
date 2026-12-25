@@ -387,7 +387,7 @@ impl Position {
         self.memory = self.memory & !(1 << (12 + side)) | (checks as u16) << (10 + side) | (checks as u16) << (12 + side);
         self.memory &= rules.track;
     }
-    pub fn tracked(&self, rules: &Rules) -> u16 { self.memory & rules.track }
+    pub fn tracked(&self, rules: &Rules) -> u16 { if rules.distinct { self.memory } else { self.memory & rules.track } }
     pub fn play(&self, m: Move, rules: &Rules) -> Position {
         let mut n = *self;
         let (side, enemy, bit) = (self.turn, 1 - self.turn, 1u16 << m.to());

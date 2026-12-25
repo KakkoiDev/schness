@@ -34,15 +34,16 @@ Four documents, deliberately separate:
   moves ahead of the displayed position; advancing consumes one and triggers one replacement.
 - **`variants.html` + `src/variants-ui.js`** — the lab, linked from nowhere: every ruleset with its rules and
   measured results, each with a link into the arena and a link to an online invitation. `variant-archive` lists
-  rules the app cannot play, results only; `scripts/write-variant-archive.js` writes it.
+  rules the app cannot play, results only; `scripts/write-variant-archive.js` writes it. `mix-ui.js` is the
+  board of switches at its top: any combination `mixClash` allows is a ruleset with its own id.
 
 `src/` splits into three layers, and the split is the main thing to preserve:
 
 | layer | modules | property |
 |---|---|---|
-| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `turn-line` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `puzzle-view` `saved-games` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `variant-archive` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
+| **Pure core** | `rules` `bot` `search` `exchange` `history` `notation` `game-message` `turn-line` `interaction` `keyboard` `clock` `matchmaking` `navigation` `chat` `settings` `communication` `drag` `theme` `watch` `arena` `puzzle` `training` `puzzle-settings` `puzzle-view` `saved-games` `tournament` `library` `qr` `variants` `variant-catalog` `variant-results` `variant-archive` `mix-results` `match` `wasm-bot` `deep-engine` | No DOM, no network. Directly unit-tested. |
 | **Transport** | `net` (+ vendored `p2p-core`, which carries `trystero`) | WebRTC over public Nostr relays; also another tab of the same browser, and a local `p2p-core serve`. |
-| **DOM glue** | `update` `main` `lobby` `lobby-board` `tutorial` `table-ui` `pace` `board-ui` `pictures` `carry` `motion` `sound` `bot-worker` `analysis-worker` `puzzle-worker` `analysis-ui` `watch-ui` `variants-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
+| **DOM glue** | `update` `main` `lobby` `lobby-board` `tutorial` `table-ui` `pace` `board-ui` `pictures` `carry` `motion` `sound` `bot-worker` `analysis-worker` `puzzle-worker` `analysis-ui` `watch-ui` `variants-ui` `mix-ui` `variant-picker` `library-ui` `puzzle-ui` `i18n` | Touches the document. Thin by intention. |
 
 The piece under the pointer has one owner too: `carry.js` drags it, and lets a chosen piece or an
 unplaced king follow the mouse. Boards call its `refresh()` at the end of every render.
@@ -971,8 +972,13 @@ its level and defaults to level 3. The last level chosen on any page is the one 
 
 If the engine cannot load, or `engineRules` returns null for the ruleset, the JavaScript bot answers, at most
 four deep. Learning, Steady and Sharp are that bot's depths 2, 3 and 4, and remain the names in tournament
-records. A level is not the same strength as the JavaScript bot at that depth. The evaluation weights were
-tuned for the six-slot capture bank with quiet drops only.
+records. A level is not the same strength as the JavaScript bot at that depth. The evaluation weights are
+a sum: one row of `engine-deep/src/weights.rs` for every ruleset and one for each switch it uses, so a combination
+nobody tuned still gets some. `scripts/tune-deep-weights.py` writes that file from the engine's own games.
+
+`research/engine-js/` is the same engine in JavaScript, only to measure what Rust brings. The site never imports it,
+and `npm test` does not run its comparison, so a change to `engine-deep/` need not be made there.
+`scripts/bench-deep-engine.js` stops if the two no longer search the same tree.
 
 ## Testing
 
@@ -1271,6 +1277,16 @@ derive everything from that link and nothing about the rules is negotiated over 
 `variant-results.js` holds bot-against-bot counts copied from `research/variant-results-l5.json`; a test
 compares them. Changing a ruleset makes its row stale: run `scripts/measure-variant-results.js` again.
 
+### Mixes (2026-12-25)
+
+`mix-` and one letter a switch, in the order of `MIX_SWITCHES`, names a ruleset (`mix-2kcx`). Links, saved games and
+online matches carry that id, so **a letter never changes its meaning and the order never changes**. A mix that already
+had a name keeps the old id. `rules.js` reads switches through `captureRule`, `actsTwice` and `reshapesBoard`, never by
+comparing `experiment`, which only names the older rulesets. `test/mix.test.js` plays every mix in both engines.
+
+`mix-results.js` is written by `scripts/write-mix-results.js` from `scripts/measure-rule-mixes.py`. The named rulesets
+have two results: `variant-results.js` at level 5 on their cards, and this one in the mixer.
+
 ### Opt-in playable variants (2026-10-24)
 
 `variants.js` is the shared pure preset registry for Actions and the Bot Arena. The arena offers
@@ -1539,3 +1555,5 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-24: `scripts/measure-balance.js` compares rules and ways of placing kings over all 16 starts. No rule changed; see DEVLOG.
 - 2026-12-25: The lab shows every rule tried: twelve Double time rulesets, playable, and 79 October rules as results only. Rejected: porting the October cooldown, charge and army rules, which five earlier research forks implement, before anyone has asked to play one. Picking a side is fair on paper and not yet in bot play; see DEVLOG. CACHE v162.
 - 2026-12-25: #136 to #140 released together. Engine flags 1024, 2048 and 4096 are Black wins draws, king's crossing and two different pieces: two branches had given the same bits to different rules, which no merge conflict shows. A lab link opens the library's folded filters, where the ruleset menu now is. The arena writes the board as played into its session entry, so a refresh cannot go back and overwrite a longer saved game. CACHE v163.
+- 2026-12-25: The site keeps the deep engine in WebAssembly. The same engine in JavaScript takes 1.8 times as long, and runs at half speed at first. Rejected: replacing the Rust with it, which would end the second language but halve the speed; phones are not measured.
+- 2026-12-25: Players put a game together from rule switches in the lab, and each bot weighs a position by the switches that are on. Rejected: weights tuned for each ruleset, which would leave 600 mixes with none, and one long menu of mixes. Picking a side is no longer a candidate. CACHE v164.

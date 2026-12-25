@@ -1,4 +1,4 @@
-import { BLACK, WHITE, getResult, isInCheck, opponent, positionKey } from './rules.js';
+import { BLACK, WHITE, captureRule, getResult, isInCheck, opponent, positionKey } from './rules.js';
 import { colorName, pieceCode, pieceName, squareName } from './notation.js';
 
 /** Who made a Classic ply. Other rulesets may not alternate, so entries carry their `mover`. */
@@ -30,7 +30,7 @@ export function actionNote(history, position, action) {
   const captured = position.board[action.to];
   if (!captured) return `${moving} to ${squareName(action.to)}`;
   const deployed = arrivedByDeployment(history, action.to) ? 'deployed ' : '';
-  const verb = position.rules?.experiment === 'shove' ? 'shoves' : 'takes';
+  const verb = captureRule(position.rules) === 'shove' ? 'shoves' : 'takes';
   return `${moving} ${verb} the ${deployed}${captured.piece} on ${squareName(action.to)}`;
 }
 
@@ -44,7 +44,7 @@ export function actionSentence(history, position, action) {
   const captured = position.board[action.to];
   if (!captured) return `${mover} moved a ${moving} to ${squareName(action.to)}`;
   const deployed = arrivedByDeployment(history, action.to) ? 'deployed ' : '';
-  const verb = position.rules?.experiment === 'shove' ? 'shoved' : 'took';
+  const verb = captureRule(position.rules) === 'shove' ? 'shoved' : 'took';
   return `${mover}'s ${moving} ${verb} the ${deployed}${captured.piece} on ${squareName(action.to)}`;
 }
 

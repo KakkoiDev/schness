@@ -4,6 +4,7 @@ import { RESULTS_NOTE, resultVerdict } from './variant-results.js';
 import { resultRow, variantResults } from './variant-picker.js';
 import { VARIANT_ARCHIVE } from './variant-archive.js';
 import { EXAMPLES, examplePictures } from './pictures.js';
+import './mix-ui.js';
 import { initTheme } from './theme.js';
 import { initI18n, translateText } from './i18n.js';
 

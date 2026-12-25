@@ -46,11 +46,11 @@ test('a lab link shows the variant controls, and choosing there still works', as
 
 test('the variants page links to every ruleset the arena can play', async ({ page }) => {
   await page.goto('/variants.html');
-  await expect(page.locator('main a[href*="watch.html?variant=double-time"]')).toBeVisible();
+  await expect(page.locator('#new-games a[href*="watch.html?variant=double-time"]')).toBeVisible();
   const { offered, playable } = await page.evaluate(async () => {
     const { VARIANT_IDS } = await import('/src/variants.js');
     return { playable: ['random', ...VARIANT_IDS].sort(),
-      offered: [...document.querySelectorAll('main a[href*="watch.html?variant="]')]
+      offered: [...document.querySelectorAll('main a[href*="watch.html?variant="]:not(#mix-bot)')]
         .map((link) => new URL(link.href).searchParams.get('variant')).sort() };
   });
   expect(offered).toEqual(playable);

@@ -51,7 +51,7 @@ pub extern "C" fn out() -> *const i32 { std::ptr::addr_of!(OUT) as *const i32 }
 #[allow(static_mut_refs)]
 pub unsafe extern "C" fn new_game(capture: u32, flags: u32, tempo: u32, limits: u32, capacity: u32) {
     let r = Rules::from_codes(capture, flags, tempo, limits, capacity);
-    match SEARCH.as_mut() { Some(s) => { s.rules = r; s.clear(); } None => SEARCH = Some(Search::new(r, clock)) }
+    match SEARCH.as_mut() { Some(s) => { s.rules = r; s.weights = weigh(&r); s.clear(); } None => SEARCH = Some(Search::new(r, clock)) }
 }
 #[no_mangle]
 #[allow(static_mut_refs)]

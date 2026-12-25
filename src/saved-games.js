@@ -2,7 +2,7 @@ import { BANK_PIECES, BLACK, KING, WHITE, getResult } from './rules.js';
 import { buildEditedPosition } from './arena.js';
 import { gameRecord } from './history.js';
 import { replayActions } from './match.js';
-import { VARIANT_IDS, VARIANT_LABELS, variantRules } from './variants.js';
+import { variantName, variantRules } from './variants.js';
 
 /**
  * The games a person played, kept in this browser.
@@ -34,7 +34,7 @@ export function replaySaved({ variant, seed = 0, setup, actions }) {
 
 /** A well-formed copy of a game from a file. Throws when it is not a game that can be played. */
 export function checkGame(value) {
-  if (value?.v !== 1 || !VARIANT_IDS.includes(value.variant) || !Array.isArray(value.actions) || value.actions.length > 2000) {
+  if (value?.v !== 1 || !variantRules(value.variant) || !Array.isArray(value.actions) || value.actions.length > 2000) {
     throw new Error('Not a saved game.');
   }
   const at = new Date(value.at ?? Date.now());
@@ -112,7 +112,7 @@ export function createKeeper(storage = globalThis.localStorage) {
 /** Text a person can read, with one line of data under each game for `readGames`. */
 export function gamesFile(games) {
   return games.map((game) => [
-    gameRecord({ variant: VARIANT_LABELS[game.variant], result: game.result ? LABELS[game.result] : 'In progress', history: replaySaved(game).history }),
+    gameRecord({ variant: variantName(game.variant), result: game.result ? LABELS[game.result] : 'In progress', history: replaySaved(game).history }),
     `White: ${game.white}`, `Black: ${game.black}`, `Played: ${game.at.slice(0, 10)}`, JSON.stringify(game), '',
   ].join('\n')).join('\n');
 }

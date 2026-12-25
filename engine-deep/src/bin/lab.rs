@@ -1,13 +1,16 @@
 //! Native self-play for measuring rules and evaluation weights.
 //!   lab play <capture> <flags> <tempo> <depth> <games> <random actions> <seed> [noise per mille]
 //!   lab match <capture> <flags> <tempo> <nodes> <pairs> <random actions> <seed> <weights A> <weights B> [nodes B]
-//!   Prints wins, losses and draws of A; weights "-" are the defaults.
+//!   Prints wins, losses and draws of A; weights "-" are the engine's own, "old" those before 2026-12-25.
+//!   lab data <capture> <flags> <tempo> <nodes> <games> <random actions> <seed> [noise per mille]
+//!   Quiet positions of self-play for `scripts/tune-deep-weights.py`: result for the side to move, then features.
 //!   lab ladder <capture> <flags> <tempo> <level> <pairs> <random actions> <seed> [other level]
 //!   Level N searches N actions deep. Plays it against the level below, or the one given.
 //! Codes are those of `Rules::from_codes`; weights are comma-separated, "-" for the default.
 use schness_deep::position::*;
 use schness_deep::search::*;
 use std::collections::{BTreeMap, HashMap};
+use std::io::Write;
 
 struct Random(u64);
 impl Random {
@@ -22,6 +25,9 @@ struct Played { winner: Option<usize>, why: &'static str, plies: usize, nodes: [
 
 /// With `fresh`, a side forgets its earlier searches before each action, as the app's levels do.
 fn game(sides: &mut [Search; 2], fresh: bool, limits: impl Fn(usize) -> Limits, opening: usize, noise: usize, random: &mut Random) -> Played {
+    watched(sides, fresh, limits, opening, noise, random, |_, _| {})
+}
+fn watched(sides: &mut [Search; 2], fresh: bool, limits: impl Fn(usize) -> Limits, opening: usize, noise: usize, random: &mut Random, mut each: impl FnMut(&Position, &Found)) -> Played {
     let mut p = Position::first(&sides[0].rules);
     let mut seen: HashMap<u64, u32> = HashMap::new();
     let mut nodes = [Vec::new(), Vec::new()];
@@ -41,6 +47,7 @@ fn game(sides: &mut [Search; 2], fresh: bool, limits: impl Fn(usize) -> Limits, 
             // The search path already holds the current position once.
             s.past = seen.iter().map(|(&k, &n)| (k, n - (k == here) as u32)).filter(|x| x.1 > 0).collect();
             let found = s.think(&p, limits(p.turn));
+            each(&p, &found);
             nodes[p.turn].push(found.nodes);
             found.best
         };
@@ -48,9 +55,9 @@ fn game(sides: &mut [Search; 2], fresh: bool, limits: impl Fn(usize) -> Limits, 
     }
     Played { winner: None, why: "cap", plies: 300, nodes }
 }
-fn weights(text: &str) -> Weights {
-    let mut w = DEFAULT_WEIGHTS;
-    if text != "-" { for (i, v) in text.split(',').enumerate() { w[i] = v.parse().unwrap(); } }
+fn weights(text: &str, rules: &Rules) -> Weights {
+    let mut w = if text == "old" { OLD_WEIGHTS } else { weigh(rules) };
+    if text != "old" && text != "-" { for (i, v) in text.split(',').enumerate() { w[i] = v.parse().unwrap(); } }
     w
 }
 fn main() {
@@ -77,6 +84,26 @@ fn main() {
         let decided = (won[0] + won[1]).max(1);
         println!("rules {} depth {} random {} | games {} W {} B {} draw {} | White share {:.1}% drawn {:.1}% | plies {} p90 {} | {:?}", a[1..4].join(" "), depth, n(6),
             games, won[0], won[1], won[2], 100.0 * won[0] as f64 / decided as f64, 100.0 * won[2] as f64 / games as f64, plies[games / 2], plies[games * 9 / 10], why);
+    } else if a[0] == "data" {
+        let noise = a.get(8).map_or(0, |x| x.parse().unwrap());
+        let mut text = std::io::BufWriter::new(std::io::stdout());
+        println!("traits {}", traits(&rules).map(|x| (x as u8).to_string()).join(" "));
+        for number in 0..n(5) {
+            let mut rows: Vec<(usize, [i32; FEATURES])> = Vec::new();
+            let g = watched(&mut sides, false, |_| Limits { depth: 40, nodes: n(4) as u64, deadline: 1.0 }, n(6), noise, &mut random, |p, found| {
+                if p.phase < SETUP || p.in_check(p.turn) || p.victim(found.best) != 0 || found.score.abs() >= WON { return; }
+                let f = features(p, &rules);
+                let mut row = [0; FEATURES];
+                for i in 0..FEATURES { row[i] = f[p.turn][i] - f[1 - p.turn][i]; }
+                row[14] = 1;
+                row[21] = p.more as i32;
+                rows.push((p.turn, row));
+            });
+            for (turn, row) in rows {
+                let result = match g.winner { None => 1, Some(w) if w == turn => 2, _ => 0 };
+                writeln!(text, "{number} {result} {}", row.map(|x| x.to_string()).join(" ")).unwrap();
+            }
+        }
     } else if a[0] == "ladder" {
         let (level, pairs) = (n(4) as i32, n(5));
         let below = a.get(8).map_or(level - 1, |x| x.parse().unwrap());
@@ -97,7 +124,7 @@ fn main() {
     } else {
         let (nodes, pairs) = (n(4) as u64, n(5));
         let other = a.get(10).map_or(nodes, |x| x.parse().unwrap());
-        let pick = [weights(&a[8]), weights(&a[9])];
+        let pick = [weights(&a[8], &rules), weights(&a[9], &rules)];
         let (mut win, mut loss, mut draw) = (0, 0, 0);
         for pair in 0..pairs {
             for first in 0..2 {

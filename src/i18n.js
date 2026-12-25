@@ -442,6 +442,76 @@ const JA = new Map(Object.entries({
   'You lose with four in line': '四駒そろって負け',
   'Microphone on': 'マイクはオン',
   'Camera on': 'カメラはオン',
+  // The mixer in the variant lab
+  'Make your own game': '自分のルールを作る',
+  'Turns': '手番',
+  'White’s first turn has one. Giving check ends the turn.': '白の最初の手番は1回だけ。王手をかけると手番が終わります。',
+  'With two different pieces': '2回は別の駒で',
+  'The piece that just acted rests.': '直前に使った駒は休みます。',
+  'Drops': '配置',
+  'Drops may give check': '配置で王手できる',
+  'And checkmate': '詰みにもできる',
+  'A captured piece': '取られた駒',
+  'Goes back to its owner': '持ち主に戻る',
+  'Joins your reserve': '自分の持ち駒になる',
+  'Leaves the game': 'ゲームから消える',
+  'Changes sides when attacked': '攻撃されると寝返る',
+  'Is shoved one step on': '1マス押し出される',
+  'More ways to win': 'ほかの勝ち方',
+  'King crossing': 'キングの渡り',
+  'A king that reaches the far row wins.': 'キングが反対側の列に着くと勝ち。',
+  'All four of your pieces in one row, column or long diagonal win.': '自分の4駒が縦・横・長い斜めのどれかにそろうと勝ち。',
+  'The start, and who it helps': '始め方と有利な側',
+  'Place every piece first': '先に全部の駒を置く',
+  'Nothing moves until all are down.': '全部置くまで駒は動きません。',
+  'Black places a king first': '黒が先にキングを置く',
+  'White answers it. This helps White.': '白はそれを見て置けます。白に有利です。',
+  'Draws count for Black': '引き分けは黒の勝ち',
+  'Only with one action a turn.': '1手番1回のときだけ。',
+  'The fairest mixes': '最も公平な組み合わせ',
+  'The bot played every combination against itself. These came out closest to even at level 8. Tap one to load it.': 'ボット同士ですべての組み合わせを対局させました。レベル8で最も互角だったものです。タップすると読み込みます。',
+  'Not measured yet': '未測定',
+  'A placed army is already four in a line.': '全部置くと、最初から一列にそろってしまいます。',
+  'Two actions a turn hardly ever end in a draw.': '1手番2回では、ほとんど引き分けになりません。',
+  'Two actions': '2回行動',
+  'Two different pieces': '別の2駒',
+  'Keep captures': '取った駒は持ち駒',
+  'Captures leave': '取った駒は消える',
+  'Shove': '押し出し',
+  'Drops may check': '配置で王手可',
+  'Drops may mate': '配置で詰み可',
+  'Armies first': '先に全駒配置',
+  'Black’s king first': '黒のキングが先',
+  'Draws to Black': '引き分けは黒',
+  'Every piece is placed, without giving check, before anything moves.': '王手をかけずに全部の駒を置いてから、駒を動かし始めます。',
+  'Two actions every turn, but White’s very first turn has only one.': '毎ターン2回行動しますが、白の最初のターンは1回だけです。',
+  'One action every turn.': '毎ターン1回行動します。',
+  'The two actions must use different pieces.': '2回の行動は別の駒で行います。',
+  'Giving check ends your turn at once.': '王手をかけると、すぐに手番が終わります。',
+  'You keep what you capture.': '取った駒は自分の持ち駒になります。',
+  'Captured pieces leave the game for good.': '取られた駒はゲームから消えます。',
+  'Captured pieces go back to their owner.': '取られた駒は持ち主に戻ります。',
+  'Nobody captures.': '駒は取りません。',
+  'After you move a piece, every enemy piece it attacks joins your side, except the king.': '駒を動かすと、その駒が攻撃する敵の駒は、キング以外すべて味方になります。',
+  'Captures shove the taken piece one step further.': '取った駒は1マス先へ押し出します。',
+  'Off the board it is gone for good; onto another piece it goes back to its owner.': '盤の外に出た駒は消え、ほかの駒に当たると持ち主に戻ります。',
+  'Checkmate wins.': '詰みで勝ちです。',
+  'So does a king that reaches the far row.': 'キングが反対側の列に着いても勝ちです。',
+  'So do all four of your pieces in one row, column or long diagonal.': '自分の4駒が縦・横・長い斜めのどれかにそろっても勝ちです。',
+  'Repeating a position a third time loses.': '同じ局面を3回目に作った側の負けです。',
+  'Every draw is a win for Black.': '引き分けはすべて黒の勝ちです。',
+  'Drops may give check, but not checkmate.': '配置で王手はできますが、詰みにはできません。',
+  'Drops may give check and checkmate.': '配置で王手も詰みもできます。',
+  'Drops may not give check.': '配置で王手はできません。',
+  'Black places a king first, then White.': '黒が先にキングを置き、次に白が置きます。',
+  'You win by crossing the board': 'キングが渡って勝ち',
+  'You lose by crossing the board': 'キングが渡って負け',
+  'You win by stalemate': 'ステイルメイトで勝ち',
+  'You lose by stalemate': 'ステイルメイトで負け',
+  'White wins by crossing the board': 'キングの渡りにより白の勝ち',
+  'Black wins by crossing the board': 'キングの渡りにより黒の勝ち',
+  'White wins by stalemate': 'ステイルメイトにより白の勝ち',
+  'Black wins by stalemate': 'ステイルメイトにより黒の勝ち',
 }));
 
 const DOUBLE_JA = {
@@ -457,6 +527,8 @@ const DOUBLE_JA = {
   'Each player’s first turn has one action.': '各自の最初のターンは1回だけ行動します。', 'White’s first turn has two actions too.': '白の最初のターンも2回行動します。',
 };
 const PATTERNS = [
+  [/^(\d+) games at level (\d)\.$/, 'レベル$2で$1局。'], [/^About (\d+) actions a game\.$/, '1局は約$1回の行動。'],
+  [/^White (\d+)% · (\d+) actions$/, '白$1%・$2回'],
   [/^Double time, with a change\. (.*)$/, (_, rest) => `二手指しに変更を加えたルールです。${rest.match(/[^.;]+[.;]/g).map((part) => DOUBLE_JA[part.trim()] ?? part).join('')}`],
   [/^Reserve of (\d)(?: (?:to|or) (\d))?$/, (_, low, high) => `持ち駒は${low}${high ? `〜${high}` : ''}駒まで`],
   [/^drops may check after (two|three) each$/, (_, n) => `双方${n === 'two' ? 2 : 3}駒配置後に王手配置`], [/^both open with a mirrored (\w+)$/, (_, piece) => `双方が${pieceJa(piece)}を対称に置いて開始`],
@@ -556,6 +628,11 @@ export function translateText(text, locale = language()) {
   if (locale !== 'ja' || !text) return text;
   if (JA.has(text)) return JA.get(text);
   for (const [pattern, replacement] of PATTERNS) if (pattern.test(text)) return text.replace(pattern, replacement);
+  // The name of a mix, and its rules, are put together from parts.
+  for (const [between, join] of [[' · ', '・'], [/(?<=\.) /, '']]) {
+    const parts = text.split(between);
+    if (parts.length > 1 && parts.every((part) => JA.has(part))) return parts.map((part) => JA.get(part)).join(join);
+  }
   return text;
 }
 
