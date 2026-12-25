@@ -104,8 +104,33 @@ export function keptCapture(history, timeline) {
   return null;
 }
 
+/** Where a capture that shoves sent the piece: a square, 'home' to its owner's reserve, or 'gone'. Null for any other action. */
+export function shoved(before, action, after) {
+  const victim = action.type === 'move' && captureRule(before.rules) === 'shove' ? before.board[action.to] : null;
+  if (!victim) return null;
+  const landing = after.board.findIndex((held, square) => held?.owner === victim.owner && square !== action.to && !before.board[square]);
+  const home = after.banks[victim.owner].length > before.banks[victim.owner].length;
+  return { ...victim, to: landing >= 0 ? landing : home ? 'home' : 'gone' };
+}
+
+/** The last shove of the player who just acted, this turn. */
+export function lastShove(history, timeline) {
+  const mover = history.at(-1)?.mover;
+  for (let index = history.length - 1; index >= 0 && history[index].mover === mover; index -= 1) {
+    const shove = shoved(timeline[index], history[index].action, timeline[index + 1]);
+    if (shove) return { ...shove, mover };
+  }
+  return null;
+}
+
+/** "the rook to b3", to follow "White shoved" or "You shoved". */
+export function shoveWords({ piece, owner, to }) {
+  return `the ${piece} ${to === 'gone' ? 'off the board' : to === 'home' ? `back to ${colorName(owner)}’s reserve` : `to ${squareName(to)}`}`;
+}
+
 export function captureNotice(history, timeline) {
-  const kept = keptCapture(history, timeline);
+  const kept = keptCapture(history, timeline), shove = lastShove(history, timeline);
+  if (shove) return `${colorName(shove.mover)} shoved ${shoveWords(shove)}.`;
   return kept ? `${colorName(kept.mover)} took a ${kept.piece} and keeps it.` : '';
 }
 

@@ -1,6 +1,7 @@
 import { MIX_KINGS, MIX_RESULTS } from './mix-results.js';
 import { DEFAULT_VARIANT, description, mixChoices, mixClash, mixId, variantName, variantRules } from './variants.js';
 import { inviteHref, variantHref } from './variant-catalog.js';
+import { shovePictures } from './pictures.js';
 import { resultRow } from './variant-picker.js';
 import { fairMixes, verdict } from './variant-results.js';
 
@@ -48,6 +49,7 @@ function show(note = '') {
   const id = mixId(read()), measured = MIX_RESULTS[id];
   $('#mix-name').textContent = variantName(id);
   $('#mix-rules').textContent = description(variantRules(id));
+  $('#mix-pictures').hidden = form.elements.capture.value !== 's';
   $('#mix-note').textContent = note;
   $('#mix-verdict').textContent = measured ? verdict(measured.slice(0, 3)) : 'Not measured yet';
   $('#mix-results').replaceChildren(...(measured ? [resultRow(measured.slice(0, 3)), facts(measured, MIX_KINGS[id])] : []));
@@ -73,6 +75,7 @@ function facts([white, draw, black, actions, level], kings) {
   return line;
 }
 
+$('#mix-pictures').append(...shovePictures());
 const fair = fairMixes(MIX_RESULTS, MIX_KINGS);
 $('#fair-mixes').hidden = $('#fair-title').hidden = $('#fair-note').hidden = !fair.length;
 $('#fair-mixes').append(...fair.map((id) => {

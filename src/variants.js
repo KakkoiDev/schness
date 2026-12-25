@@ -157,7 +157,7 @@ function mixDescription(rules) {
   const captures = {
     keep: 'You keep what you capture.', gone: 'Captured pieces leave the game for good.',
     turn: 'Nobody captures. After you move a piece, every enemy piece it attacks joins your side, except the king.',
-    shove: 'Captures shove the taken piece one step further. Off the board it is gone for good; onto another piece it goes back to its owner.',
+    shove: 'Captures shove the taken piece one step further. Off the board it is gone for good; onto another piece it goes back to its owner. A knight always shoves a piece off the board.',
   };
   return [
     rules.kings && 'Black places a king first, then White.',
@@ -182,7 +182,7 @@ export function description(rules) {
       return 'Two actions every turn: move, drop, or both. White’s very first turn has only one. Giving check ends your turn at once. You keep what you capture: it joins your reserve and does not go back to its owner. Drops may not give check. Win by checkmate; repeating a position a third time loses.';
     case 'turncoat': return 'Nobody captures. After you move a piece, every enemy piece it attacks joins your side, except the king. Drops turn nothing and may not give check. Win by checkmate.';
     case 'four-in-line': return 'Get all four of your pieces, king included, into one row, column or long diagonal to win. Checkmate wins too. Captures return to their owner, and drops may not give check.';
-    case 'shove': return 'Captures shove. The taken piece is pushed one step further the same way, or one more jump for a knight. Off the board it is gone for good; onto another piece it returns to its owner’s reserve. Drops may not give check.';
+    case 'shove': return 'Captures shove. The taken piece is pushed one step further the same way. Off the board it is gone for good; onto another piece it returns to its owner’s reserve. A knight always shoves a piece off the board. Drops may not give check.';
     case 'permanent-loss': return `Captured pieces leave the game permanently; unused reserves can still deploy. Checking drops ${rules.allowCheckingDrops ? 'allowed' : 'forbidden'}.`;
     case 'capture-bank': return `Captured pieces join your bank up to ${rules.bankCapacity} held pieces; overflow returns to the captured side. Checking drops ${rules.allowCheckingDrops ? 'allowed' : 'forbidden'}.`;
     case 'home-half-check': return 'Checking drops allowed only onto your own half of the board.';

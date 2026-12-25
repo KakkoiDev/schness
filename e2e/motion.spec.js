@@ -87,3 +87,29 @@ test('nothing flies when reduced motion is asked for', async ({ page }) => {
   await expect(page.locator('#white-reserve [data-piece="rook"]')).toBeVisible();
   expect(await page.evaluate(() => window.flights.length)).toBe(0);
 });
+
+// White's rook on c3 or d3 takes a rook to its left, with a free square or the edge behind it.
+const SHOVES = [
+  { name: 'to its next square', actions: ['place-king:12', 'place-king:0', 'drop:rook:7', 'drop:rook:6', 'drop:bishop:1'], from: 7, to: 6, landing: 5, says: 'You shoved the rook to b3' },
+  { name: 'over the edge', actions: ['place-king:13', 'place-king:3', 'drop:rook:6', 'drop:rook:4', 'drop:bishop:1'], from: 6, to: 4, landing: null, says: 'You shoved the rook off the board' },
+];
+for (const { name, actions, from, to, landing, says } of SHOVES) {
+  test(`a shoved piece is seen going ${name}`, async ({ page }) => {
+    await watchFlights(page);
+    await page.addInitScript((saved) => sessionStorage.setItem('schness-arena-position', JSON.stringify(saved)), { variant: 'mix-2sc', actions });
+    await page.goto('/watch.html?position=library');
+    const at = (square) => page.locator(`#watch-board [data-square="${square}"]`);
+    await at(from).click();
+    await at(to).click();
+    await expect(page.locator('#watch-status')).toHaveText(says);
+    const pushed = () => page.evaluate(() => window.flights.find((flight) => flight.piece.includes('bR')));
+    await expect.poll(async () => (await pushed())?.ended).toBe(true);
+    const { frames } = await pushed(), last = frames.at(-1), target = await at(to).boundingBox();
+    expect(frames[1].opacity).toBe(1);
+    // One square to the left of where it was taken, on the board or past its edge.
+    expect(Math.abs(target.x - target.width / 2 - last.x)).toBeLessThan(target.width / 4);
+    expect(Math.abs(target.y + target.height / 2 - last.y)).toBeLessThan(4);
+    if (landing === null) expect(last.opacity).toBeLessThan(0.3);
+    else await expect(at(landing).locator('.piece')).toBeVisible();
+  });
+}

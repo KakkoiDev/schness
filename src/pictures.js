@@ -101,6 +101,22 @@ export function examplePictures(id, name) {
   return root;
 }
 
+/** A capture that shoves, by what is behind the piece. Each is one legal move of the shoving game. */
+export const SHOVES = Object.freeze([
+  { words: 'Empty square behind: it slides there.', pieces: { 12: 'wR', 15: 'wK', 4: 'bN', 3: 'bK' }, move: [12, 4], to: 0 },
+  { words: 'Edge of the board: it is gone for good.', pieces: { 4: 'wR', 15: 'wK', 12: 'bN', 3: 'bK' }, move: [4, 12], to: 'gone' },
+  { words: 'Another piece behind: it goes back to its owner’s reserve.', pieces: { 12: 'wR', 15: 'wK', 4: 'bN', 0: 'bR', 3: 'bK' }, move: [12, 4], to: 'home' },
+  { words: 'A knight takes: always gone. It pushes by a second jump, which never fits.', pieces: { 13: 'wN', 15: 'wK', 4: 'bR', 3: 'bK' }, move: [13, 4], to: 'gone', arrow: [] },
+]);
+
+export const shovePosition = ({ pieces }) => createPosition({ board: boardOf(pieces), banks: { [WHITE]: [], [BLACK]: [] }, rules: variantRules('over-the-edge'), turn: WHITE });
+
+export function shovePictures() {
+  return SHOVES.map((shove) => captioned(picture(shovePosition(shove), {
+    arrows: [shove.move, ...(shove.arrow ?? (shove.to === 'home' ? [] : [[shove.move[1], shove.to === 'gone' ? 'out' : shove.to]]))], label: shove.words,
+  }), shove.words));
+}
+
 function captioned(shown, words) {
   const figure = document.createElement('figure'), caption = document.createElement('figcaption');
   caption.textContent = words;

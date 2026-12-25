@@ -1,5 +1,5 @@
 import { WHITE, BLACK, getResult, isInCheck, opponent } from './rules.js';
-import { captureNotice, keptCapture } from './history.js';
+import { captureNotice, keptCapture, lastShove, shoveWords } from './history.js';
 import { refusedDrops } from './interaction.js';
 import { pieceName } from './notation.js';
 
@@ -58,7 +58,8 @@ export function turnWords(game, { me, selection = null, refused = false, bot = f
   if (isInCheck(position, me)) return say('You are in check', turnCutShort(game) ? 'Their turn ended when they gave check.' : any, 'alert');
   if (twice && !position.research.more) {
     if (isFirstTurn(game)) return say('Your turn', 'Your first turn has one action.');
-    const kept = keptCapture(history, timeline);
+    const kept = keptCapture(history, timeline), shove = lastShove(history, timeline);
+    if (shove) return say(`You shoved ${shoveWords(shove)}`, 'One action left');
     return kept ? say(`You took a ${kept.piece}. It is yours to drop`, 'One action left') : say('One action left', 'Move, drop, or both.');
   }
   return say('Your turn', captureNotice(history, timeline) || any);
