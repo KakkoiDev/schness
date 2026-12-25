@@ -8,6 +8,68 @@ were reached.
 Future contributors must add an entry in the same commit when they run an experiment, change product
 direction, tune an AI, or accept/reject a meaningful alternative.
 
+## 2026-12-25 — The fairest of 630 combinations
+
+**Question.** The owner asked for every combination of the rules, 100 games each, and level 8 for the fair ones. Which
+stay even for strong players?
+
+**Method.** Level 6 for all 630, up to 100 games. Level 8, 100 games, for the 173 with White at 35 to 65%, at most 35%
+drawn and at most 60 actions. Those games start from random kings, so a second check lets both sides choose: all 16 king
+placements, 40 games each, then the placement two good players reach, 200 new games. Level 6 for the 66 that were still
+at 42 to 58% and no longer than Double time; level 8 for 16, after 400 new level 8 games each.
+
+**Evidence.** One action a turn is hardly ever even: 34 of 270 passed level 6, against 328 of 360 with two. The other
+switches change length and style more than balance. Level 8 on 100 games left 119. The king check is what sorts them:
+of 32 (16 mixes, either side placing first), 10 stay at 45 to 55%. Placing first is a handicap: at level 6, White scored
+37% placing first and 44% placing second over 29 mixes with two actions, 46% and 57% over 29 with two different pieces.
+The best three, all with drops that may check and king crossing, and Black's king first:
+
+| Mix | 400 games | Kings placed well | Actions |
+|---|---|---|---|
+| `mix-2scxlb` two actions, shove, four in line | 51.5% | 50% | 25 |
+| `mix-dgcxb` two different pieces, captures leave | 51.9% | 50% | 24 |
+| `mix-2scxb` two actions, shove | 51.1% | 52% | 28 |
+
+`mix-dkcx` is the nearest to Double time (39 actions): different pieces, drops may check, king crossing, White's king
+first. 52.3%, 48%, 26 actions.
+
+**Limits.** 200 games leave about 7 points either way, and picking the best of 32 flatters them. Level 6 was a poor guide
+to level 8: `mix-2sm` went from 49-50% to 39%. Not covered: mixes over 40 actions, the slowest to play, and "every
+piece placed first", whose placement nobody has checked. Bots cannot say whether a mix is fun.
+
+**Alternatives.** Level 8 for all 630 would have taken about 12 hours. Calling the 119 fair on random kings alone was
+rejected: Double time with checking drops looked even that way and gave Black two games in three.
+
+**Decision.** The page lists the ten, and a mix is only called fair when both checks agree at level 8. The default does
+not change.
+
+The two best are explained in `docs/fairest-variants-2026-12-25.md`.
+
+**Next.** People playing `mix-dkcx` and `mix-2scxb`, ten games each, asked whether they want another.
+
+## 2026-12-25 — Invitations that never connected
+
+**Question.** The owner reported that playing a friend was broken. Why, and is the Cloudflare relay needed?
+
+**Evidence.** Two separate Chromium processes, one invitation, a local nostr relay we can break, 40 seconds to connect:
+
+| Case | p2p-core 0.1.0 | 0.2.0 | 0.2.0 with the Worker |
+|---|---|---|---|
+| Nothing wrong | 0.4 s | 0.4 s | 0.2 s |
+| Signalling drops while the host waits | never | 0.3 s | not run |
+| Signalling fails first, then returns | never | 0.3 s | not run |
+| Direct links blocked | never | never | 0.2 s |
+| Direct links blocked, no signalling at all | not run | not run | 0.2 s |
+
+With the Worker (its real code, run locally by wrangler) kings, a drop and a reload in the middle all arrived. A Worker that refuses
+the site changes nothing, and an old page still pairs with a new one.
+
+**Limits.** Which of these the owner hit is not known. No public relay, no deployed Worker, no phone: the sandbox
+reaches none of them.
+
+**Decision.** Upgrade, and use the Worker as a second route. **Next.** Once the Worker lists schness.com, one match
+between a phone on mobile data and a laptop on Wi-Fi.
+
 ## 2026-12-25 — One bot for every combination of rules
 
 **Question.** The deep engine judged positions with weights tuned for the capture bank. Can it be good at any variant,
@@ -2874,63 +2936,3 @@ only: no newcomer has been watched on either page.
 Classic links are unchanged. This replaces "one click away on every page" in the previous entry.
 
 **Next measurement.** Watch a few newcomers: can they say how many actions they have on turn two?
-
-## 2026-12-25 — The fairest of 630 combinations
-
-**Question.** The owner asked for every combination of the rules, 100 games each, and level 8 for the fair ones. Which
-stay even for strong players?
-
-**Method.** Level 6 for all 630, up to 100 games. Level 8, 100 games, for the 173 with White at 35 to 65%, at most 35%
-drawn and at most 60 actions. Those games start from random kings, so a second check lets both sides choose: all 16 king
-placements, 40 games each, then the placement two good players reach, 200 new games. Level 6 for the 66 that were still
-at 42 to 58% and no longer than Double time; level 8 for 16, after 400 new level 8 games each.
-
-**Evidence.** One action a turn is hardly ever even: 34 of 270 passed level 6, against 328 of 360 with two. The other
-switches change length and style more than balance. Level 8 on 100 games left 119. The king check is what sorts them:
-of 32 (16 mixes, either side placing first), 10 stay at 45 to 55%. Placing first is a handicap: at level 6, White scored
-37% placing first and 44% placing second over 29 mixes with two actions, 46% and 57% over 29 with two different pieces.
-The best three, all with drops that may check and king crossing, and Black's king first:
-
-| Mix | 400 games | Kings placed well | Actions |
-|---|---|---|---|
-| `mix-2scxlb` two actions, shove, four in line | 51.5% | 50% | 25 |
-| `mix-dgcxb` two different pieces, captures leave | 51.9% | 50% | 24 |
-| `mix-2scxb` two actions, shove | 51.1% | 52% | 28 |
-
-`mix-dkcx` is the nearest to Double time (39 actions): different pieces, drops may check, king crossing, White's king
-first. 52.3%, 48%, 26 actions.
-
-**Limits.** 200 games leave about 7 points either way, and picking the best of 32 flatters them. Level 6 was a poor guide
-to level 8: `mix-2sm` went from 49-50% to 39%. Not covered: mixes over 40 actions, the slowest to play, and "every
-piece placed first", whose placement nobody has checked. Bots cannot say whether a mix is fun.
-
-**Alternatives.** Level 8 for all 630 would have taken about 12 hours. Calling the 119 fair on random kings alone was
-rejected: Double time with checking drops looked even that way and gave Black two games in three.
-
-**Decision.** The page lists the ten, and a mix is only called fair when both checks agree at level 8. The default does
-not change.
-
-**Next.** People playing `mix-dkcx` and `mix-2scxb`, ten games each, asked whether they want another.
-
-## 2026-12-25 — Invitations that never connected
-
-**Question.** The owner reported that playing a friend was broken. Why, and is the Cloudflare relay needed?
-
-**Evidence.** Two separate Chromium processes, one invitation, a local nostr relay we can break, 40 seconds to connect:
-
-| Case | p2p-core 0.1.0 | 0.2.0 | 0.2.0 with the Worker |
-|---|---|---|---|
-| Nothing wrong | 0.4 s | 0.4 s | 0.2 s |
-| Signalling drops while the host waits | never | 0.3 s | not run |
-| Signalling fails first, then returns | never | 0.3 s | not run |
-| Direct links blocked | never | never | 0.2 s |
-| Direct links blocked, no signalling at all | not run | not run | 0.2 s |
-
-With the Worker (its real code, run locally by wrangler) kings, a drop and a reload in the middle all arrived. A Worker that refuses
-the site changes nothing, and an old page still pairs with a new one.
-
-**Limits.** Which of these the owner hit is not known. No public relay, no deployed Worker, no phone: the sandbox
-reaches none of them.
-
-**Decision.** Upgrade, and use the Worker as a second route. **Next.** Once the Worker lists schness.com, one match
-between a phone on mobile data and a laptop on Wi-Fi.
