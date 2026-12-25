@@ -242,6 +242,19 @@ test('bot game supports White and Black with the same board and reserves', async
   await expect(board.locator('.square.placement')).toHaveCount(4);
 });
 
+test('the bot plays its whole turn, and starts where Black goes first', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('schness-bot-pause', 'false'));
+  // `mix-2scxb`: Black places a king first, so the bot opens.
+  for (const variant of ['mix-dkcx', 'double-time', 'mix-2scxb']) {
+    await page.goto(`/game.html?game=${GAME_ID}&mode=bot&variant=${variant}`);
+    await page.locator('#board .square.placement:enabled').first().click();
+    // White's first turn is one action. The bot's answer hands the turn back, whether it took one action or two.
+    await page.locator('#human-bank .bank-piece:enabled').first().click();
+    await page.locator('#board .square.target:enabled').last().click();
+    await expect(page.locator('#turn-title')).toHaveText(/^(Your turn|You are in check)$/, { timeout: 10_000 });
+  }
+});
+
 test('bot training toggles mate search and the estimated advantage independently', async ({ page }) => {
   await page.goto(`/game.html?game=${GAME_ID}&mode=bot`);
   if (!await page.locator('#training-panel').isVisible()) await page.locator('#dock-more').click();

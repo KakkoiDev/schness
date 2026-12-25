@@ -229,7 +229,7 @@ swapSideButton.addEventListener('click', () => {
   resetState('bot', opponent(humanColor));
   opponentLabel = 'Bot';
   showMatch();
-  requestBotMove();
+  askBot();
 });
 moveFirst.addEventListener('click', () => goToPly(0));
 moveBack.addEventListener('click', () => stepReview(-1));
@@ -426,6 +426,7 @@ function startBotMatch() {
   opponentLabel = 'Bot';
   showVariantRules();
   showMatch();
+  askBot();
 }
 
 async function startOnlineSearch(gameId) {
@@ -1413,7 +1414,7 @@ function play(action) {
   // the clocks are read after it, because that is the account the peer adopts.
   if (message) sendGameMessage({ ...message, clock: clockReport(clock) });
   render();
-  if (mode === 'bot' && !getResult(position) && position.turn !== humanColor) requestBotMove();
+  askBot();
 }
 
 /** Applies an action and records it, so history and position never diverge. */
@@ -1531,6 +1532,11 @@ function renderClocks() {
   }
 }
 
+/** Whenever the bot is to act: a turn can be two actions, and Black can be the one who starts. */
+function askBot() {
+  if (mode === 'bot' && !getResult(position) && position.turn !== humanColor) requestBotMove();
+}
+
 function requestBotMove() {
   thinking = true;
   botFailed = false;
@@ -1564,6 +1570,7 @@ function onBotMessage({ data }) {
   }
   thinking = false;
   render();
+  if (data.action) askBot();
 }
 
 function render() {
