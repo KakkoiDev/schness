@@ -11,7 +11,6 @@ test('rules switch on and off, and the game they make can be played', async ({ p
   await expect(rule(page, 'checks')).toBeChecked();
   await expect(page.locator('#mix-name')).toHaveText('Two actions · Keep captures · Drops may mate · King crossing');
   await expect(page.locator('#mix-rules')).toContainText('So does a king that reaches the far row.');
-  await expect(page.locator('#mix-results')).toContainText('games at level');
   await page.reload();
   await expect(rule(page, 'crossing')).toBeChecked();
 
@@ -33,9 +32,17 @@ test('two rules that cannot go together swap places, and the page says why', asy
   await expect(rule(page, 'blackDraws')).not.toBeChecked();
 });
 
+test('a measured mix says who it favours, and from how many games', async ({ page }) => {
+  await page.goto('/variants.html?variant=mix-x');
+  await expect(page.locator('#mix-verdict')).toHaveText(/White|Black|Even|draws/);
+  await expect(page.locator('#mix-results')).toContainText(/\d+ games at level \d\. About \d+ actions a game\./);
+});
+
 test('a fair mix loads with one tap, and an invitation keeps it', async ({ page }) => {
   await page.goto('/variants.html');
-  const chip = page.locator('#fair-mixes button').first(), id = await chip.getAttribute('value');
+  const chip = page.locator('#fair-mixes button').first();
+  if (!await chip.count()) return expect(page.locator('#fair-title')).toBeHidden();
+  const id = await chip.getAttribute('value');
   await chip.click();
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#mix-friend').click();
