@@ -446,6 +446,56 @@ test('a move that crosses a resignation is on both boards', async ({ browser, ba
   await match.context.close();
 });
 
+test('two resignations that cross are a draw on both screens', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL, { variant: 'mix-dkcx' });
+  const pages = [match.white, match.black];
+  await placeKings(match);
+  for (const page of pages) {
+    await page.evaluate(() => { const { sendControl } = window.peer; window.peer.sendControl = (payload) => setTimeout(() => sendControl(payload), 1500); });
+    await click(page, '#resign');
+  }
+  await Promise.all(pages.map((page) => answer(page, 'Resign')));
+  for (const page of pages) await expect(page.locator('#turn-detail')).toHaveText('You both resigned.');
+  await match.context.close();
+});
+
+test('a reload after the match ended does not wait for an opponent again', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL);
+  await placeKings(match);
+  await resign(match.white);
+  await expect(match.black.locator('#turn-detail')).toHaveText('Your opponent resigned.');
+  for (const page of [match.white, match.black]) {
+    await page.reload();
+    await expect(page.locator('#network-card')).toBeVisible();
+    await expect(page.locator('#turn-title')).not.toHaveText('Send this link');
+    await expect(page.locator('#invite-url')).toBeHidden();
+  }
+  await match.context.close();
+});
+
+test('a whole turn that never arrived is on both boards after a reload', async ({ browser, baseURL }) => {
+  const match = await pair(browser, baseURL, { variant: 'double-time' });
+  const { white, black } = match;
+  await placeKings(match);
+  await deploy(white);
+  await expect(black.locator('#board .piece-white')).toHaveCount(2);
+  // The link is dead and nobody has noticed yet.
+  await black.evaluate(() => { window.peer.sendGame = () => {}; });
+  await deploy(black);
+  await deploy(black);
+  await expect(black.locator('#board .piece-black')).toHaveCount(3);
+  await expect(white.locator('#board .piece-black')).toHaveCount(1);
+  await black.reload();
+  for (const page of [white, black]) {
+    await expect(page.locator('#opponent-status')).toHaveText('Connected', { timeout: 20_000 });
+    await expect(page.locator('#board .piece-black')).toHaveCount(3);
+    await expect(page.locator('#turn-title')).not.toHaveText('Game stopped');
+  }
+  await deploy(white);
+  await expect(black.locator('#board .piece-white')).toHaveCount(3);
+  await match.context.close();
+});
+
 test('a match reloaded offline finds its opponent when the network is back', async ({ browser, baseURL }) => {
   const match = await pair(browser, baseURL);
   await placeKings(match);

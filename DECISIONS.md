@@ -556,7 +556,9 @@ Two players act at once, so both screens must settle every crossing alone and al
 - **The time is in the link** (`&clock=5%2B0`). It used to be White's last choice, and the guest is White half the time.
 - **Two undo requests:** White's stands and Black's is dropped. Allowing both undid twice and stopped the match.
 - **A move sent before a draw or resignation arrived** is still played on the other board. If it is mate, it is mate on both.
-- **A draw accepted before a resignation arrived** is a draw on both.
+- **A draw accepted before a resignation arrived** is a draw on both. So are **two resignations**: neither player won.
+- **A turn that never arrived** is up to two actions. `reconcileActions` takes both, if both are by the player who holds them.
+- **A match that ended** is marked in its tab (`closeMatch`), so a reload does not wait for an opponent on a dead link.
 - **Rematch** works out the next match id from this one (`rematchId`), so two presses meet in one room.
 
 `e2e/online-match.spec.js` holds these. Random pairs of players found them; run such pairs after changing the protocol.
@@ -780,7 +782,7 @@ ply and every offer at the end. Guarded by `e2e/match-ending.spec.js` and `e2e/o
 drops, the one who stayed leaves the room and joins it again after a second (p2p-core closes a
 pairing for good, and trystero hands back the dying room for about 100ms). On pairing, both send
 `control { kind: 'resume', match }`. **A peer's record is input, not truth**: it is replayed through
-the rules, and may add one move to ours, only a move that was theirs to make. Colours come from the
+the rules, and may add one turn to ours, only actions that were theirs to take. Colours come from the
 record, not from the new pairing. A peer with no record adopts the one it is sent. Anything else stops
 the game with nobody losing it. An older cached build ignores `resume`, and that pair stops too.
 
@@ -1039,9 +1041,8 @@ Honest list of what is not done and what cannot be checked from a sandbox:
   as are the room-full and expired cards.
 - **A lost connection can still split a result.** If it drops exactly on the mating move, the mated player
   never sees the mate and can claim the win a minute later. Each reload also restarts that minute.
-- **Two resignations that cross on the wire each show a loss.** Everything else that crosses is settled; see "What
-  crosses on the wire". A draw agreed while the last move is still travelling ends as a draw for both, but one
-  player's list can hold a move more.
+- **A draw agreed while the last move is still travelling** ends as a draw for both, but one player's list can hold a
+  move more. Everything else that crosses is settled; see "What crosses on the wire".
 - **Chat and voice are untested** for the same reason.
 - **No real device has run this.** Every layout judgement is Chromium at a phone viewport.
 - **Install behaviour is structural only** — whether iOS launches standalone and whether Android
@@ -1587,3 +1588,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-25: The rules became eight exercises against the bot, one rule each, with progress kept. Crossing comes second because it needs only kings. CACHE v168.
 - 2026-12-25: The match page never asked the bot for its second action, so every bot match under a two-action ruleset stopped after its first. `askBot` in `main.js` now runs after every action, at the start and after a side swap. The tests had only watched the bot act once. CACHE v169.
 - 2026-12-25: Audit. The puzzle page proves an unlisted move with the engine instead of JavaScript. A drawn board where a king has already crossed cannot be started. The advantage bar says "forced win", not "mate", because crossing wins too. The default ruleset is no longer labelled experimental. CACHE v170.
+- 2026-12-26: Second audit. A reconnect lost the match when both actions of a turn were unsent, because the check still allowed one move. The arena never asked its bot on loading, so it hung where Black was on move. A library position now seats you on the side to move. Move announcements and the line under a checkmate are Japanese on the Japanese site; a test plays games and looks for English. CACHE v171.

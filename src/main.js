@@ -10,7 +10,7 @@ import { isCursorKey, moveCursor, readEntry } from './keyboard.js';
 import { refusedDrops, actionAt, bankSelection, boardSelection, destinations, setupActionAt, setupDestinations, settingKings } from './interaction.js';
 import { resultLabel } from './watch.js';
 import { applyActionMessage, makeActionMessage, outcomeSummary } from './game-message.js';
-import { chosenActions, forgetMatch, loadMatch, matchRecord, parseMatchRecord, playOn, reconcileActions, replayActions, saveMatch, startGame } from './match.js';
+import { chosenActions, closeMatch, forgetMatch, loadMatch, matchClosed, matchRecord, parseMatchRecord, playOn, reconcileActions, replayActions, saveMatch, startGame } from './match.js';
 import { createGameId, gameRoute, gameUrl, matchSeed, rematchId } from './navigation.js';
 import { variantHref } from './variant-catalog.js';
 import { boardResult, createKeeper } from './saved-games.js';
@@ -437,6 +437,7 @@ async function startOnlineSearch(gameId) {
   inviteUrl.value = link;
   drawInviteCode(link);
   opponentLabel = 'Opponent';
+  if (matchClosed(gameId)) { showCard('expired'); return render(); }
   const saved = loadMatch(gameId);
   if (saved) {
     // The player is looking at their own game while the opponent is found.
@@ -1151,7 +1152,7 @@ function settleMatch() {
   resigning = false;
   if (thinking) cancelBot();
   if (disconnected) stopNetwork();
-  if (mode === 'online') forgetMatch(route.gameId);
+  if (mode === 'online') closeMatch(route.gameId);
   keepGame();
 }
 
@@ -1299,6 +1300,7 @@ function receiveControl(payload) {
   if (payload?.kind === 'draw-accept' && ending?.reason === 'resign' && ending.loser === humanColor) {
     // They took our draw before our resignation reached them, and their screen says so.
     ending = { reason: 'draw', loser: null };
+    keepGame();
     render();
     return;
   }
@@ -1322,6 +1324,14 @@ function receiveControl(payload) {
     return;
   }
   if (payload?.kind === 'resign') {
+    // Both gave up at once: ours had not reached them, or they could not have resigned. Neither has won.
+    if (ending?.reason === 'resign' && ending.loser === humanColor) {
+      ending = { reason: 'draw', loser: null, both: true };
+      keepGame();
+      appendChatEvent('Opponent resigned');
+      render();
+      return;
+    }
     if (endMatch({ reason: 'resign', loser: opponent(humanColor) })) appendChatEvent('Opponent resigned');
     return;
   }
