@@ -501,3 +501,12 @@ body .rules-dialog { box-sizing:border-box; width:min(100vw - 2rem, 54rem); max-
 
 /* Home hides what is under its board until this file is here; see scripts/write-first-paint.js. */
 .gp #home > .rail, .gp .site-foot { visibility:visible; }
+
+/* A page that is read, not played: privacy.html. */
+.prose { max-width:42rem; line-height:1.6; }
+.prose article > * + * { margin-top:var(--space-3); }
+.prose article > :is(h2, h3) { margin:var(--space-6) 0 0; }
+.prose .again { font-size:var(--text-2xl); }
+.prose ul { margin:var(--space-3) 0 0; padding-left:1.2rem; list-style:disc; }
+.prose li + li { margin-top:var(--space-2); }
+.prose .done { margin-top:var(--space-6); }

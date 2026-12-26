@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' wss:; media-src 'self' blob: mediastream:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F2EEE4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E1512" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="What Schness keeps on your device, and who sees your address when you play a friend. No accounts, no ads, no tracking.">
+  <title>Privacy · Schness</title>
+  <link rel="canonical" href="https://schness.com/privacy.html">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./vendor/basecoat/basecoat-nova.cdn.min.css">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./ui.css">
+  <link rel="stylesheet" href="./table.css">
+</head>
+<body class="gp">
+  <main>
+    <header class="gh">
+      <a class="brand" href="./" aria-label="Schness home"><svg class="brand-glyph" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="var(--ink)" d="M14 0H6A4 4 0 0 0 2 4V6A4 4 0 0 0 6 10H8V6H6V4H14Z"/><path fill="var(--accent)" d="M2 16H10A4 4 0 0 0 14 12V10A4 4 0 0 0 10 6H8V10H10V12H2Z"/></svg><span class="brand-word">Schness</span></a>
+    </header>
+    <div class="page prose">
+      <p><a href="#ja" lang="ja">日本語</a></p>
+      <article>
+        <h1>Privacy</h1>
+        <p>Schness has no accounts, no ads and no tracking.</p>
+        <h2>What stays on your device</h2>
+        <p>Your browser keeps your settings, your finished lessons, your puzzle settings and the games you played. An online match in progress is kept in its tab, so that a reload can go on with it; its moves then go to your opponent again. Nothing else here is sent anywhere. Clearing the site's data in your browser deletes it.</p>
+        <h2>When you open the site</h2>
+        <p>GitHub Pages hosts the site. Like any web host, GitHub sees your IP address and may log it. See <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
+        <h2>When you play a friend</h2>
+        <p>Playing the bot, the puzzles and the library need none of this. An online match does:</p>
+        <ul>
+          <li><strong>Finding each other.</strong> Your browser contacts public servers run by other people (Nostr relays). They see your IP address and that you are looking for a match. The connection details you exchange through them are encrypted with a key made from the match link, so keep that link between the two of you.</li>
+          <li><strong>Setting up the link.</strong> Google and Cloudflare servers tell your browser its public address, so they see it too.</li>
+          <li><strong>Playing.</strong> Moves and chat go directly between the two browsers, encrypted. <strong>Your opponent's browser therefore learns your IP address</strong>, which can show roughly where you are.</li>
+          <li><strong>When there is no direct link.</strong> In every online match your browser also connects to the Schness relay, which runs on Cloudflare. Moves and chat go through it until the direct link is up, or all the time if your networks block one. The connection to it is encrypted, but the relay itself could read what passes. It passes messages on and does not store them. Cloudflare sees your IP address and may log it.</li>
+          <li><strong>Voice and video.</strong> They are off until you turn them on. They go directly to your opponent, never through the relay, and Schness does not record them. Your opponent could.</li>
+        </ul>
+        <p>Schness keeps no copy of your matches, chat or calls. Chat is gone when the match page closes.</p>
+      </article>
+      <article id="ja" lang="ja">
+        <h2 class="again">プライバシー</h2>
+        <p>Schnessにはアカウントも広告も追跡もありません。</p>
+        <h3>端末に保存されるもの</h3>
+        <p>設定、終えた練習、パズルの設定、対局の記録はブラウザに保存されます。進行中のオンライン対局は、再読み込みしても続けられるよう、そのタブに保存され、再読み込みすると指し手が相手にもう一度送られます。それ以外はどこにも送信されません。ブラウザでサイトのデータを消去すると削除されます。</p>
+        <h3>サイトを開くとき</h3>
+        <p>サイトはGitHub Pagesで公開しています。一般的なウェブサーバーと同じく、GitHubにはあなたのIPアドレスが伝わり、記録されることがあります。詳しくは<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHubのプライバシーに関する声明</a>をご覧ください。</p>
+        <h3>友達と対局するとき</h3>
+        <p>ボットとの対局、パズル、ライブラリでは、以下の通信は行いません。</p>
+        <ul>
+          <li><strong>相手を探す：</strong> 第三者が運営する公開サーバー（Nostrリレー）に接続します。サーバーには、あなたのIPアドレスと、対局相手を探していることが伝わります。やり取りする接続情報は、対局リンクから作る鍵で暗号化されます。リンクは二人の間だけで共有してください。</li>
+          <li><strong>接続の準備：</strong> GoogleとCloudflareのサーバーが、あなたの公開IPアドレスをブラウザに知らせます。そのため、両社にもIPアドレスが伝わります。</li>
+          <li><strong>対局中：</strong> 指し手とチャットは暗号化され、二人のブラウザ間で直接送られます。<strong>そのため、相手のブラウザにあなたのIPアドレスが伝わります。</strong> IPアドレスから、おおよその地域がわかることがあります。</li>
+          <li><strong>直接つながらないとき：</strong> オンライン対局では毎回、Cloudflare上の当サイトの中継サーバーにも接続します。直接つながるまでの間、またはネットワークの制限で直接つながらない場合、指し手とチャットはこのサーバーを通ります。中継サーバーまでの通信は暗号化されますが、中継サーバー自体は内容を読める仕組みです。内容は転送するだけで、保存しません。CloudflareにはIPアドレスが伝わり、記録されることがあります。</li>
+          <li><strong>音声とビデオ：</strong> 自分でオンにするまで使われません。相手に直接送られ、当サイトの中継サーバーは通りません。Schnessは録音も録画もしませんが、相手が記録する可能性はあります。</li>
+        </ul>
+        <p>対局、チャット、通話の内容をSchnessが保存することはありません。チャットは対局ページを閉じると消えます。</p>
+      </article>
+      <p class="done"><a class="btn" data-variant="secondary" href="./">Schness</a></p>
+    </div>
+  </main>
+</body>
+</html>
