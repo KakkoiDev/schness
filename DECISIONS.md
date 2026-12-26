@@ -1019,7 +1019,8 @@ animation passed that bar while doing nothing at all. Measure the effect, not th
 ## Deploying
 
 Pages receives only what the app loads: `pages.yml` copies the pages, styles, `assets`, `data`, `src`
-and `vendor` to `_site` (5 MB). It used to upload the whole repository, research included. A new
+and `vendor` to `_site` (5 MB), with `robots.txt` and `sitemap.xml`. Pages serves `404.html` at any wrong address,
+so its paths start at the root; it is not in `SHELL`. It used to upload the whole repository, research included. A new
 top-level file or folder the app needs has to be added there; `test/shell.test.js` checks `SHELL`.
 
 `master` → GitHub Actions → GitHub Pages → `schness.com` (see `CNAME`; DNS points at Pages' anycast
@@ -1589,3 +1590,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-25: The match page never asked the bot for its second action, so every bot match under a two-action ruleset stopped after its first. `askBot` in `main.js` now runs after every action, at the start and after a side swap. The tests had only watched the bot act once. CACHE v169.
 - 2026-12-25: Audit. The puzzle page proves an unlisted move with the engine instead of JavaScript. A drawn board where a king has already crossed cannot be started. The advantage bar says "forced win", not "mate", because crossing wins too. The default ruleset is no longer labelled experimental. CACHE v170.
 - 2026-12-26: Second audit. A reconnect lost the match when both actions of a turn were unsent, because the check still allowed one move. The arena never asked its bot on loading, so it hung where Black was on move. A library position now seats you on the side to move. Move announcements and the line under a checkmate are Japanese on the Japanese site; a test plays games and looks for English. CACHE v171.
+- 2026-12-26: Search engines get a sitemap, and every public page a description, a canonical address and a link preview. The Variant lab stays out (`noindex`). A wrong address shows our own page with a way back. CACHE v172.
