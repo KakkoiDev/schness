@@ -227,6 +227,7 @@ const JA = new Map(Object.entries({
   'Skip': 'スキップ', 'Start playing': '対局をはじめる',
   'Edit this position': '局面を編集',
   'On air · mic': '配信中・マイク', 'On air · camera': '配信中・カメラ', 'On air · mic and camera': '配信中・マイクとカメラ',
+  'Privacy': 'プライバシー', 'You connect directly, so your opponent’s browser learns your IP address.': '直接つながるため、相手のブラウザにあなたのIPアドレスが伝わります。',
   'Peer-to-peer · direct': 'P2P・直接接続',
   'Voice and video need a direct connection. This match has none, so use the chat.': '音声とビデオには直接接続が必要です。この対局は直接つながっていないため、チャットをお使いください。',
   'Hear audio': '相手の音声を聞く',

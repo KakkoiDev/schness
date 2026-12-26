@@ -1016,6 +1016,13 @@ animation passed that bar while doing nothing at all. Measure the effect, not th
 
 ---
 
+## The privacy page says what the code does
+
+`privacy.html` has English and Japanese on one page, with no script. It names no person and no address: the owner chose
+that. **Change it in the same commit** when you change what is stored (`settings.js`, `saved-games.js`, `match.js`,
+`puzzle-ui.js`), who a match contacts (`net.js`, the relays and STUN servers in `vendor/p2p-core`), or what passes through
+the relay. It is linked from the home page, from "Play a friend" before the first connection, and from the talk panel.
+
 ## Deploying
 
 Pages receives only what the app loads: `pages.yml` copies the pages, styles, `assets`, `data`, `src`
@@ -1591,3 +1598,4 @@ Static evaluation is pure adapter data and need not run at a quiescence node who
 - 2026-12-25: Audit. The puzzle page proves an unlisted move with the engine instead of JavaScript. A drawn board where a king has already crossed cannot be started. The advantage bar says "forced win", not "mate", because crossing wins too. The default ruleset is no longer labelled experimental. CACHE v170.
 - 2026-12-26: Second audit. A reconnect lost the match when both actions of a turn were unsent, because the check still allowed one move. The arena never asked its bot on loading, so it hung where Black was on move. A library position now seats you on the side to move. Move announcements and the line under a checkmate are Japanese on the Japanese site; a test plays games and looks for English. CACHE v171.
 - 2026-12-26: Search engines get a sitemap, and every public page a description, a canonical address and a link preview. The Variant lab stays out (`noindex`). A wrong address shows our own page with a way back. CACHE v172.
+- 2026-12-26: A privacy page, without a name or contact address by the owner's choice. CACHE v173.

@@ -665,7 +665,7 @@ test('search engines find the public pages, and a wrong address finds a way back
   for (const file of ['robots.txt', 'sitemap.xml']) assert.ok(workflow.match(/cp -R (.*) _site\//)[1].split(' ').includes(file), `${file} is not deployed`);
   assert.match(robots, /^Sitemap: https:\/\/schness\.com\/sitemap\.xml$/m);
   const listed = [...sitemap.matchAll(/<loc>https:\/\/schness\.com\/([^<]*)<\/loc>/g)].map(([, path]) => path);
-  assert.deepEqual(listed, ['', 'watch.html', 'puzzles.html', 'library.html']);
+  assert.deepEqual(listed, ['', 'watch.html', 'puzzles.html', 'library.html', 'privacy.html']);
   for (const path of listed) {
     const html = await read(path || 'index.html');
     assert.ok(html.includes(`<link rel="canonical" href="https://schness.com/${path}">`), path);
@@ -676,5 +676,5 @@ test('search engines find the public pages, and a wrong address finds a way back
   const paths = [...missing.matchAll(/(?:href|src)="([^"]+)"/g)].map(([, path]) => path);
   assert.ok(paths.length > 4 && paths.every((path) => path.startsWith('/')), String(paths));
   const policy = (html) => html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/)[1];
-  assert.equal(policy(missing), policy(await read('library.html')));
+  for (const page of [missing, await read('privacy.html')]) assert.equal(policy(page), policy(await read('library.html')));
 });
