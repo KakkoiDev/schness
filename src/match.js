@@ -8,7 +8,7 @@ import { CLOCK_PRESETS, isClockReport } from './clock.js';
  *
  * Each player keeps their own record and offers it when the two meet again.
  * Nothing in a peer's record is trusted: it is replayed through the rules, and
- * it can add at most one move to ours, and only a move the peer was to make.
+ * it can add at most one turn to ours, and only actions the peer was to take.
  */
 const MAX_PLIES = 2000;
 const storageKey = (gameId) => `schness-match-${gameId}`;
@@ -73,16 +73,16 @@ export function parseMatchRecord(value) {
 
 /**
  * The game both records agree on, or null when they cannot be one match. The
- * longer record wins only by a single move made by the player who holds it:
- * that is a move the other side never received.
+ * longer record wins only by actions of the player who holds it, one or both of
+ * a turn: those are what the other side never received.
  */
 export function reconcileActions(mine, theirs, myColor, rules, seed) {
   const [short, long] = mine.length <= theirs.length ? [mine, theirs] : [theirs, mine];
-  if (long.length - short.length > 1 || short.some((key, ply) => key !== long[ply])) return null;
+  if (long.length - short.length > 2 || short.some((key, ply) => key !== long[ply])) return null;
   if (long.length === short.length) return mine;
   const holder = long === mine ? myColor : myColor === WHITE ? BLACK : WHITE;
   const { history } = replayActions(long, rules, seed);
-  return history.findLast(({ dealt }) => !dealt).mover === holder ? long : null;
+  return history.filter(({ dealt }) => !dealt).slice(short.length).every(({ mover }) => mover === holder) ? long : null;
 }
 
 export function saveMatch(gameId, record, storage = globalThis.sessionStorage) {
@@ -95,4 +95,14 @@ export function loadMatch(gameId, storage = globalThis.sessionStorage) {
 
 export function forgetMatch(gameId, storage = globalThis.sessionStorage) {
   try { storage.removeItem(storageKey(gameId)); } catch { /* Nothing was saved. */ }
+}
+
+/** This tab saw the match end, so its link leads nowhere any more. */
+export function closeMatch(gameId, storage = globalThis.sessionStorage) {
+  forgetMatch(gameId, storage);
+  try { storage.setItem(`schness-over-${gameId}`, '1'); } catch { /* A reload offers the old link again. */ }
+}
+
+export function matchClosed(gameId, storage = globalThis.sessionStorage) {
+  try { return storage.getItem(`schness-over-${gameId}`) === '1'; } catch { return false; }
 }

@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { actionKey, createInitialPosition, legalActions, applyAction } from '../src/rules.js';
+import { actionKey, createInitialPosition, isInCheck, legalActions, applyAction } from '../src/rules.js';
 import { createClock } from '../src/clock.js';
 import {
-  forgetMatch, loadMatch, matchRecord, parseMatchRecord, reconcileActions, replayActions, saveMatch,
+  chosenActions, forgetMatch, loadMatch, matchRecord, parseMatchRecord, playOn, reconcileActions, replayActions, saveMatch, startGame,
 } from '../src/match.js';
+import { DEFAULT_VARIANT, variantRules } from '../src/variants.js';
 
 function play(plies) {
   let position = createInitialPosition();
@@ -54,7 +55,7 @@ test('a returning peer can add only the one move we never received', () => {
   assert.deepEqual(reconcileActions(four, keys, 'black'), keys, 'their move, which we missed');
   assert.deepEqual(reconcileActions(keys, four, 'white'), keys, 'our move, which they missed');
   assert.equal(reconcileActions(four, keys, 'white'), null, 'a move of ours that we never made');
-  assert.equal(reconcileActions(keys.slice(0, 3), keys, 'black'), null, 'two extra plies');
+  assert.equal(reconcileActions(keys.slice(0, 3), keys, 'black'), null, 'two extra plies, one of them ours');
   assert.equal(reconcileActions(['place-king:12', keys[1]], keys.slice(0, 2).map((k, i) => i ? k : 'place-king:13'), 'white'), null);
 });
 
@@ -63,4 +64,23 @@ test('the longest record and the longest key that storage may hold', () => {
   assert.ok(parseMatchRecord({ ...good, actions: Array(2000).fill('move:1:2') }));
   assert.ok(parseMatchRecord({ ...good, actions: ['x'.repeat(31)] }));
   assert.equal(parseMatchRecord({ ...good, actions: ['x'.repeat(32)] }), null);
+});
+
+test('both actions of a turn can be what the other side never received', () => {
+  const rules = variantRules(DEFAULT_VARIANT);
+  let game = startGame(rules);
+  // Kings, White's single action, then two by Black that do not give check.
+  while (game.history.length < 5) {
+    const quiet = legalActions(game.position).find((action) => {
+      const next = applyAction(game.position, action);
+      return action.type !== 'move' && !isInCheck(next, next.turn);
+    });
+    game = playOn(game, quiet, 0);
+  }
+  assert.deepEqual(game.history.slice(-3).map(({ mover }) => mover), ['white', 'black', 'black']);
+  const all = chosenActions(game.history);
+  assert.deepEqual(reconcileActions(all.slice(0, 3), all, 'white', rules, 0), all, 'their whole turn, which we missed');
+  assert.deepEqual(reconcileActions(all, all.slice(0, 3), 'black', rules, 0), all, 'our whole turn, which they missed');
+  assert.equal(reconcileActions(all.slice(0, 3), all, 'black', rules, 0), null, 'actions of ours that we never took');
+  assert.equal(reconcileActions(all.slice(0, 2), all, 'white', rules, 0), null, 'more than a turn');
 });

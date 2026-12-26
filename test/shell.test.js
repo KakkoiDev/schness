@@ -332,7 +332,7 @@ test('the sheet gates its motion, including the transforms added later', async (
 test('a shared link brings its own preview', async () => {
   // The invite page is the link people actually paste, so it needs a card of
   // its own — worded as an invitation rather than as the front page.
-  for (const file of ['index.html', 'game.html']) {
+  for (const file of ['index.html', 'game.html', 'watch.html', 'puzzles.html', 'library.html']) {
     const html = await readFile(resolve(root, file), 'utf8');
     assert.match(html, /<meta property="og:title"/, `${file} has no og:title`);
     assert.match(html, /<meta property="og:description"/, `${file} has no og:description`);
@@ -657,4 +657,24 @@ test('the deployed site is the app without the research, and misses nothing the 
     const top = file.split('/')[0];
     assert.ok(staged.includes(top) || staged.includes(`*.${top.split('.').at(-1)}`), `${file} is not deployed`);
   }
+});
+
+test('search engines find the public pages, and a wrong address finds a way back', async () => {
+  const read = (file) => readFile(resolve(root, file), 'utf8');
+  const [workflow, robots, sitemap, missing] = await Promise.all(['.github/workflows/pages.yml', 'robots.txt', 'sitemap.xml', '404.html'].map(read));
+  for (const file of ['robots.txt', 'sitemap.xml']) assert.ok(workflow.match(/cp -R (.*) _site\//)[1].split(' ').includes(file), `${file} is not deployed`);
+  assert.match(robots, /^Sitemap: https:\/\/schness\.com\/sitemap\.xml$/m);
+  const listed = [...sitemap.matchAll(/<loc>https:\/\/schness\.com\/([^<]*)<\/loc>/g)].map(([, path]) => path);
+  assert.deepEqual(listed, ['', 'watch.html', 'puzzles.html', 'library.html']);
+  for (const path of listed) {
+    const html = await read(path || 'index.html');
+    assert.ok(html.includes(`<link rel="canonical" href="https://schness.com/${path}">`), path);
+    assert.match(html, /<meta name="description" content="[^"]{40,}"/, path);
+    assert.doesNotMatch(html, /noindex/, path);
+  }
+  // It is served at any depth, so a relative path would miss.
+  const paths = [...missing.matchAll(/(?:href|src)="([^"]+)"/g)].map(([, path]) => path);
+  assert.ok(paths.length > 4 && paths.every((path) => path.startsWith('/')), String(paths));
+  const policy = (html) => html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/)[1];
+  assert.equal(policy(missing), policy(await read('library.html')));
 });

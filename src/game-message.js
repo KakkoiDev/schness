@@ -30,7 +30,7 @@ export function applyActionMessage(position, message) {
 export function outcomeSummary({ position, timeline = [], history = [], humanColor, ending = null }) {
   if (ending) {
     const mine = ending.loser === humanColor;
-    if (ending.reason === 'draw') return { title: 'Draw agreed', detail: '' };
+    if (ending.reason === 'draw') return ending.both ? { title: 'Draw', detail: 'You both resigned.' } : { title: 'Draw agreed', detail: '' };
     if (ending.reason === 'left') return { title: 'You win', detail: 'Your opponent left.' };
     // The clock, not a choice, ended it: never call that a resignation.
     if (ending.reason === 'time') return { title: mine ? 'You lose on time' : 'You win on time', detail: '' };

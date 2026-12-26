@@ -608,6 +608,22 @@ test('an online match never opens with a live microphone or camera', async ({ pa
   await expect(page.locator('#on-air')).toBeHidden();
 });
 
+test('the arena never waits for a bot that was not asked', async ({ page }) => {
+  await page.goto('/watch.html?variant=mix-2scxb');
+  await expect(page.locator('#watch-board .piece-black')).toHaveCount(1, { timeout: 10_000 });
+  await expect(page.locator('#watch-status')).toHaveText('Place your king');
+  // The longest game, brought here from a position where Black is to move.
+  await page.goto('/library.html');
+  await page.locator('.library-pick').nth(2).click();
+  await page.locator('#replay-dialog [data-step="last"]:visible').click();
+  await page.locator('#replay-dialog [data-step="previous"]:visible').click();
+  await page.locator('#replay-play-here').click();
+  await expect(page.locator('#human-side')).toHaveValue('black');
+  await expect(page.locator('#watch-board')).toHaveAttribute('data-orientation', 'black');
+  await expect(page.locator('#watch-board .square:enabled').first()).toBeVisible();
+  await expect(page.locator('#watch-status')).not.toHaveText(/thinking/);
+});
+
 test('the arena asks one seat question, and shows a strength only where a bot sits', async ({ page }) => {
   await page.goto('/watch.html');
   // It used to ask three times: a "Play as" select plus a White seat select

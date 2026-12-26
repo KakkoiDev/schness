@@ -292,7 +292,7 @@ const JA = new Map(Object.entries({
   'Place your king': 'キングを配置してください',
   'You are offline. Matching starts when you are back.': 'オフラインです。オンラインに戻ると対戦相手を探し始めます。',
   'The two saved boards do not match.': '保存された2つの盤面が一致しません。',
-  'Draw agreed': '引き分け成立',
+  'Draw agreed': '引き分け成立', 'You both resigned.': '両者が投了しました。',
   'You win': 'あなたの勝ち', 'Stalemate': 'ステイルメイト', 'Your seat': 'あなた', 'Defense': '守る側',
   'Choose at least one puzzle type': '問題を1種類以上選んでください', 'At least one mate depth must stay selected.': '詰み手数を1つ以上選択してください。',
   'That does not force checkmate. Try another move.': 'その手では必ずチェックメイトできません。別の手を試してください。',
@@ -619,7 +619,12 @@ const PATTERNS = [
   [/^(White|Black) dropped a (\w+) on (..)$/, (_, side, piece, to) => `${side === 'White' ? '白' : '黒'}が${to}に${pieceJa(piece)}を配置`],
   [/^(White|Black) placed their king on (..)$/, (_, side, to) => `${side === 'White' ? '白' : '黒'}が${to}にキングを配置`],
   [/^(White|Black) moved a (\w+) to (..)$/, (_, side, piece, to) => `${side === 'White' ? '白' : '黒'}の${pieceJa(piece)}が${to}へ移動`],
-  [/^(White|Black)'s (\w+) (?:took|shoved) the (?:deployed )?(\w+) on (..)$/, (_, side, piece, taken, to) => `${side === 'White' ? '白' : '黒'}の${pieceJa(piece)}が${to}の${pieceJa(taken)}を取る`],
+  [/^(White|Black)'s (\w+) (took|shoved) the (?:deployed )?(\w+) on (..)$/, (_, side, piece, how, taken, to) => `${side === 'White' ? '白' : '黒'}の${pieceJa(piece)}が${to}の${pieceJa(taken)}を${how === 'took' ? '取る' : '押し出す'}`],
+  [/^(?:The (deployed )?(\w+) on (..) closed off the last square|There was no square left for the king)\. (\d+) moves, (\d+) deployments\.$/, (_, dropped, piece, at, moves, drops) =>
+    `${piece ? `${at}の${pieceJa(piece)}${dropped ? '（持ち駒から配置）' : ''}が最後の逃げ場をふさぎました。` : 'キングの逃げ場がなくなりました。'}${moves}手番、配置${drops}回。`],
+  // What a screen reader hears: the move, then what it means for the listener.
+  [/^(?!.* is selected)(.+?)\. Your turn\.$/, (_, move) => `${translateText(move, 'ja')}。あなたの番です。`],
+  [/^(.+?)\. Your king is in check(?: from the (\w+) on (..))?\.$/, (_, move, piece, from) => `${translateText(move, 'ja')}。${piece ? `${from}の${pieceJa(piece)}から` : ''}王手されています。`],
   [/^(\d+) puzzles left in this shuffle$/, '$1問残っています'],
   [/^(White|Black) to move · mate in (\d+)(?: actions?)?$/, (_, side, n) => `${side === 'White' ? '白' : '黒'}の手番・${n}手詰め`],
   [/^([\d,]+) actions( · seen .*)?$/, '$1手'],
@@ -680,6 +685,10 @@ export function translateText(text, locale = language()) {
   // A title said as a sentence.
   if (text.endsWith('.') && JA.has(text.slice(0, -1))) return `${JA.get(text.slice(0, -1))}。`;
   for (const [pattern, replacement] of PATTERNS) if (pattern.test(text)) return text.replace(pattern, replacement);
+  if (text.endsWith('.')) {
+    const bare = text.slice(0, -1), said = PATTERNS.find(([pattern]) => pattern.test(bare));
+    if (said) return `${bare.replace(...said)}。`;
+  }
   // The name of a mix, and its rules, are put together from parts.
   for (const [between, join] of [[' · ', '・'], [/(?<=\.) /, '']]) {
     const parts = text.split(between);

@@ -97,9 +97,11 @@ createBoard(board, {
   onPointerDown: (event, square) => carry.pickUp(event, boardSelection(square)),
 });
 bindControls();
-if (imported?.saved.side) takeSeat(imported.saved.side);
+// A position without a player waits for one: a bot on move would play on before you could pick a side.
+if (imported) takeSeat(imported.saved.side ?? imported.position.turn);
 render();
-if (imported?.saved.side) scheduleBot();
+// The bot can be on move already: in a game that goes on here, or where Black places a king first.
+scheduleBot();
 // The engine loads while the first king is placed, not after.
 botWorker();
 

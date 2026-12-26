@@ -2,6 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { language, translateText } from '../src/i18n.js';
 import { readFile } from 'node:fs/promises';
+import { getResult, legalActions } from '../src/rules.js';
+import { playOn, startGame } from '../src/match.js';
+import { outcomeSummary } from '../src/game-message.js';
+import { turnWords } from '../src/turn-line.js';
+import { variantRules } from '../src/variants.js';
 
 test('Japanese devices default to Japanese and a saved choice wins', () => {
   const empty = { getItem: () => null };
@@ -118,4 +123,32 @@ test('the language switch is inserted into the same action group as the theme sw
   const source = await readFile(new URL('../src/i18n.js', import.meta.url), 'utf8');
   assert.match(source, /querySelector\('header \.header-actions'\)\s*\?\?/);
   assert.doesNotMatch(source, /querySelector\('header \.header-actions, header nav, header'\)/);
+});
+
+test('every sentence of a game, spoken or shown, is Japanese on the Japanese site', () => {
+  let seed = 11;
+  const random = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const english = new Set();
+  const say = (text) => {
+    const said = translateText(text, 'ja');
+    if (/[a-z]{3}/i.test(said)) english.add(`${text} => ${said}`);
+  };
+  for (const id of ['mix-dkcx', 'mix-2scxb', 'canonical', 'double-checks-pick', 'turncoat']) {
+    for (let count = 0; count < 25; count += 1) {
+      let game = startGame(variantRules(id));
+      for (let ply = 0; ply < 60 && !getResult(game.position); ply += 1) {
+        const actions = legalActions(game.position);
+        game = playOn(game, actions[Math.floor(random() * actions.length)], 1);
+        const { sentence } = game.history.at(-1);
+        for (const after of ['.', '. Your turn.', '. Your king is in check from the rook on a2.', '. Your king is in check.']) say(sentence + after);
+        const { title, more } = turnWords(game, { me: game.position.turn });
+        say(title); say(more);
+      }
+      for (const humanColor of ['white', 'black']) {
+        const ended = outcomeSummary({ ...game, humanColor });
+        if (ended) { say(ended.title); say(ended.detail); }
+      }
+    }
+  }
+  assert.deepEqual([...english].slice(0, 5), []);
 });
